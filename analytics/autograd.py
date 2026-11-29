@@ -127,6 +127,9 @@ class T:
             return _unbroadcast(ga, a.shape), _unbroadcast(gb, b.shape)
         return T(a @ b, (self, o), back)
 
+    def __rmatmul__(self, o):
+        return _t(o) @ self
+
     def __getitem__(self, idx):
         def back(g):
             z = np.zeros_like(self.data)
@@ -225,6 +228,41 @@ def minimum(x, hi: float):
     x = _t(x)
     m = x.data < hi
     return T(np.where(m, x.data, hi), (x,), lambda g: (g * m,))
+
+
+def elu(x, alpha: float = 1.0):
+    x = _t(x)
+    e = np.exp(np.minimum(x.data, 0)) - 1
+    out = np.where(x.data > 0, x.data, alpha * e)
+    return T(out, (x,), lambda g: (g * np.where(x.data > 0, 1.0, alpha * (e + 1)),))
+
+
+def cumsum(x, axis=-1):
+    x = _t(x)
+    return T(np.cumsum(x.data, axis=axis), (x,), lambda g: (np.flip(np.cumsum(np.flip(g, axis), axis=axis), axis),))
+
+
+def scatter(shape, idx, val):
+    """A tensor of zeros of `shape` with val placed at index `idx` (the adjoint of indexing)."""
+    val = _t(val)
+    z = np.zeros(shape)
+    z[idx] = val.data
+    return T(z, (val,), lambda g: (g[idx],))
+
+
+def circ_xcorr(q, k):
+    """Circular cross-correlation along the last axis by FFT: out[..., τ] = Σ_t q[..., (t+τ) mod L] k[..., t]."""
+    q, k = _t(q), _t(k)
+    L = q.shape[-1]
+    Qf, Kf = np.fft.rfft(q.data, axis=-1), np.fft.rfft(k.data, axis=-1)
+    out = np.fft.irfft(Qf * np.conj(Kf), n=L, axis=-1)
+
+    def back(g):
+        Gf = np.fft.rfft(g, axis=-1)
+        gq = np.fft.irfft(Gf * Kf, n=L, axis=-1)
+        gk = np.fft.irfft(Qf * np.conj(Gf), n=L, axis=-1)
+        return _unbroadcast(gq, q.shape), _unbroadcast(gk, k.shape)
+    return T(out, (q, k), back)
 
 
 def concat(xs, axis=-1):
