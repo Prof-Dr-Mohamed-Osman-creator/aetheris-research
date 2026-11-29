@@ -36,7 +36,7 @@ def _run(kind: str, args_json: str):
     return df, (f.__dict__ if f else None)
 
 
-def _go(kind: str, key: str, **args):
+def _go(kind: str, slot: str, **args):
     try:
         with st.spinner(tr("Fetching from the source…", "جارٍ الجلب من المصدر…")):
             df, f = _run(kind, json.dumps(args, default=str, sort_keys=True))
@@ -46,7 +46,7 @@ def _go(kind: str, key: str, **args):
     if df is None or df.empty:
         st.warning(tr("No observations for this selection.", "لا توجد مشاهدات لهذا الاختيار."))
         return
-    st.session_state[f"_hub_{key}"] = (df, [f] if f else [])
+    st.session_state[f"_hub_{slot}"] = (df, [f] if f else [])
 
 
 # ---------------------------------------------------------------------------------------------- shared widgets
@@ -69,7 +69,7 @@ def countries_picker(key: str, default=("USA", "CHN", "DEU", "IND", "BRA", "EGY"
 
 def years_picker(key: str, lo: int = 1960, hi: int | None = None, default=(2000, None)) -> tuple:
     hi = hi or THIS_YEAR
-    d1, d2 = default[0], default[1] or min(hi, THIS_YEAR)
+    d1, d2 = default[0], min(hi, default[1] or THIS_YEAR)
     return st.slider(tr("Period", "الفترة"), lo, hi, (max(lo, d1), min(hi, d2)), key=f"{key}_yr")
 
 
@@ -88,13 +88,13 @@ def show_result(key: str, default_name: str):
         st.warning(tr("UN Comtrade preview mode returns at most 500 records: add your free Comtrade key in the Trade tab for complete data.",
                       "وضع المعاينة في UN Comtrade يعيد 500 سجل كحد أقصى: أضف مفتاح Comtrade المجاني في تبويب التجارة لبيانات كاملة."))
     c1, c2, c3 = st.columns(3)
-    layout = c1.radio(tr("Layout", "الشكل"), ["wide", "long"], horizontal=True, key=f"{key}_lay",
+    layout = c1.radio(tr("Layout", "الشكل"), ["wide", "long"], horizontal=True, key=f"res_{key}_lay",
                       format_func=lambda x: tr("Panel (country × period, one column per variable)", "بانل (دولة × فترة، عمود لكل متغير)") if x == "wide"
                       else tr("Long (one row per observation)", "طويل (صف لكل مشاهدة)"))
     freqs = sorted(set(df["freq"]) - {""})
-    tgt = c2.selectbox(tr("Frequency", "التكرار"), ["keep", "A", "Q", "M"], key=f"{key}_fq",
+    tgt = c2.selectbox(tr("Frequency", "التكرار"), ["keep", "A", "Q", "M"], key=f"res_{key}_fq",
                        format_func=lambda f: tr(f"As published ({', '.join(freqs)})", f"كما نُشرت ({'، '.join(freqs)})") if f == "keep" else _t(core.FREQ_LABEL[f]))
-    how = c3.selectbox(tr("Aggregation", "طريقة التجميع"), ["mean", "sum", "last", "first"], key=f"{key}_how",
+    how = c3.selectbox(tr("Aggregation", "طريقة التجميع"), ["mean", "sum", "last", "first"], key=f"res_{key}_how",
                        format_func=lambda h: {"mean": tr("mean (rates, indices)", "المتوسط (المعدلات والأرقام القياسية)"), "sum": tr("sum (flows)", "المجموع (التدفقات)"),
                                               "last": tr("end of period (stocks, prices)", "آخر الفترة (الأرصدة والأسعار)"), "first": tr("first", "أول الفترة")}[h])
     d = df if tgt == "keep" else core.convert_frequency(df, tgt, how)
@@ -114,17 +114,17 @@ def show_result(key: str, default_name: str):
                       f"{gaps} فترة مفقودة داخل مدى السلاسل و{outl} قيمة متطرفة (|z المتين| > 5). عالجها في جناح الإحصاء الوصفي (التعويض أو التشذيب) قبل التقدير."))
     with st.expander(tr("📈 Quick chart", "📈 رسم سريع"), expanded=True):
         sids = list(labels)
-        sid = st.selectbox(tr("Series", "السلسلة"), sids, key=f"{key}_chs", format_func=lambda s: labels[s][:110])
+        sid = st.selectbox(tr("Series", "السلسلة"), sids, key=f"res_{key}_chs", format_func=lambda s: labels[s][:110])
         g = d[d["series_id"] == sid]
         fig = go.Figure()
         for c, gg in list(g.groupby("country_name" if g["country_name"].astype(str).str.len().gt(0).any() else "country"))[:12]:
             fig.add_trace(go.Scatter(x=gg["date"], y=gg["value"], mode="lines", name=str(c) or "—"))
         fig.update_layout(height=360, margin=dict(l=10, r=10, t=30, b=10), legend=dict(orientation="h"))
-        st.plotly_chart(fig, key=f"{key}_chart")
+        st.plotly_chart(fig, key=f"res_{key}_chart")
     c1, c2 = st.columns([3, 1])
-    name = c1.text_input(tr("Dataset name", "اسم مجموعة البيانات"), default_name, key=f"{key}_name")
+    name = c1.text_input(tr("Dataset name", "اسم مجموعة البيانات"), default_name, key=f"res_{key}_name")
     c2.write("")
-    if c2.button(tr("💾 Add to the Data Basket", "💾 أضف إلى سلة البيانات"), type="primary", key=f"{key}_save"):
+    if c2.button(tr("💾 Add to the Data Basket", "💾 أضف إلى سلة البيانات"), type="primary", key=f"res_{key}_save"):
         meta = {"citations": [f["citation"] for f in fetches if f], "labels": labels, "fetches": fetches, "layout": layout,
                 "frequency": tgt, "retrieved": date.today().isoformat()}
         set_memory(out.reset_index(drop=True), source="global: " + ", ".join(sorted({f["source"] for f in fetches if f})), name=name, meta=meta)
@@ -132,10 +132,10 @@ def show_result(key: str, default_name: str):
                       f"حُفظت باسم «{name}» وأصبحت البيانات النشطة لكل أجنحة التحليل، وستُذكر مصادرها في التقارير."))
     c1, c2 = st.columns(2)
     with c1:
-        csv_download(out, f"{name}.csv", key=f"{key}_csv")
+        csv_download(out, f"{name}.csv", key=f"res_{key}_csv")
     with c2:
         excel_download({"data": out, "variables": pd.DataFrame({"variable": list(labels), "description": list(labels.values())}),
-                        "sources": pd.DataFrame({"citation": [f["citation"] for f in fetches if f]})}, f"{name}.xlsx", key=f"{key}_xl")
+                        "sources": pd.DataFrame({"citation": [f["citation"] for f in fetches if f]})}, f"{name}.xlsx", key=f"res_{key}_xl")
 
 
 # ---------------------------------------------------------------------------------------------- main
@@ -428,10 +428,10 @@ def _owid():
                   "منذ القرن الثامن عشر إلى ستينيات القرن العشرين، بتنقيح عالمنا في بيانات."))
     w = st.radio(tr("Database", "قاعدة البيانات"), list(others.OWID), horizontal=True, key="ow_w", format_func=lambda k: others.OWID[k][2])
     cb = others.owid_codebook(w)
-    cb = cb[~cb["column"].isin(["country", "year", "iso_code"])]
+    cb = cb[~cb["column"].isin(["country", "year", "iso_code"])].assign(description=lambda d: d["description"].fillna("").astype(str))
     defaults = {"co2": ["co2", "co2_per_capita", "co2_per_gdp"], "energy": ["renewables_share_energy", "fossil_share_energy", "energy_per_gdp"]}[w]
     v = st.multiselect(tr("Variables", "المتغيرات"), list(cb["column"]), [d for d in defaults if d in set(cb["column"])], key="ow_v",
-                       format_func=lambda c: f"{c} — {cb.set_index('column').loc[c, 'description'][:90]}")
+                       format_func=lambda c: f"{c} — {str(cb.set_index('column').loc[c, 'description'] or '')[:90]}")
     cs = countries_picker("ow")
     yr = years_picker("ow", 1750, THIS_YEAR, (1990, THIS_YEAR))
     if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="ow_go", disabled=not v):

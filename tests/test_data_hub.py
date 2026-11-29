@@ -85,6 +85,19 @@ def test_imf(mock_http):
     df, f = imf.fetch(["NGDP_RPCH"], ["USA", "EGY"], 2022, 2030)
     assert len(df) == 4 and df.loc[df["period"] == "2030", "projection"].all()
     assert imf.search("real gdp")["id"].tolist() == ["NGDP_RPCH"]
+    # a whole region (incl. non-members such as Western Sahara) is fetched for all countries and filtered locally
+    seen = []
+    mock_http["datamapper/api/v1/NGDP_RPCH"] = lambda url, p: seen.append(url) or {"values": {"NGDP_RPCH": {"EGY": {"2022": 6.7}, "USA": {"2022": 2.5}}}}
+    df, _ = imf.fetch(["NGDP_RPCH"], C.members("Africa"), 2022, 2022)
+    assert seen[-1].endswith("/NGDP_RPCH") and df["country"].tolist() == ["EGY"]
+
+
+def test_dbnomics_paging_limit(mock_http):
+    calls = []
+    mock_http["/v22/datasets/IMF"] = lambda url, p: calls.append(p) or {"datasets": {"docs": [{"code": f"D{p['offset'] + i}"} for i in range(500 if p["offset"] < 500 else 120)],
+                                                                         "num_found": 620}}
+    ds = dbnomics.datasets("IMF")
+    assert len(ds) == 620 and all(c["limit"] <= 500 for c in calls)
 
 
 # ---------------------------------------------------------------------------------------------- DBnomics

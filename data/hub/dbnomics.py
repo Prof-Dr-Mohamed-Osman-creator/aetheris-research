@@ -28,8 +28,14 @@ def providers() -> pd.DataFrame:
 
 
 def datasets(provider: str) -> pd.DataFrame:
-    js = core.http_get(f"{BASE}/datasets/{provider}", {"limit": 1000})
-    docs = js.get("datasets", {}).get("docs", [])
+    docs, offset = [], 0
+    while True:                                   # the API serves at most 500 per page
+        js = core.http_get(f"{BASE}/datasets/{provider}", {"limit": 500, "offset": offset})
+        page = js.get("datasets", {}).get("docs", [])
+        docs += page
+        offset += len(page)
+        if not page or offset >= js.get("datasets", {}).get("num_found", 0) or offset >= 5000:
+            break
     return pd.DataFrame([{"code": d["code"], "name": d.get("name", ""), "nb_series": d.get("nb_series", "")} for d in docs])
 
 
@@ -93,7 +99,7 @@ def fetch_dataset(provider: str, dataset: str, dims: dict | None = None, start=N
     """All series of a dataset matching a dimension filter, e.g. dims = {"geo": ["FR", "DE"], "unit": ["CP_MEUR"]}."""
     out, offset = [], 0
     while True:
-        params = {"observations": 1, "limit": 1000, "offset": offset, "format": "json"}
+        params = {"observations": 1, "limit": 500, "offset": offset, "format": "json"}
         if dims:
             params["dimensions"] = json.dumps(dims)
         js = core.http_get(f"{BASE}/series/{provider}/{dataset}", params)
