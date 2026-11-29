@@ -202,8 +202,8 @@ def link_test(r: rg.RegResult) -> dict:
         res = sm.GLM(r.y, Z, family=sm.families.Binomial(link=sm.families.links.CLogLog())).fit()
     else:
         res = mod(r.y, Z).fit(disp=0)
-    return {"b_hatsq": float(res.params[2]), "se": float(res.bse[2]), "z": float(res.tvalues[2]),
-            "p": float(res.pvalues[2])}
+    return {"b_hatsq": float(np.asarray(res.params)[2]), "se": float(np.asarray(res.bse)[2]), "z": float(np.asarray(res.tvalues)[2]),
+            "p": float(np.asarray(res.pvalues)[2])}
 
 
 # ==========================================================

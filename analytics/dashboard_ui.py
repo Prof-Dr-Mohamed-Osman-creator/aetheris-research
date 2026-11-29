@@ -16,7 +16,7 @@ from analytics import report_studio as rs
 from analytics import ts_ui as tu
 from core import report_store as store
 from core.memory import active_name, get_memory, has_data, set_memory
-from core.utils import tr, is_ar, insight
+from core.utils import guard, tr, is_ar, insight
 
 PAL = ch.PALETTES["academic"]
 COL = {"green": "#2e7d32", "amber": "#f9a825", "red": "#c62828", "na": "#9e9e9e"}
@@ -47,11 +47,11 @@ def render_dashboard():
                          "لصانع القرار: الأرقام الرئيسية، وأضواء الإنذار المبكر، وسيناريوهات «ماذا لو»، وأهم نتائج تحليلاتك — بلغة مبسطة."))
     tabs = st.tabs([tr("📌 Key findings", "📌 أهم النتائج"), tr("📊 Indicators & early warning", "📊 المؤشرات والإنذار المبكر"),
                     tr("🎛️ What-if scenarios", "🎛️ سيناريوهات ماذا لو")])
-    with tabs[0]:
+    with tabs[0], guard():
         _findings()
-    with tabs[1]:
+    with tabs[1], guard():
         _ews()
-    with tabs[2]:
+    with tabs[2], guard():
         _scenarios()
 
 

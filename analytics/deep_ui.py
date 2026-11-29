@@ -93,7 +93,7 @@ def _networks(y, ya, s, t, v, h):
     rec = ["nbeats", "nhits", "esn", "mlp"] if n < 150 else ["nbeats", "nhits", "lstm", "patchtst"]
     c1, c2 = st.columns([3, 1])
     ks = c1.multiselect(tr("Networks", "الشبكات"), list(D.MODELS), rec, key="dl_k", format_func=lambda k: _t(D.MODELS[k]))
-    test = c2.number_input(tr("Hold-out", "العينة المحجوزة"), h, max(h, n // 3), min(max(h, 12), n // 3), key="dl_test")
+    test = c2.number_input(tr("Hold-out", "العينة المحجوزة"), h, max(h, n // 3), max(h, min(max(h, 12), n // 3)), key="dl_test")
     if guided:
         cfg = dict(D.DEFAULTS, epochs=150, seeds=2)
         lookback = None
@@ -165,8 +165,9 @@ def _networks(y, ya, s, t, v, h):
                    f"لم تتفوق أي شبكة على <b>{best.Model}</b> في العينة المحجوزة. وهذا شائع في السلاسل الاقتصادية القصيرة أو الملساء: "
                    "اعرض النموذج الإحصائي واجعل الشبكات اختبارات متانة."))
     order = [k for k in acc["key"] if k in out]
-    from analytics.forecast_ui import fan_chart
+    from analytics.forecast_ui import fan_chart, forecast_table
     fan_chart(y, [out[k].fc for k in order], h, "dl_fan", "deep_forecasts", title_y=s.name)
+    forecast_table(y, [out[k].fc for k in order], h, "dl", s.transform == "log")
     sel = st.selectbox(tr("Inspect a network", "افحص شبكة"), order, key="dl_sel", format_func=lambda k: _t(D.MODELS[k]))
     f = out[sel]
     c1, c2 = st.columns(2)
@@ -248,7 +249,7 @@ def _foundation(y, ya, s, t, v, h):
     c1, c2 = st.columns([2, 2])
     ks = c1.multiselect(tr("Models", "النماذج"), opts, [k for k in opts if k != "timegpt"] or opts[:1], key="fm2_k", format_func=lambda k: _t(D.FOUNDATION[k]))
     key = c2.text_input(tr("Nixtla API key (TimeGPT)", "مفتاح Nixtla (TimeGPT)"), type="password", key="fm2_key") if "timegpt" in ks else ""
-    test = st.number_input(tr("Hold-out", "العينة المحجوزة"), h, max(h, len(ya) // 3), min(max(h, 12), len(ya) // 3), key="fm2_test")
+    test = st.number_input(tr("Hold-out", "العينة المحجوزة"), h, max(h, len(ya) // 3), max(h, min(max(h, 12), len(ya) // 3)), key="fm2_test")
     if st.button(tr("▶️ Forecast zero-shot", "▶️ تنبؤ دون تدريب"), type="primary", key="fm2_run") and ks:
         out, acc = {}, []
         tr_, te = ya[:-int(test)], ya[-int(test):]
@@ -278,8 +279,9 @@ def _foundation(y, ya, s, t, v, h):
         return
     out, acc = res
     _table(acc.sort_values("MASE"), 4)
-    from analytics.forecast_ui import fan_chart
+    from analytics.forecast_ui import fan_chart, forecast_table
     fan_chart(y, list(out.values()), h, "fm2_fan", "foundation_forecasts", title_y=s.name)
+    forecast_table(y, list(out.values()), h, "fm2", s.transform == "log")
     _finish("foundation", "fm2", {"Accuracy": acc} | {k: f.frame(F.future_index(y.index, h)) for k, f in out.items()},
             tr("Foundation-model forecasts", "تنبؤات النماذج التأسيسية"), [acc], dict(h=h, y=v))
 

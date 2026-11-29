@@ -75,8 +75,8 @@ def fit_count(df: pd.DataFrame, spec: rg.ModelSpec, model: str = "poisson", infl
         # Cameron & Trivedi (1990) auxiliary regression for overdispersion (NB2 alternative)
         aux = ((y - mu) ** 2 - y) / mu
         ct = sm.OLS(aux, mu).fit()
-        extra["overdispersion"] = {"alpha_hat": float(ct.params[0]), "t": float(ct.tvalues[0]),
-                                   "p": float(stats.t.sf(ct.tvalues[0], n - 1))}
+        extra["overdispersion"] = {"alpha_hat": float(np.asarray(ct.params)[0]), "t": float(np.asarray(ct.tvalues)[0]),
+                                   "p": float(stats.t.sf(np.asarray(ct.tvalues)[0], n - 1))}
         extra["pearson_disp"] = float(np.sum((y - mu) ** 2 / mu) / (n - k))
         if model == "ppml":
             notes.append("PPML (Santos Silva & Tenreyro 2006): Poisson quasi-ML with robust standard errors — "
@@ -132,8 +132,8 @@ def fit_count(df: pd.DataFrame, spec: rg.ModelSpec, model: str = "poisson", infl
         # Vuong test vs the non-inflated model
         base_mod = sm.Poisson(y, X, offset=off).fit(disp=0) if model == "zip" else \
             sm.NegativeBinomial(y, X, loglike_method="nb2", offset=off).fit(disp=0, maxiter=500)
-        l1 = mod.loglikeobs(res.params)
-        l2 = base_mod.model.loglikeobs(base_mod.params)
+        l1 = mod.loglikeobs(np.asarray(res.params))
+        l2 = base_mod.model.loglikeobs(np.asarray(base_mod.params))
         m_ = l1 - l2
         v = np.sqrt(n) * m_.mean() / m_.std(ddof=1)
         extra["vuong"] = {"z": float(v), "p": float(stats.norm.sf(v))}

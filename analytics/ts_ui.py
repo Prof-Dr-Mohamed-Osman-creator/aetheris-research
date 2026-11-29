@@ -17,7 +17,7 @@ from analytics import regression as rg
 from analytics import ts
 from analytics import ts_report as tsr
 from core.memory import active_name
-from core.utils import tr, is_ar, insight, excel_download
+from core.utils import guard, tr, is_ar, insight, excel_download
 
 PAL = ch.PALETTES["academic"]
 
@@ -148,15 +148,15 @@ def render_ts(df):
     tabs = st.tabs([tr("📈 Explore & decompose", "📈 الاستكشاف والتفكيك"), tr("🧪 Unit roots", "🧪 جذور الوحدة"),
                     tr("🔁 Seasonal unit roots", "🔁 الجذور الموسمية"), tr("🧭 Box-Jenkins ARIMA", "🧭 منهجية بوكس-جنكنز ARIMA"),
                     tr("🌊 Long memory", "🌊 الذاكرة الطويلة")])
-    with tabs[0]:
+    with tabs[0], guard():
         _explore(s, tcol, vcol, transform)
-    with tabs[1]:
+    with tabs[1], guard():
         _unit_roots(s, tcol, vcol, transform)
-    with tabs[2]:
+    with tabs[2], guard():
         _hegy(s, tcol, vcol, transform)
-    with tabs[3]:
+    with tabs[3], guard():
         _arima(s, tcol, vcol, transform)
-    with tabs[4]:
+    with tabs[4], guard():
         _long_memory(s, tcol, vcol, transform)
 
 

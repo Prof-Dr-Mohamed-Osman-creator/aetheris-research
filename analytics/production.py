@@ -493,7 +493,7 @@ def long_run_cost(df: pd.DataFrame, cost: str, q: str, prices: list | None = Non
             names.append(f"ln ({prices[j]} / {prices[-1]})")
     Z = sm.add_constant(np.column_stack(cols))
     m = sm.OLS(lc, Z).fit()
-    b, c = m.params[1], m.params[2]
+    b, c = np.asarray(m.params)[1], np.asarray(m.params)[2]
     eps = b + c * (lq - lqm)
     mes = float(np.exp(lqm + (1 - b) / c)) if c > 0 else np.nan
     tab = pd.DataFrame({"Parameter": ["const"] + names, "Coef.": m.params, "Std. Err.": m.bse, "t": m.tvalues, "p-value": m.pvalues})
@@ -517,7 +517,7 @@ def scope_economies(df: pd.DataFrame, cost: str, q1: str, q2: str) -> dict:
     sc = (C(m1, 0) + C(0, m2) - C(m1, m2)) / C(m1, m2)
     tab = pd.DataFrame({"Parameter": ["a0 (fixed)", f"a1 ({q1})", f"a2 ({q2})", f"b11", f"b22", f"b12 ({q1}×{q2})"], "Coef.": p,
                         "Std. Err.": m.bse, "t": m.tvalues, "p-value": m.pvalues})
-    return {"table": tab, "SC": float(sc), "complementarity": bool(p[5] < 0), "p (b12)": float(m.pvalues[5]), "at": (m1, m2), "R²": float(m.rsquared)}
+    return {"table": tab, "SC": float(sc), "complementarity": bool(p[5] < 0), "p (b12)": float(np.asarray(m.pvalues)[5]), "at": (m1, m2), "R²": float(m.rsquared)}
 
 
 # ==========================================================
@@ -707,10 +707,10 @@ def cd_cost(df: pd.DataFrame, cost: str, q: str, prices: list) -> dict:
     y = np.log(d[cost].to_numpy(float)) - lw[:, -1]
     Z = sm.add_constant(np.column_stack([np.log(d[q].to_numpy(float))] + [lw[:, j] - lw[:, -1] for j in range(len(prices) - 1)]))
     m = sm.OLS(y, Z).fit()
-    a = np.r_[m.params[2:], 1 - m.params[2:].sum()]
+    a = np.r_[np.asarray(m.params)[2:], 1 - np.asarray(m.params)[2:].sum()]
     tab = pd.DataFrame({"Parameter": ["const", f"ln {q}"] + [f"ln {p}" for p in prices[:-1]], "Coef.": m.params, "Std. Err.": m.bse,
                         "t": m.tvalues, "p-value": m.pvalues})
-    return {"table": tab, "input shares": dict(zip(prices, a)), "RTS": float(1 / m.params[1]), "cost elasticity": float(m.params[1]), "R²": float(m.rsquared)}
+    return {"table": tab, "input shares": dict(zip(prices, a)), "RTS": float(1 / np.asarray(m.params)[1]), "cost elasticity": float(np.asarray(m.params)[1]), "R²": float(m.rsquared)}
 
 
 # ==========================================================
@@ -1119,7 +1119,7 @@ def prodest(df: pd.DataFrame, unit: str, time: str, y: str, free: list, state: s
         se = np.std(np.array(draws), axis=0, ddof=1)
     import statsmodels.api as sm
     ols = sm.OLS(d[y].to_numpy(float), sm.add_constant(d[names].to_numpy(float))).fit()
-    tab = pd.DataFrame({"Input": names, "Coef.": b, "Std. Err. (bootstrap)": se, "OLS": ols.params[1:]})
+    tab = pd.DataFrame({"Input": names, "Coef.": b, "Std. Err. (bootstrap)": se, "OLS": np.asarray(ols.params)[1:]})
     w = d[y].to_numpy(float) - d[names].to_numpy(float) @ b
     return {"table": tab, "beta": b, "RTS": float(b.sum()), "omega": pd.DataFrame({unit: d[unit], time: d[time], "ln TFP": w - w.mean()}),
             "method": method}

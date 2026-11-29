@@ -15,7 +15,7 @@ from analytics import charts
 from analytics import descriptive as ds
 from analytics.chart_builder_ui import render_chart_builder
 from core.memory import get_memory, active_name
-from core.utils import tr, is_ar, insight, csv_download, excel_download
+from core.utils import guard, tr, is_ar, insight, csv_download, excel_download
 
 PALETTE = px.colors.qualitative.Safe
 
@@ -45,21 +45,21 @@ def render_descriptive():
         tr("⚖️ Concentration", "⚖️ التركز وعدالة التوزيع"),
         tr("🎨 Chart Builder", "🎨 منشئ الرسوم البيانية"),
     ])
-    with tabs[0]:
+    with tabs[0], guard():
         _summary_tab(df, num_cols, lang)
-    with tabs[1]:
+    with tabs[1], guard():
         _distribution_tab(df, num_cols)
-    with tabs[2]:
+    with tabs[2], guard():
         _correlation_tab(df, num_cols, lang)
-    with tabs[3]:
+    with tabs[3], guard():
         _categorical_tab(df, cat_cols)
-    with tabs[4]:
+    with tabs[4], guard():
         _group_tab(df, num_cols, cat_cols)
-    with tabs[5]:
+    with tabs[5], guard():
         _trend_tab(df, num_cols, cat_cols, time_cols)
-    with tabs[6]:
+    with tabs[6], guard():
         _concentration_tab(df, num_cols, cat_cols, lang)
-    with tabs[7]:
+    with tabs[7], guard():
         render_chart_builder(df)
 
 

@@ -126,3 +126,27 @@ def excel_download(sheets: dict, file_name: str, label: str | None = None, key: 
                 ws.column_dimensions[col[0].column_letter].width = min(max(10, width + 2), 45)
     st.download_button(label or tr("⬇️ Download Excel", "⬇️ تحميل Excel"), buf.getvalue(), file_name=file_name,
                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key=key)
+
+
+from contextlib import contextmanager  # noqa: E402
+
+
+@contextmanager
+def guard():
+    """Run one tab of a wing so that an error stays inside that tab: the rest of the page keeps working and the user sees
+    a clear message (e.g. when the active dataset does not suit that analysis) instead of a crashed page."""
+    try:
+        yield
+    except Exception as e:  # noqa: BLE001
+        try:                                                    # never swallow Streamlit's own rerun / stop signals
+            from streamlit.runtime.scriptrunner_utils.exceptions import RerunException, StopException
+            if isinstance(e, (RerunException, StopException)):
+                raise
+        except ImportError:
+            pass
+        import traceback
+        traceback.print_exc()
+        st.warning(tr(f"This analysis could not run with the current data or selection ({type(e).__name__}: {e}). "
+                      "Check the chosen variables (a time series needs one observation per period), or load a matching demo dataset.",
+                      f"تعذّر تشغيل هذا التحليل بالبيانات أو الاختيارات الحالية ({type(e).__name__}: {e}). راجع المتغيرات المختارة "
+                      "(تحتاج السلسلة الزمنية إلى مشاهدة واحدة لكل فترة)، أو حمّل بيانات تجريبية مناسبة."))

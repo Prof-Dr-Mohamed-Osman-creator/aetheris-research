@@ -123,7 +123,7 @@ def bridge(df: pd.DataFrame, date: str, target: str, indicators: list, y_lag: bo
         f = float(mm.predict(sm.add_constant(est.loc[[q], regs], has_constant="add")).iloc[0])
         yy = yq.loc[:q - 1].dropna()
         ar = sm.OLS(yy.iloc[1:].to_numpy(), sm.add_constant(yy.iloc[:-1].to_numpy())).fit()
-        fb = float(ar.params[0] + ar.params[1] * yy.iloc[-1])
+        fb = float(np.asarray(ar.params)[0] + np.asarray(ar.params)[1] * yy.iloc[-1])
         ev.append({"Quarter": str(q), "Actual": float(est.loc[q, "y"]), "Bridge": f, "AR(1)": fb})
     ev = pd.DataFrame(ev)
     summ = {}
@@ -420,7 +420,7 @@ def local_projection(Y: pd.DataFrame, shock: str, response: str, H: int = 12, p:
             tgt.append(Ya[t:t + h, jr].sum() if cumulative else Ya[t + h - 1, jr])
             reg.append(np.r_[1.0, np.concatenate([Ya[t - l] for l in range(1, p + 1)])])
         m = sm.OLS(np.asarray(tgt), np.asarray(reg)).fit(cov_type="HAC", cov_kwds={"maxlags": h + 1})
-        bh = m.params[1:1 + n]
+        bh = np.asarray(m.params)[1:1 + n]
         Vb = m.cov_params()[1:1 + n, 1:1 + n]
         irf = float(bh @ d) + (d[jr] if cumulative else 0.0)
         se = float(np.sqrt(d @ Vb @ d))

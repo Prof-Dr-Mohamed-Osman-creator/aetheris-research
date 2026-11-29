@@ -163,6 +163,10 @@ def ets_fit(y, error="add", trend=None, damped=False, seasonal=None, s: int = 1,
     0 additive), so m − 1 seasonal states are free. Likelihood evaluated by statsmodels' ETS recursions; optimised by
     Powell from several starts with Nelder-Mead polishing. `params` (full statsmodels vector) evaluates a given model."""
     from statsmodels.tsa.exponential_smoothing.ets import ETSModel
+    # pandas ≥ 3 stores None in text columns as NaN: a specification read back from a table must be normalised
+    error, trend, seasonal = (v if isinstance(v, str) else None for v in (error, trend, seasonal))
+    error = error or "add"
+    damped = bool(damped) if not (isinstance(damped, float) and np.isnan(damped)) else False
     y = np.asarray(y, float)
     n = len(y)
     m = s if seasonal else 1
@@ -790,7 +794,7 @@ def mincer_zarnowitz(actual, fc) -> dict:
     import statsmodels.api as sm
     r = sm.OLS(np.asarray(actual, float), sm.add_constant(np.asarray(fc, float))).fit()
     w = r.f_test("const = 0, x1 = 1")
-    return {"a": float(r.params[0]), "b": float(r.params[1]), "R²": float(r.rsquared), "F": float(w.fvalue), "p": float(w.pvalue)}
+    return {"a": float(np.asarray(r.params)[0]), "b": float(np.asarray(r.params)[1]), "R²": float(r.rsquared), "F": float(w.fvalue), "p": float(w.pvalue)}
 
 
 def qlike(actual, fc):
