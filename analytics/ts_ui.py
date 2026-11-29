@@ -70,7 +70,7 @@ def _code(codes: dict, key: str):
     t = st.tabs(list(codes))
     for tab, (k, v) in zip(t, codes.items()):
         with tab:
-            st.code(v, language={"Python": "python", "R": "r", "Stata": "stata"}[k])
+            st.code(v, language={"Python": "python", "R": "r", "Stata": "stata", "Julia": "julia", "GAMS": "text"}.get(k, "text"))
 
 
 def _method_block(kind, key, **kw):

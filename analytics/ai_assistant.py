@@ -278,7 +278,7 @@ def knowledge_base(lang: str = "en") -> list:
         return _KB[lang]
     docs = []
     import importlib
-    for modname in ("applied_report", "impact_report", "panel_report", "fcst_report", "mts_report", "ts_report"):
+    for modname in ("applied_report", "impact_report", "panel_report", "fcst_report", "mts_report", "ts_report", "v113_report"):
         try:
             mod = importlib.import_module(f"analytics.{modname}")
         except Exception:  # noqa: BLE001

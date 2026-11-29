@@ -194,8 +194,8 @@ def render_forecasting():
         _demo_buttons("fcd1")
     tabs = st.tabs([tr("🏁 Model horse-race", "🏁 مسابقة النماذج"), tr("📈 Statistical models", "📈 النماذج الإحصائية"),
                     tr("🛰️ Nowcasting & macro", "🛰️ التنبؤ الآني والكلي"), tr("🌪️ Volatility & VaR", "🌪️ التقلب والقيمة المعرضة للخطر"),
-                    tr("🤖 Machine learning", "🤖 التعلم الآلي"), tr("🧮 Evaluation & combination", "🧮 التقييم والتجميع"),
-                    tr("🎯 Scenarios", "🎯 السيناريوهات")])
+                    tr("🤖 Machine learning", "🤖 التعلم الآلي"), tr("🧠 Deep learning & foundation models", "🧠 التعلم العميق والنماذج التأسيسية"),
+                    tr("🧮 Evaluation & combination", "🧮 التقييم والتجميع"), tr("🎯 Scenarios", "🎯 السيناريوهات")])
     with tabs[0]:
         _race(df)
     with tabs[1]:
@@ -207,8 +207,11 @@ def render_forecasting():
     with tabs[4]:
         _ml(df)
     with tabs[5]:
-        _evaluation(df)
+        from analytics.deep_ui import render_deep
+        render_deep(df, _pick)
     with tabs[6]:
+        _evaluation(df)
+    with tabs[7]:
         _scenarios(df)
 
 
