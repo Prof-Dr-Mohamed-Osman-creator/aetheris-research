@@ -11,11 +11,13 @@ Models
   * DeepAR (autoregressive LSTM with a Gaussian likelihood, forecasts by ancestral sampling; Salinas et al. 2020)
   * Echo state network (reservoir computing with a ridge read-out; Jaeger 2001)
   * PatchTST (patching + channel-independent Transformer encoder; Nie et al. 2023)
+  * Informer (ProbSparse attention, distilling; Zhou et al. 2021) and Autoformer (auto-correlation, decomposition;
+    Wu et al. 2021) — analytics.deep_tsf, matched to the official PyTorch code
   * Temporal-fusion-style attention LSTM (LSTM encoder + interpretable multi-head attention + gated residual network;
     a compact variant of Lim et al. 2021)
   * Hybrids: ARIMA–ANN (Zhang 2003) and GARCH–LSTM for volatility (Kim & Won 2018)
-  * Foundation models: Chronos / Chronos-Bolt and TimesFM when their packages are installed locally, and TimeGPT
-    through the Nixtla API with the researcher's own key.
+  * Foundation models: Chronos-Bolt and TimesFM 2.5 in NumPy with their official weights (analytics.foundation_np),
+    and TimeGPT through the Nixtla API with the researcher's own key.
 
 Every model is trained on rolling windows with early stopping on the last windows, averaged over several random seeds
 (a small deep ensemble), and gets split-conformal prediction intervals from its validation errors at each horizon.
@@ -44,9 +46,11 @@ MODELS = {
     "esn": ("Echo state network (reservoir computing)", "شبكة حالة الصدى (الحوسبة الخزانية)"),
     "patchtst": ("PatchTST (Transformer)", "PatchTST (المحوّلات)"),
     "tft": ("Attention LSTM (TFT-style)", "LSTM بالانتباه (على نمط TFT)"),
+    "informer": ("Informer (ProbSparse attention)", "Informer (انتباه متناثر احتمالي)"),
+    "autoformer": ("Autoformer (auto-correlation + decomposition)", "Autoformer (الارتباط الذاتي + التفكيك)"),
     "arima_ann": ("Hybrid ARIMA–ANN (Zhang)", "الهجين ARIMA–ANN (جانغ)"),
 }
-FOUNDATION = {"chronos": ("Chronos-Bolt (Amazon)", "Chronos-Bolt (أمازون)"), "timesfm": ("TimesFM (Google)", "TimesFM (جوجل)"),
+FOUNDATION = {"chronos": ("Chronos-Bolt (Amazon)", "Chronos-Bolt (أمازون)"), "timesfm": ("TimesFM 2.5 (Google)", "TimesFM 2.5 (جوجل)"),
               "timegpt": ("TimeGPT (Nixtla API)", "TimeGPT (واجهة Nixtla)")}
 
 DEFAULTS = dict(hidden=32, layers=2, epochs=200, lr=3e-3, batch=64, patience=25, dropout=0.0, seeds=3, weight_decay=1e-4)
@@ -478,6 +482,15 @@ def _build(kind, L, H, cfg, rng, s):
         return PatchTST(L, H, rng, d=hid, heads=4 if hid % 4 == 0 else 1, layers=max(1, layers), ff=2 * hid)
     if kind == "tft":
         return AttnLSTM(L, H, hid, rng, heads=4 if hid % 4 == 0 else 1)
+    if kind in ("informer", "autoformer"):
+        from analytics import deep_tsf as TS
+        heads = 4 if hid % 4 == 0 else 1
+        if kind == "informer":
+            return TS.Informer(L, max(1, L // 2), H, rng, d=hid, heads=heads, e_layers=max(1, layers), d_layers=1, ff=2 * hid,
+                               factor=3, n_time=0, distil=layers > 1)
+        k = (s if s % 2 else s + 1) if s > 1 else 5
+        return TS.Autoformer(L, max(1, L // 2), H, rng, d=hid, heads=heads, e_layers=max(1, layers), d_layers=1, ff=2 * hid,
+                             moving_avg=min(k, L - 1 if L % 2 == 0 else L), n_time=0)
     raise KeyError(kind)
 
 
@@ -491,6 +504,8 @@ def _fit_net(net, Xtr, Ytr, Xva, Yva, cfg, rng, progress=None, label=""):
     for ep in range(cfg["epochs"]):
         perm = rng.permutation(n)
         tl = 0.0
+        if hasattr(net, "train"):
+            net.train(True)
         for b0 in range(0, n, bs):
             ib = perm[b0:b0 + bs]
             opt.zero_grad()
@@ -498,6 +513,8 @@ def _fit_net(net, Xtr, Ytr, Xva, Yva, cfg, rng, progress=None, label=""):
             loss.backward()
             opt.step()
             tl += float(loss.data) * len(ib)
+        if hasattr(net, "train"):
+            net.train(False)
         vl = float(ag.mse(net(ag.T(Xva)), Yva).data) if len(Xva) else tl / n
         hist.append((tl / n, vl))
         if vl < best - 1e-6:
@@ -514,6 +531,8 @@ def _fit_net(net, Xtr, Ytr, Xva, Yva, cfg, rng, progress=None, label=""):
     if best_w is not None:
         for p, w in zip(net.params(), best_w):
             p.data = w
+    if hasattr(net, "train"):
+        net.train(False)
     return pd.DataFrame(hist, columns=["train", "validation"])
 
 
@@ -784,42 +803,42 @@ def garch_lstm(returns, h: int = 1, lookback: int = 22, cfg: dict | None = None,
 
 # ====================================================================================== foundation models
 def foundation_available() -> dict:
-    out = {}
-    try:
-        import chronos  # noqa: F401
-        import torch  # noqa: F401
-        out["chronos"] = True
-    except Exception:  # noqa: BLE001
-        out["chronos"] = False
-    try:
-        import timesfm  # noqa: F401
-        out["timesfm"] = True
-    except Exception:  # noqa: BLE001
-        out["timesfm"] = False
-    out["timegpt"] = True                                  # needs only the researcher's Nixtla key
-    return out
+    """Chronos-Bolt and TimesFM 2.5 run in NumPy (analytics.foundation_np) with the official weights downloaded once from
+    the Hugging Face Hub; TimeGPT needs only the researcher's Nixtla key."""
+    return {"chronos": True, "timesfm": True, "timegpt": True}
 
 
-def chronos_forecast(y, h, model: str = "amazon/chronos-bolt-small", levels=LEVELS) -> Fc:
-    import torch
-    from chronos import BaseChronosPipeline
-    pipe = BaseChronosPipeline.from_pretrained(model, device_map="cpu", torch_dtype=torch.float32)
-    qs = sorted({0.5} | {0.5 - lv / 200 for lv in levels} | {0.5 + lv / 200 for lv in levels})
-    q, mean = pipe.predict_quantiles(torch.tensor(np.asarray(y, float)), prediction_length=h, quantile_levels=qs)
-    q = q[0].numpy()
-    pi = {lv: (q[:, qs.index(0.5 - lv / 200)], q[:, qs.index(0.5 + lv / 200)]) for lv in levels}
-    return Fc(FOUNDATION["chronos"][0] + f" [{model}]", q[:, qs.index(0.5)], pi, None, None, {"model": model, "zero-shot": True})
+_FM_CACHE: dict = {}
 
 
-def timesfm_forecast(y, h, levels=LEVELS) -> Fc:
-    import timesfm
-    tfm = timesfm.TimesFm(hparams=timesfm.TimesFmHparams(backend="cpu", horizon_len=max(h, 128)),
-                          checkpoint=timesfm.TimesFmCheckpoint(huggingface_repo_id="google/timesfm-1.0-200m-pytorch"))
-    point, quant = tfm.forecast([np.asarray(y, float)], freq=[0])
-    point = np.asarray(point)[0][:h]
-    qa = np.asarray(quant)[0][:h]                          # columns: mean, q10 … q90
-    pi = {80: (qa[:, 1], qa[:, 9])}
-    return Fc(FOUNDATION["timesfm"][0], point, pi, None, None, {"zero-shot": True})
+def _fm_model(kind: str, size: str = "small", progress=None):
+    from analytics import foundation_np as FN
+    key = (kind, size)
+    if key not in _FM_CACHE:
+        _FM_CACHE.clear()                                    # keep one large model in memory at a time
+        _FM_CACHE[key] = FN.ChronosBolt.from_pretrained(size, progress) if kind == "chronos" else FN.TimesFM25.from_pretrained(progress=progress)
+    return _FM_CACHE[key]
+
+
+def chronos_forecast(y, h, size: str = "small", levels=LEVELS, progress=None, model=None) -> Fc:
+    m = model or _fm_model("chronos", size, progress)
+    Q = m.predict(np.asarray(y, float), h)                   # (9, h) for q = 0.1 … 0.9
+    qs = [round(q, 2) for q in m.q]
+    pi = {}
+    for lv in levels:
+        lo, hi = round(0.5 - lv / 200, 2), round(0.5 + lv / 200, 2)
+        if lo in qs and hi in qs:
+            pi[lv] = (Q[qs.index(lo)], Q[qs.index(hi)])
+    if not pi:                                               # 95% is outside the 10–90% grid: report the 80% band
+        pi[80] = (Q[qs.index(0.1)], Q[qs.index(0.9)])
+    return Fc(FOUNDATION["chronos"][0] + f" [{size}]", Q[qs.index(0.5)], pi, None, None, {"zero-shot": True, "quantiles": Q, "levels": qs})
+
+
+def timesfm_forecast(y, h, levels=LEVELS, progress=None, model=None) -> Fc:
+    m = model or _fm_model("timesfm", progress=progress)
+    point, Q = m.forecast(np.asarray(y, float), h, max_context=min(1024, max(32, len(y))))
+    pi = {80: (Q[:, 1], Q[:, 9])}
+    return Fc(FOUNDATION["timesfm"][0], point, pi, None, None, {"zero-shot": True, "quantiles": Q[:, 1:].T})
 
 
 def timegpt_forecast(y, h, api_key: str, dates=None, freq: str | None = None, levels=LEVELS, timeout: int = 60) -> Fc:

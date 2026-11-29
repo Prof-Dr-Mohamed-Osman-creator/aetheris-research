@@ -21,7 +21,7 @@ from analytics import reg_charts as rc
 from analytics import reg_report as rp
 from analytics import regression as rg
 from core.memory import get_memory, has_data, active_name, set_memory
-from core.utils import tr, is_ar, insight, csv_download, excel_download
+from core.utils import guard, tr, is_ar, insight, csv_download, excel_download
 
 MODELS_KEY = "eco_models"        # {label: {"r": RegResult, "diag": dict, "dataset": str}}
 CURRENT_KEY = "eco_current"
@@ -102,40 +102,40 @@ def render_econometrics():
               tr("🌪️ Volatility (GARCH)", "🌪️ التقلب (GARCH)"),
               tr("🧱 Panel data", "🧱 البيانات الطولية (البانل)")]
     tabs = st.tabs(labels)
-    with tabs[0]:
+    with tabs[0], guard():
         _builder_tab(df)
-    with tabs[1]:
+    with tabs[1], guard():
         _journal_tab()
-    with tabs[2]:
+    with tabs[2], guard():
         _selection_tab(df)
-    with tabs[3]:
+    with tabs[3], guard():
         _moderation_tab(df)
-    with tabs[4]:
+    with tabs[4], guard():
         _tests_tab(df)
-    with tabs[5]:
+    with tabs[5], guard():
         _nls_tab(df)
     from analytics import econ_models_ui as emu
-    with tabs[6]:
+    with tabs[6], guard():
         emu.render_iv(df)
-    with tabs[7]:
+    with tabs[7], guard():
         emu.render_choice(df)
-    with tabs[8]:
+    with tabs[8], guard():
         emu.render_censored(df)
-    with tabs[9]:
+    with tabs[9], guard():
         emu.render_count(df)
-    with tabs[10]:
+    with tabs[10], guard():
         emu.render_survival(df)
-    with tabs[11]:
+    with tabs[11], guard():
         from analytics import ts_ui
         ts_ui.render_ts(df)
     from analytics import mts_ui
-    with tabs[12]:
+    with tabs[12], guard():
         mts_ui.render_mts(df)
-    with tabs[13]:
+    with tabs[13], guard():
         mts_ui.render_ardl(df)
-    with tabs[14]:
+    with tabs[14], guard():
         mts_ui.render_garch(df)
-    with tabs[15]:
+    with tabs[15], guard():
         from analytics import panel_ui
         panel_ui.render_panel(df)
 

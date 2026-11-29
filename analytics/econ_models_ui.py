@@ -23,7 +23,7 @@ from analytics import reg_charts as rc
 from analytics import reg_report as rp
 from analytics import regression as rg
 from core.memory import active_name
-from core.utils import tr, is_ar, insight, excel_download
+from core.utils import guard, tr, is_ar, insight, excel_download
 
 MODELS_KEY = "eco_models"
 
@@ -149,7 +149,7 @@ def show_generic(df, r, key, charts=None, extra_tables=None, alpha=0.05):
                     tr("🏛️ Policy & what-if", "🏛️ صانع القرار وماذا لو"), tr("📝 Methodology & export", "📝 المنهجية والتصدير")])
     is_iv = "Z" in r.extra
     eff = None
-    with tabs[0]:
+    with tabs[0], guard():
         st.dataframe(_ar(_coef_table(r)), width="stretch", hide_index=True)
         _stats_row(r)
         for title, tab in (extra_tables or []):
@@ -164,7 +164,7 @@ def show_generic(df, r, key, charts=None, extra_tables=None, alpha=0.05):
             eff = _effects(df, r, key)
         insight(mr.interpret(df, r, None if is_iv else eff, lang, alpha))
         _save(r, key)
-    with tabs[1]:
+    with tabs[1], guard():
         d = mr.diagnostics(df, r, lang)
         if not d.empty:
             d["p-value"] = d["p-value"].map(_fmt_p)
@@ -186,7 +186,7 @@ def show_generic(df, r, key, charts=None, extra_tables=None, alpha=0.05):
         if "freq" in r.extra and not r.extra["freq"].empty:
             st.markdown("**" + tr("Observed vs predicted count frequencies", "التكرارات المشاهدة مقابل المتنبأ بها") + "**")
             st.dataframe(r.extra["freq"].round(4), width="stretch", hide_index=True)
-    with tabs[2]:
+    with tabs[2], guard():
         if is_iv:
             st.dataframe(_ar(eff.round(4)), width="stretch", hide_index=True)
         else:
@@ -202,14 +202,14 @@ def show_generic(df, r, key, charts=None, extra_tables=None, alpha=0.05):
                               "factor levels: discrete change from 0 / the reference level. Delta-method standard errors.",
                               "المتغيرات المتصلة: المشتقة بوحدات المتغير الأصلي؛ والمتغيرات الثنائية ومستويات العوامل: التغير "
                               "المتقطع من 0 أو من الفئة المرجعية. الأخطاء المعيارية بطريقة دلتا."))
-    with tabs[3]:
+    with tabs[3], guard():
         if charts:
             charts()
         else:
             st.info(tr("No specific chart for this model.", "لا يوجد رسم خاص بهذا النموذج."))
-    with tabs[4]:
+    with tabs[4], guard():
         _policy(df, r, key, eff, alpha)
-    with tabs[5]:
+    with tabs[5], guard():
         _export(df, r, key, eff)
 
 

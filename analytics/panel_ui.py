@@ -19,7 +19,7 @@ from analytics import panel_report as pr
 from analytics import reg_report as rp
 from analytics import ts_ui as tu
 from core.memory import active_name
-from core.utils import tr, is_ar, insight, excel_download
+from core.utils import guard, tr, is_ar, insight, excel_download
 
 PAL = ch.PALETTES["academic"]
 _disp, _chart, _code, _lang = tu._disp, tu._chart, tu._code, tu._lang
@@ -123,17 +123,17 @@ def render_panel(df):
     tabs = st.tabs([tr("📋 Static models & tests", "📋 النماذج الساكنة والاختبارات"), tr("📉 Unit roots & cointegration", "📉 جذور الوحدة والتكامل المشترك"),
                     tr("🔁 Dynamic GMM", "🔁 GMM الديناميكي"), tr("📐 Panel ARDL (PMG / MG / DFE)", "📐 ARDL للبانل (PMG / MG / DFE)"),
                     tr("🧠 Advanced (CCE, IFE, threshold, PVAR)", "🧠 المتطورة (CCE، IFE، العتبة، PVAR)"), tr("➡️ Causality", "➡️ السببية")])
-    with tabs[0]:
+    with tabs[0], guard():
         _static(P, desc)
-    with tabs[1]:
+    with tabs[1], guard():
         _unitroots(P)
-    with tabs[2]:
+    with tabs[2], guard():
         _gmm(P, d, ent, tvar)
-    with tabs[3]:
+    with tabs[3], guard():
         _pardl(P)
-    with tabs[4]:
+    with tabs[4], guard():
         _advanced(P)
-    with tabs[5]:
+    with tabs[5], guard():
         _causality(P)
 
 

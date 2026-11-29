@@ -18,7 +18,7 @@ from analytics import reg_report as rp
 from analytics import ts
 from analytics import ts_ui as tu
 from core.memory import active_name, get_memory, has_data, set_memory
-from core.utils import tr, is_ar, insight, excel_download
+from core.utils import guard, tr, is_ar, insight, excel_download
 
 PAL = ch.PALETTES["academic"]
 _disp, _code, _lang = tu._disp, tu._code, tu._lang
@@ -134,6 +134,34 @@ def fan_chart(y: pd.Series, fcs: list, h: int, key: str, name: str, tail: int = 
     _chart(fig, key, name)
 
 
+def forecast_table(y: pd.Series, fcs: list, h: int, key: str, log: bool = False):
+    """Forecast values for every model, period by period (point forecast, with prediction intervals on request)."""
+    if not fcs:
+        return None
+    fidx = F.future_index(y.index, h)
+    st.markdown("**" + tr("Forecast values by period", "قيم التنبؤ لكل فترة") + "**")
+    lv_all = sorted({lv for f in fcs for lv in (f.pi or {})})
+    show = st.radio(tr("Show", "اعرض"), ["point"] + [f"pi{lv}" for lv in lv_all], horizontal=True, key=f"{key}_ftab",
+                    format_func=lambda o: tr("Point forecasts", "التنبؤات النقطية") if o == "point"
+                    else tr(f"With {o[2:]}% intervals", f"مع فترات {o[2:]}%"))
+    tx = (lambda v: np.exp(v)) if log else (lambda v: v)
+    out = pd.DataFrame({"time": [tu._tlabel(t) for t in fidx]})
+    for f in fcs:
+        nm = _nm(f.name)
+        out[nm] = tx(np.asarray(f.mean, float)[:h])
+        if show != "point":
+            lv = int(show[2:])
+            if f.pi and lv in f.pi:
+                lo, hi = f.pi[lv]
+                out[f"{nm} — " + tr(f"lower {lv}%", f"الحد الأدنى {lv}%")] = tx(np.asarray(lo, float)[:h])
+                out[f"{nm} — " + tr(f"upper {lv}%", f"الحد الأعلى {lv}%")] = tx(np.asarray(hi, float)[:h])
+    if log:
+        st.caption(tr("Values are back-transformed from logs (median forecasts in levels).", "القيم محوّلة من اللوغاريتم إلى المستوى (تنبؤات وسيطة)."))
+    st.dataframe(out.round(3), width="stretch", hide_index=True)
+    excel_download({"Forecasts": out}, f"{key}_forecast_values.xlsx", tr("⬇️ Forecast values (Excel)", "⬇️ قيم التنبؤ (Excel)"), key=f"{key}_ftab_xl")
+    return out
+
+
 def _demo_buttons(key):
     c = st.columns(4)
     demos = [("monthly_forecast_demo", tr("📈 Monthly demand & tourism (2008–2025)", "📈 الطلب الشهري والسياحة (2008–2025)"), "Demo – monthly forecasting (synthetic)"),
@@ -196,22 +224,22 @@ def render_forecasting():
                     tr("🛰️ Nowcasting & macro", "🛰️ التنبؤ الآني والكلي"), tr("🌪️ Volatility & VaR", "🌪️ التقلب والقيمة المعرضة للخطر"),
                     tr("🤖 Machine learning", "🤖 التعلم الآلي"), tr("🧠 Deep learning & foundation models", "🧠 التعلم العميق والنماذج التأسيسية"),
                     tr("🧮 Evaluation & combination", "🧮 التقييم والتجميع"), tr("🎯 Scenarios", "🎯 السيناريوهات")])
-    with tabs[0]:
+    with tabs[0], guard():
         _race(df)
-    with tabs[1]:
+    with tabs[1], guard():
         _classical(df)
-    with tabs[2]:
+    with tabs[2], guard():
         _nowcast(df)
-    with tabs[3]:
+    with tabs[3], guard():
         _volatility(df)
-    with tabs[4]:
+    with tabs[4], guard():
         _ml(df)
-    with tabs[5]:
+    with tabs[5], guard():
         from analytics.deep_ui import render_deep
         render_deep(df, _pick)
-    with tabs[6]:
+    with tabs[6], guard():
         _evaluation(df)
-    with tabs[7]:
+    with tabs[7], guard():
         _scenarios(df)
 
 
@@ -268,6 +296,7 @@ def _race(df):
     best = fc_all.get(r["best"]) or fc_all["combo"]
     fcs = [best] + [fc_all[k] for k in r["top3"] if k != r["best"]] + ([fc_all["combo"]] if r["best"] != "combo" else [])
     fan_chart(y, fcs, h, "fr_fan", "horse_race_forecasts", title_y=s.name)
+    forecast_table(y, fcs, h, "fr", s.transform == "log")
     E = r["errors"]
     fig = go.Figure()
     for i, k in enumerate(r["table"]["key"][:6]):
@@ -445,7 +474,7 @@ def _classical(df):
             lb = acorr_ljungbox(e, lags=[L], return_df=True)
             st.caption(tr(f"Ljung-Box Q({L}) = {lb.lb_stat.iloc[0]:.2f}, p = {fp(lb.lb_pvalue.iloc[0])}",
                           f"ليونج-بوكس Q({L}) = {lb.lb_stat.iloc[0]:.2f}، p = {fp(lb.lb_pvalue.iloc[0])}"))
-        test = st.number_input(tr("Hold-out size", "حجم العينة المحجوزة"), h, max(h, len(ya) // 3), min(max(h, 12), len(ya) // 3), key=f"fc_ho_{kind}")
+        test = st.number_input(tr("Hold-out size", "حجم العينة المحجوزة"), h, max(h, len(ya) // 3), max(h, min(max(h, 12), len(ya) // 3)), key=f"fc_ho_{kind}")
         if st.button(tr("Evaluate on the hold-out", "التقييم على العينة المحجوزة"), key=f"fc_ho_run_{kind}"):
             tr_, te = ya[:-int(test)], ya[-int(test):]
             rows = []
@@ -483,6 +512,14 @@ def _nowcast(df):
                              "بيانات شهرية: يُسجَّل المتغير ربع السنوي في شهر واحد من كل ربع (والبقية فارغة)؛ وتُترك الأرباع غير المنشورة "
                              "فارغة ليُتنبأ بها آنياً."))
         sparse = [c for c in num if df[c].notna().mean() < 0.5]
+        if not sparse:
+            st.info(tr("Bridge equations, MIDAS and the dynamic factor model need **monthly** data in which the quarterly target is filled in one "
+                       "month of each quarter. The active dataset has no such column (every variable is observed in every period). Load the demo "
+                       "'Nowcasting GDP (monthly indicators)', or use the Bayesian VAR or local projections, which work with quarterly data.",
+                       "تحتاج معادلات الجسر وMIDAS ونموذج العوامل الديناميكية إلى بيانات **شهرية** يُسجَّل فيها المتغير ربع السنوي في شهر واحد من كل ربع. "
+                       "والبيانات النشطة لا تحتوي على عمود كهذا (كل المتغيرات مشاهدة في كل فترة). حمّل البيانات التجريبية «التنبؤ الآني بالناتج (مؤشرات شهرية)»، "
+                       "أو استخدم VAR البايزي أو الإسقاطات المحلية، فهما يعملان مع البيانات ربع السنوية."))
+            return
         c1, c2, c3 = st.columns([1, 1.2, 2.4])
         t = c1.selectbox(tr("Date", "التاريخ"), tcols, key="nc_t")
         y = c2.selectbox(tr("Quarterly target", "المتغير ربع السنوي"), sparse or num, key="nc_y")
@@ -744,7 +781,7 @@ def _ml(df):
     lags = c2.number_input(tr("Lags", "الإبطاءات"), 1, 36, max(2, min(s.s, 12)) if s.s > 1 else 6, key="fm_l")
     dif = c3.selectbox(tr("Differencing", "الفروق"), ["auto", "yes", "no"], key="fm_d",
                        format_func=lambda d: {"auto": tr("auto (KPSS)", "تلقائي (KPSS)"), "yes": tr("first differences", "فروق أولى"), "no": tr("levels", "مستويات")}[d])
-    test = c4.number_input(tr("Hold-out", "العينة المحجوزة"), h, max(h, len(ya) // 3), min(max(h, 12), len(ya) // 3), key="fm_test")
+    test = c4.number_input(tr("Hold-out", "العينة المحجوزة"), h, max(h, len(ya) // 3), max(h, min(max(h, 12), len(ya) // 3)), key="fm_test")
     missing = [k for k in ("xgb", "cat") if not av.get(k)] + ([] if F.prophet_available() else ["prophet"])
     if missing:
         st.caption(tr("Not installed here: " + ", ".join(missing) + " (pip install xgboost-cpu catboost prophet).",
@@ -783,6 +820,7 @@ def _ml(df):
     best = acc.sort_values("MASE").iloc[0]
     insight(tr(f"Most accurate on the hold-out: <b>{best.Model}</b> (MASE = {best.MASE:.3f}).", f"الأدق على العينة المحجوزة: <b>{best.Model}</b> (MASE = {best.MASE:.3f})."))
     fan_chart(y, list(out.values()), h, "fm_fan", "ml_forecasts", title_y=s.name)
+    forecast_table(y, list(out.values()), h, "fm", s.transform == "log")
     for k, f in out.items():
         imp = f.info.get("importance")
         if imp is not None and len(imp):

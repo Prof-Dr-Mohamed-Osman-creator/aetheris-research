@@ -25,7 +25,7 @@ from analytics import ts
 from analytics import ts_ui as tu
 from analytics import var as vr
 from core.memory import active_name
-from core.utils import tr, is_ar, insight, excel_download
+from core.utils import guard, tr, is_ar, insight, excel_download
 
 PAL = ch.PALETTES["academic"]
 tu._AR_COLS.update({
@@ -154,15 +154,15 @@ def render_mts(df):
     tabs = st.tabs([tr("🧭 Pre-tests & model choice", "🧭 الاختبارات القبلية واختيار النموذج"), tr("📊 VAR", "📊 VAR"),
                     tr("🏛️ Structural VAR", "🏛️ VAR الهيكلي"), tr("🔗 Cointegration", "🔗 التكامل المشترك"),
                     tr("⚖️ VECM", "⚖️ VECM")])
-    with tabs[0]:
+    with tabs[0], guard():
         _pretests(Y)
-    with tabs[1]:
+    with tabs[1], guard():
         _var_tab(Y, s, trans)
-    with tabs[2]:
+    with tabs[2], guard():
         _svar_tab(Y)
-    with tabs[3]:
+    with tabs[3], guard():
         _coint_tab(Y)
-    with tabs[4]:
+    with tabs[4], guard():
         _vecm_tab(Y)
 
 
@@ -874,9 +874,9 @@ def render_garch(df):
         return
     Y, tcol, s, trans = out
     tabs = st.tabs([tr("🌪️ Univariate GARCH", "🌪️ GARCH أحادي"), tr("🕸️ Multivariate (CCC / DCC / BEKK)", "🕸️ متعدد المتغيرات (CCC / DCC / BEKK)")])
-    with tabs[0]:
+    with tabs[0], guard():
         _uni_garch(Y, lang)
-    with tabs[1]:
+    with tabs[1], guard():
         if Y.shape[1] < 2:
             st.info(tr("Select at least two return series.", "اختر سلسلتي عوائد على الأقل."))
         else:

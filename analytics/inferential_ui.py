@@ -14,7 +14,7 @@ from analytics import descriptive as ds
 from analytics import inferential as inf
 from analytics import power as pw
 from core.memory import get_memory, has_data, active_name
-from core.utils import tr, is_ar, insight, csv_download
+from core.utils import guard, tr, is_ar, insight, csv_download
 
 ITEM_AR = {"Test": "الاختبار", "Statistic": "الإحصاءة", "df": "درجات الحرية", "p-value": "القيمة الاحتمالية p",
            "Alternative": "الفرض البديل", "Estimate": "التقدير", "N": "حجم العينة"}
@@ -153,21 +153,21 @@ def render_inferential():
               tr("🔗 Association", "🔗 العلاقة والاستقلال"), tr("🎯 Confidence intervals", "🎯 فترات الثقة"),
               tr("⚡ Power & sample size", "⚡ القوة وحجم العينة")]
     tabs = st.tabs(labels)
-    with tabs[6]:
+    with tabs[6], guard():
         _power_tab()
     if not data_ok:
         return
-    with tabs[0]:
+    with tabs[0], guard():
         _advisor_tab(df)
-    with tabs[1]:
+    with tabs[1], guard():
         _one_sample_tab(df)
-    with tabs[2]:
+    with tabs[2], guard():
         _two_groups_tab(df)
-    with tabs[3]:
+    with tabs[3], guard():
         _k_groups_tab(df)
-    with tabs[4]:
+    with tabs[4], guard():
         _association_tab(df)
-    with tabs[5]:
+    with tabs[5], guard():
         _ci_tab(df)
 
 

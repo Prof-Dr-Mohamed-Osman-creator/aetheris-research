@@ -190,8 +190,8 @@ def engel(df: pd.DataFrame, total: str, shares: list, form: str = "wl", demog: l
         if form == "wl":
             Z = sm.add_constant(np.column_stack([lx, D]))
             m = sm.OLS(w, Z).fit()
-            el = 1 + m.params[1] / w.mean()
-            se = m.bse[1] / w.mean()
+            el = 1 + np.asarray(m.params)[1] / w.mean()
+            se = np.asarray(m.bse)[1] / w.mean()
         elif form == "qwl":
             Z = sm.add_constant(np.column_stack([lx, lx ** 2, D]))
             m = sm.OLS(w, Z).fit()
@@ -201,15 +201,15 @@ def engel(df: pd.DataFrame, total: str, shares: list, form: str = "wl", demog: l
         elif form == "loglog":
             Z = sm.add_constant(np.column_stack([lx, np.log(np.maximum(D, 1e-9)) if D.size else D]))
             m = sm.OLS(np.log(np.maximum(e, 1e-12)), Z).fit()
-            el, se = m.params[1], m.bse[1]
+            el, se = np.asarray(m.params)[1], np.asarray(m.bse)[1]
         elif form == "semilog":
             Z = sm.add_constant(np.column_stack([lx, D]))
             m = sm.OLS(e, Z).fit()
-            el, se = m.params[1] / e.mean(), m.bse[1] / e.mean()
+            el, se = np.asarray(m.params)[1] / e.mean(), np.asarray(m.bse)[1] / e.mean()
         else:
             Z = sm.add_constant(np.column_stack([x, D]))
             m = sm.OLS(e, Z).fit()
-            el, se = m.params[1] * x.mean() / e.mean(), m.bse[1] * x.mean() / e.mean()
+            el, se = np.asarray(m.params)[1] * x.mean() / e.mean(), np.asarray(m.bse)[1] * x.mean() / e.mean()
         cls = "inferior" if el < 0 else ("necessity" if el < 1 else "luxury")
         rows.append({"Good": s_, "Mean share": w.mean(), "Expenditure elasticity": float(el), "Std. Err.": float(se), "Class": cls,
                      "R²": float(m.rsquared)})
@@ -456,8 +456,8 @@ def consumption(df: pd.DataFrame, time: str, c: str, y: str, log: bool = True) -
     C, Y = d[c].to_numpy(float), d[y].to_numpy(float)
     out = {}
     m, tab = _ols(C, np.column_stack([np.ones(len(C)), Y]), ["const", y], hac=4)
-    out["keynes"] = {"table": tab, "MPC": float(m.params[1]), "APC": float(C.mean() / Y.mean()), "R²": float(m.rsquared),
-                     "income elasticity": float(m.params[1] * Y.mean() / C.mean())}
+    out["keynes"] = {"table": tab, "MPC": float(np.asarray(m.params)[1]), "APC": float(C.mean() / Y.mean()), "R²": float(m.rsquared),
+                     "income elasticity": float(np.asarray(m.params)[1] * Y.mean() / C.mean())}
     m2, tab2 = _ols(C[1:], np.column_stack([np.ones(len(C) - 1), Y[1:], C[:-1]]), ["const", y, f"{c}(t−1)"], hac=4)
     b, V = m2.params, m2.cov_params()
     out["pih"] = {"table": tab2, "MPC short run": float(b[1]), "MPC long run": _delta(lambda p: p[1] / (1 - p[2]), b, V), "λ": float(b[2])}

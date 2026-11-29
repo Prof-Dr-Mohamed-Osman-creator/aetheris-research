@@ -12,7 +12,7 @@ from analytics import reg_report as rp
 from analytics import rice
 from analytics import ts_ui as tu
 from analytics import v113_report as vr
-from core.utils import tr, is_ar, insight, excel_download
+from core.utils import guard, tr, is_ar, insight, excel_download
 
 PAL = ch.PALETTES["academic"]
 _code, _lang = tu._code, tu._lang
@@ -114,13 +114,13 @@ def render_iam():
                          "للكربون. والنماذج الثلاثة أدناه هي التي تقوم عليها معظم التقديرات المنشورة لهذه التكلفة."))
     sub = st.tabs([tr("🌐 DICE-2016R2 (global)", "🌐 DICE-2016R2 (عالمي)"), tr("🗺️ RICE-2010 (12 regions)", "🗺️ RICE-2010 (12 إقليماً)"),
                    tr("🎲 PAGE09 (uncertainty)", "🎲 PAGE09 (عدم اليقين)"), tr("⚖️ Compare SCC", "⚖️ مقارنة تكلفة الكربون")])
-    with sub[0]:
+    with sub[0], guard():
         _dice()
-    with sub[1]:
+    with sub[1], guard():
         _rice()
-    with sub[2]:
+    with sub[2], guard():
         _page()
-    with sub[3]:
+    with sub[3], guard():
         _compare()
 
 
