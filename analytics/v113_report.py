@@ -16,6 +16,10 @@ REFS = {
     "lukosevicius": "Lukoševičius, M. & Jaeger, H. (2009). Reservoir computing approaches to recurrent neural network training. Computer Science Review, 3(3), 127–149.",
     "vaswani": "Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, Ł. & Polosukhin, I. (2017). Attention is all you need. NeurIPS, 30, 5998–6008.",
     "patchtst": "Nie, Y., Nguyen, N. H., Sinthong, P. & Kalagnanam, J. (2023). A time series is worth 64 words: long-term forecasting with Transformers. ICLR.",
+    "informer": "Zhou, H., Zhang, S., Peng, J., Zhang, S., Li, J., Xiong, H. & Zhang, W. (2021). Informer: beyond efficient Transformer for long sequence time-series forecasting. AAAI, 35(12), 11106–11115.",
+    "autoformer": "Wu, H., Xu, J., Wang, J. & Long, M. (2021). Autoformer: decomposition Transformers with auto-correlation for long-term series forecasting. NeurIPS, 34, 22419–22430.",
+    "chronosbolt": "Amazon Science (2024). Chronos-Bolt: fast and accurate pretrained time-series forecasting models (patch-based encoder–decoder; model cards amazon/chronos-bolt-*). Hugging Face.",
+    "t5": "Raffel, C., Shazeer, N., Roberts, A., et al. (2020). Exploring the limits of transfer learning with a unified text-to-text Transformer. Journal of Machine Learning Research, 21(140), 1–67.",
     "tft": "Lim, B., Arık, S. Ö., Loeff, N. & Pfister, T. (2021). Temporal fusion transformers for interpretable multi-horizon time series forecasting. International Journal of Forecasting, 37(4), 1748–1764.",
     "zhang03": "Zhang, G. P. (2003). Time series forecasting using a hybrid ARIMA and neural network model. Neurocomputing, 50, 159–175.",
     "kimwon18": "Kim, H. Y. & Won, C. H. (2018). Forecasting the volatility of stock price index: a hybrid model integrating LSTM with multiple GARCH-type models. Expert Systems with Applications, 103, 25–37.",
@@ -71,6 +75,10 @@ _DL = {
                  "نموذج PatchTST (Nie et al. 2023): تُقسَّم نافذة المدخلات إلى رقع متداخلة تُضمَّن وتُعالَج بمشفّر محوّلات (Vaswani et al. 2017) بانتباه ذاتي متعدد الرؤوس", ("patchtst", "vaswani")),
     "tft": ("an attention-augmented LSTM in the spirit of the temporal fusion transformer (Lim et al. 2021): LSTM encoder states pass through interpretable multi-head self-attention and a gated residual network",
             "شبكة LSTM معززة بالانتباه على نهج محوّل الاندماج الزمني (Lim et al. 2021): تمر حالات المشفّر عبر انتباه ذاتي متعدد الرؤوس قابل للتفسير وشبكة بواقٍ ذات بوابات", ("tft", "vaswani")),
+    "informer": ("Informer (Zhou et al. 2021), a Transformer encoder–decoder with ProbSparse self-attention, which keeps only the queries with the largest max–mean sparsity measure, self-attention distilling between encoder layers and a generative-style decoder that outputs the whole horizon at once",
+                 "نموذج Informer (Zhou et al. 2021)، وهو محوّل مشفّر-مفكّك بانتباه ذاتي متناثر احتمالي (ProbSparse) لا يحتفظ إلا بالاستعلامات ذات أكبر مقياس تناثر (الأقصى ناقص المتوسط)، مع تقطير الانتباه بين طبقات المشفّر ومفكّك توليدي يُخرج الأفق كله دفعة واحدة", ("informer", "vaswani")),
+    "autoformer": ("Autoformer (Wu et al. 2021), which replaces self-attention by an auto-correlation mechanism that finds period-based dependencies by FFT and aggregates the series at the top-k time delays, inside a progressive decomposition architecture that separates trend and seasonal parts at every layer",
+                   "نموذج Autoformer (Wu et al. 2021) الذي يستبدل الانتباه الذاتي بآلية ارتباط ذاتي تكتشف الاعتماديات الدورية بتحويل فورييه السريع وتجمّع السلسلة عند أكبر k تأخيرات زمنية، ضمن بنية تفكيك تدريجي تفصل الاتجاه عن الموسمية في كل طبقة", ("autoformer",)),
     "arima_ann": ("the hybrid model of Zhang (2003): an automatically selected ARIMA captures the linear structure and a neural network fitted to the lagged ARIMA residuals captures the remaining non-linear structure",
                   "النموذج الهجين لـ Zhang (2003): يلتقط نموذج ARIMA المختار آلياً البنية الخطية، وتلتقط شبكة عصبية مقدَّرة على بواقي ARIMA المُبطأة البنية غير الخطية المتبقية", ("zhang03",)),
 }
@@ -101,15 +109,18 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                    "against the seasonal naive benchmark by the MASE.")
         refs = [R[k] for k in keys]
     elif kind == "foundation":
-        txt = ("استُخدمت النماذج التأسيسية للسلاسل الزمنية للتنبؤ دون تدريب على بيانات الدراسة (zero-shot): Chronos (Ansari et al. 2024) الذي "
-               "يحوّل القيم المقيَّسة إلى رموز ويتنبأ بها بنموذج لغوي من عائلة T5، وTimesFM (Das et al. 2024) وهو محوّل فك ترميز مُدرَّب مسبقاً على "
-               "مئات المليارات من النقاط الزمنية، وTimeGPT (Garza et al. 2023) عبر واجهته البرمجية. وقورنت تنبؤاتها بالنماذج الإحصائية على العينة "
-               "المحجوزة.") if ar else (
-               "Time-series foundation models were applied zero-shot, without training on the study data: Chronos (Ansari et al. 2024), which "
-               "tokenises scaled values and forecasts them with a T5-family language model; TimesFM (Das et al. 2024), a decoder-only Transformer "
-               "pre-trained on hundreds of billions of time points; and TimeGPT (Garza et al. 2023) through its API. Their forecasts were compared "
-               "with statistical models on the hold-out sample.")
-        refs = [R[k] for k in ("chronos", "timesfm", "timegpt")]
+        txt = ("استُخدمت النماذج التأسيسية للسلاسل الزمنية للتنبؤ دون تدريب على بيانات الدراسة (zero-shot): Chronos-Bolt (Ansari et al. 2024)، "
+               "وهو مشفّر-مفكّك من عائلة T5 (Raffel et al. 2020) يقسّم السلسلة المعيارية إلى رقع ويُخرج مباشرةً كميات التنبؤ من 0.1 إلى 0.9، "
+               "وTimesFM 2.5 (Das et al. 2024)، وهو محوّل فك ترميز برقع ودوران موضعي (RoPE) مُدرَّب مسبقاً على مئات المليارات من النقاط الزمنية "
+               "ويتنبأ بالانحدار الذاتي مع رأس كميات مستمر وثبات أمام قلب الإشارة، وTimeGPT (Garza et al. 2023) عبر واجهته البرمجية. وشُغّل "
+               "النموذجان الأولان بأوزانهما الرسمية في تنفيذ بمكتبة NumPy يطابق كودهما الرسمي، وقورنت تنبؤاتها بالنماذج الإحصائية على العينة المحجوزة.") if ar else (
+               "Time-series foundation models were applied zero-shot, without training on the study data: Chronos-Bolt (Ansari et al. 2024), a "
+               "T5-family encoder–decoder (Raffel et al. 2020) that patches the standardised series and outputs the 0.1–0.9 forecast quantiles "
+               "directly; TimesFM 2.5 (Das et al. 2024), a patched decoder-only Transformer with rotary positions, pre-trained on hundreds of "
+               "billions of time points, decoding autoregressively with a continuous quantile head and sign-flip invariance; and TimeGPT "
+               "(Garza et al. 2023) through its API. The first two were run with their official weights in a NumPy implementation that "
+               "reproduces the official code, and all forecasts were compared with statistical models on the hold-out sample.")
+        refs = [R[k] for k in ("chronos", "chronosbolt", "t5", "timesfm", "timegpt")]
     elif kind == "garch_lstm":
         txt = ("قُدّر نموذج هجين GARCH–LSTM للتقلب (Kim & Won 2018): تتلقى شبكة LSTM مربعات العوائد السابقة والتباين الشرطي لنموذج GARCH(1,1) "
                "وتتنبأ بلوغاريتم التباين في الفترة التالية مع تصحيح التحيز عند الإرجاع، وقورن بنموذج GARCH(1,1) خارج العينة بدالتي الخسارة QLIKE "
@@ -209,7 +220,7 @@ def code(kind: str, **kw) -> dict:
         py = ["# pip install neuralforecast  (PyTorch implementations of NHITS, NBEATS, LSTM, GRU, PatchTST, TFT, DeepAR)",
               "import pandas as pd",
               "from neuralforecast import NeuralForecast",
-              "from neuralforecast.models import NHITS, NBEATS, LSTM, GRU, PatchTST, TFT, DeepAR",
+              "from neuralforecast.models import NHITS, NBEATS, LSTM, GRU, PatchTST, TFT, DeepAR, Informer, Autoformer",
               "from neuralforecast.losses.pytorch import DistributionLoss",
               f"df = pd.read_csv('{fn}', parse_dates=['{kw.get('time', 'date')}'])",
               f"Y = df.rename(columns={{'{kw.get('time', 'date')}': 'ds', '{y}': 'y'}})[['ds', 'y']].assign(unique_id='series')",
@@ -217,6 +228,7 @@ def code(kind: str, **kw) -> dict:
               "models = [NHITS(h=h, input_size=L, max_steps=500), NBEATS(h=h, input_size=L, max_steps=500),",
               "          LSTM(h=h, input_size=L, max_steps=500), GRU(h=h, input_size=L, max_steps=500),",
               "          PatchTST(h=h, input_size=L, max_steps=500), TFT(h=h, input_size=L, max_steps=500),",
+              "          Informer(h=h, input_size=L, max_steps=500), Autoformer(h=h, input_size=L, max_steps=500),",
               "          DeepAR(h=h, input_size=L, loss=DistributionLoss('Normal', level=[80, 95]), max_steps=500)]",
               f"nf = NeuralForecast(models=models, freq='{kw.get('freq', 'MS')}')",
               "cv = nf.cross_validation(Y, n_windows=4, step_size=h)      # rolling-origin evaluation",
@@ -242,12 +254,21 @@ def code(kind: str, **kw) -> dict:
               "* A classical benchmark for comparison:", "tsset t", f"arima {y}, arima(1,1,1)"]
         return {"Python": "\n".join(py) + "\n", "R": "\n".join(rr) + "\n", "Stata": "\n".join(st) + "\n"}
     if kind == "foundation":
-        py = ["# pip install chronos-forecasting timesfm nixtla",
+        py = ["# pip install chronos-forecasting timesfm[torch] nixtla",
               "import numpy as np, pandas as pd, torch",
               f"y = pd.read_csv('{fn}')['{y}'].to_numpy(float)",
               "from chronos import BaseChronosPipeline",
               "pipe = BaseChronosPipeline.from_pretrained('amazon/chronos-bolt-small', device_map='cpu')",
               f"q, mean = pipe.predict_quantiles(torch.tensor(y), prediction_length={h}, quantile_levels=[0.1, 0.5, 0.9])",
+              "import timesfm",
+              "tfm = timesfm.TimesFM_2p5_200M_torch.from_pretrained('google/timesfm-2.5-200m-pytorch')",
+              "tfm.compile(timesfm.ForecastConfig(max_context=1024, max_horizon=256, normalize_inputs=True, use_continuous_quantile_head=True,",
+              "                                   force_flip_invariance=True, infer_is_positive=True, fix_quantile_crossing=True))",
+              f"point, quantiles = tfm.forecast(horizon={h}, inputs=[y])",
+              "# The same models without PyTorch (as on the platform):",
+              "from analytics import foundation_np as fm",
+              f"print(fm.ChronosBolt.from_pretrained('small').predict(y, {h}))",
+              f"print(fm.TimesFM25.from_pretrained().forecast(y, {h})[0])",
               "from nixtla import NixtlaClient",
               "client = NixtlaClient(api_key='YOUR_KEY')",
               f"fc = client.forecast(df=pd.DataFrame({{'ds': pd.date_range('2000-01', periods=len(y), freq='MS'), 'y': y}}), h={h}, level=[80, 95])"]
