@@ -232,22 +232,29 @@ def _networks(y, ya, s, t, v, h):
             dict(h=h, lookback=f.info.get("lookback", 24), y=v, time=t), dict(models=order, h=h, lookback=f.info.get("lookback", 24), seeds=f.info.get("seeds", 3)))
 
 
+@st.cache_resource(show_spinner=False, max_entries=1)
+def _fm_cached(kind: str, size: str):
+    return D._fm_model(kind, size)
+
+
+SIZES = {"tiny": "tiny (9M, ≈35 MB)", "mini": "mini (21M, ≈85 MB)", "small": "small (48M, ≈190 MB)", "base": "base (205M, ≈800 MB)"}
+
+
 def _foundation(y, ya, s, t, v, h):
-    av = D.foundation_available()
-    st.markdown(tr("Foundation models are pre-trained on billions of time points and forecast **zero-shot**, without training on your data.",
-                   "النماذج التأسيسية مُدرَّبة مسبقاً على مليارات النقاط الزمنية وتتنبأ **دون تدريب** على بياناتك (zero-shot)."))
-    rows = [{"Model": _t(D.FOUNDATION[k]), "Status": (tr("available", "متاح") if av[k] else tr("not installed here", "غير مثبت هنا"))} for k in D.FOUNDATION]
-    _table(pd.DataFrame(rows))
-    st.caption(tr("Chronos and TimesFM need PyTorch and download their weights from Hugging Face, which exceeds the free hosting tier: run the platform "
-                  "locally (pip install chronos-forecasting timesfm) to enable them. TimeGPT runs through Nixtla's API with your own key (free tier available at "
-                  "dashboard.nixtla.io); the key is used for this request only and is never stored.",
-                  "يحتاج Chronos وTimesFM إلى PyTorch وتحميل الأوزان من Hugging Face، وهذا يتجاوز الاستضافة المجانية: شغّل المنصة على جهازك "
-                  "(pip install chronos-forecasting timesfm) لتفعيلهما. أما TimeGPT فيعمل عبر واجهة Nixtla بمفتاحك الخاص (توجد باقة مجانية في "
-                  "dashboard.nixtla.io)؛ ويُستخدم المفتاح لهذا الطلب فقط ولا يُحفظ."))
-    opts = [k for k in D.FOUNDATION if av[k]]
-    c1, c2 = st.columns([2, 2])
-    ks = c1.multiselect(tr("Models", "النماذج"), opts, [k for k in opts if k != "timegpt"] or opts[:1], key="fm2_k", format_func=lambda k: _t(D.FOUNDATION[k]))
-    key = c2.text_input(tr("Nixtla API key (TimeGPT)", "مفتاح Nixtla (TimeGPT)"), type="password", key="fm2_key") if "timegpt" in ks else ""
+    st.markdown(tr("Foundation models are pre-trained on billions of time points and forecast **zero-shot**, without training on your data. "
+                   "Chronos-Bolt and TimesFM 2.5 run here in NumPy with their **official weights**, downloaded once from Hugging Face "
+                   "(the platform's implementation reproduces the official PyTorch code exactly).",
+                   "النماذج التأسيسية مُدرَّبة مسبقاً على مليارات النقاط الزمنية وتتنبأ **دون تدريب** على بياناتك. ويعمل Chronos-Bolt وTimesFM 2.5 هنا "
+                   "بمكتبة NumPy وبأوزانهما **الرسمية** التي تُحمَّل مرة واحدة من Hugging Face (ويطابق تنفيذ المنصة كودهما الرسمي في PyTorch تماماً)."))
+    c1, c2, c3 = st.columns([2, 1.3, 1.5])
+    ks = c1.multiselect(tr("Models", "النماذج"), list(D.FOUNDATION), ["chronos"], key="fm2_k", format_func=lambda k: _t(D.FOUNDATION[k]))
+    size = c2.selectbox(tr("Chronos-Bolt size", "حجم Chronos-Bolt"), list(SIZES), 2, key="fm2_size", format_func=lambda k: SIZES[k])
+    key = c3.text_input(tr("Nixtla API key (TimeGPT)", "مفتاح Nixtla (TimeGPT)"), type="password", key="fm2_key") if "timegpt" in ks else ""
+    if "timesfm" in ks:
+        st.caption(tr("TimesFM 2.5 (200M parameters) downloads about 900 MB the first time and needs about 0.6 GB of memory; on the free hosting tier "
+                      "prefer Chronos-Bolt small.",
+                      "يحمّل TimesFM 2.5 (200 مليون معلمة) نحو 900 ميجابايت في المرة الأولى ويحتاج نحو 0.6 جيجابايت من الذاكرة؛ وعلى الاستضافة المجانية "
+                      "يُفضَّل Chronos-Bolt small."))
     test = st.number_input(tr("Hold-out", "العينة المحجوزة"), h, max(h, len(ya) // 3), min(max(h, 12), len(ya) // 3), key="fm2_test")
     if st.button(tr("▶️ Forecast zero-shot", "▶️ تنبؤ دون تدريب"), type="primary", key="fm2_run") and ks:
         out, acc = {}, []
@@ -255,15 +262,16 @@ def _foundation(y, ya, s, t, v, h):
         dates = y.index if isinstance(y.index, pd.DatetimeIndex) else None
         for k in ks:
             try:
-                if k == "chronos":
-                    fn = lambda yy, hh: D.chronos_forecast(yy, hh)  # noqa: E731
-                elif k == "timesfm":
-                    fn = lambda yy, hh: D.timesfm_forecast(yy, hh)  # noqa: E731
-                else:
+                if k == "timegpt":
                     if not key:
                         st.warning(tr("Enter your Nixtla key for TimeGPT.", "أدخل مفتاح Nixtla لاستخدام TimeGPT."))
                         continue
                     fn = lambda yy, hh: D.timegpt_forecast(yy, hh, key, None if dates is None else dates[:len(yy)])  # noqa: E731
+                else:
+                    with st.spinner(tr(f"Loading {_t(D.FOUNDATION[k])} weights (first time only)…", f"تحميل أوزان {_t(D.FOUNDATION[k])} (أول مرة فقط)…")):
+                        m = _fm_cached(k, size if k == "chronos" else "200m")
+                    fn = ((lambda yy, hh, m=m: D.chronos_forecast(yy, hh, size, model=m)) if k == "chronos"
+                          else (lambda yy, hh, m=m: D.timesfm_forecast(yy, hh, model=m)))
                 ho = fn(tr_, int(test))
                 out[k] = fn(ya, h)
                 acc.append({"Model": _t(D.FOUNDATION[k]), **F.accuracy(te, ho.mean, tr_, s.s)})
@@ -272,12 +280,23 @@ def _foundation(y, ya, s, t, v, h):
         if out:
             sn = F.snaive(tr_, int(test), s.s) if s.s > 1 else F.naive(tr_, int(test))
             acc.append({"Model": tr("Naive benchmark", "المرجع الساذج"), **F.accuracy(te, sn.mean, tr_, s.s)})
+            try:
+                et = F.ets(tr_, int(test), s.s)
+                acc.append({"Model": "ETS (" + tr("statistical benchmark", "مرجع إحصائي") + ")", **F.accuracy(te, et.mean, tr_, s.s)})
+            except Exception:  # noqa: BLE001
+                pass
             st.session_state["_v113_fm2"] = (out, pd.DataFrame(acc))
     res = st.session_state.get("_v113_fm2")
     if not res:
         return
     out, acc = res
-    _table(acc.sort_values("MASE"), 4)
+    acc = acc.sort_values("MASE")
+    _table(acc, 4)
+    best = acc.iloc[0]
+    insight(tr(f"Zero-shot, the most accurate on the hold-out is <b>{best.Model}</b> (MASE = {best.MASE:.3f}). Foundation models need no training "
+               "and are strong on short or noisy series; on long economic series with a stable structure, a tuned statistical model often matches them.",
+               f"دون أي تدريب، الأدق على العينة المحجوزة هو <b>{best.Model}</b> (MASE = {best.MASE:.3f}). ولا تحتاج النماذج التأسيسية إلى تدريب وتتميز "
+               "في السلاسل القصيرة أو كثيرة الضوضاء؛ أما في السلاسل الاقتصادية الطويلة ذات البنية المستقرة فكثيراً ما يضاهيها نموذج إحصائي جيد."))
     from analytics.forecast_ui import fan_chart
     fan_chart(y, list(out.values()), h, "fm2_fan", "foundation_forecasts", title_y=s.name)
     _finish("foundation", "fm2", {"Accuracy": acc} | {k: f.frame(F.future_index(y.index, h)) for k, f in out.items()},

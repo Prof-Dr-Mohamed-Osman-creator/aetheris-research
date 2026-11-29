@@ -17,7 +17,7 @@ A complete research workflow inside one integrated environment:
 
 ## Current Status
 
-- Version: `1.13.0-alpha`
+- Version: `1.13.1-alpha`
 - Live: https://aetheris-research.streamlit.app
 - Languages: English + Arabic (full RTL support)
 - ✅ Data Hub: file upload, World Bank WDI, FRED, Data Basket (multi-dataset memory + merge)
@@ -37,6 +37,7 @@ A complete research workflow inside one integrated environment:
 - ✅ **v1.12.2 — research writing workspace:** draft the introduction, problem and objectives, literature review, theoretical framework, conceptual model and hypotheses, methodology, discussion or conclusions in a conversation with any configured AI model, grounded only in the sources the researcher pastes or uploads (PDF, Word, BibTeX, text) and optionally the computed results; the model writes “[reference needed]” instead of inventing references, every in-text citation is checked against the supplied sources, and drafts go into the Report Studio with their references (offline: structured outlines). Tests: `tests/test_writing.py`.
 - ✅ **v1.12.3 — free AI conversation:** an open chat with the configured model (a free Gemini or Groq key is enough) that answers from its own knowledge, with optional context (dataset structure, session results, writing draft), Crossref verification of any reference in an answer (verified / partial / not found, with DOI), and export / add-to-report / send-to-writing actions. Tests: `tests/test_free_chat.py`.
 - ✅ **v1.13 — deep-learning forecasting and integrated assessment models (catalogue §3.5, §2.6):** a deep-learning tab in the Forecasting Studio with MLP, RNN, LSTM, GRU, Bi-LSTM, N-BEATS (generic and interpretable), N-HiTS, DeepAR, an echo state network, PatchTST, a TFT-style attention LSTM and the hybrid ARIMA–ANN and GARCH–LSTM, all trained on the platform's own reverse-mode autodiff (no PyTorch needed on the free tier) with early stopping, deep ensembles, split-conformal intervals, learning curves, attention maps and N-BEATS trend/seasonal components; foundation models (Chronos, TimesFM when installed locally; TimeGPT with the researcher's Nixtla key). A new integrated-assessment tab in the Impact & Climate Lab with the full DICE-2016R2 (189-control optimum by L-BFGS-B with exact gradients, SCC from shadow prices and by the pulse method, BAU / optimal / 2 °C / 1.5 °C / Stern / carbon-price scenarios, sensitivity and Monte Carlo), RICE-2010 (12 regions with sea-level rise, cooperative optimum, harmonised carbon prices and coalitions, regional SCC) and PAGE09 (8 regions, four gases, impacts with adaptation and discontinuity, equity weighting, policies A/B, SCC and Monte Carlo). Validated against PyTorch layer by layer (`tests/test_deep.py`), the DICE-2016R2 GAMS output and MimiDICE2016R2 SCC file, the RICE-2010 and PAGE09 Excel outputs (`tests/test_iam.py`).
+- ✅ **v1.13.1 — Chronos, TimesFM, Informer and Autoformer:** Chronos-Bolt (tiny / mini / small / base) and TimesFM 2.5 run on the hosted platform without PyTorch — NumPy re-implementations load the official Hugging Face weights (safetensors) once and reproduce the official forecasts, including Chronos's long-horizon quantile heuristic and TimesFM's autoregressive decoding, flip invariance and continuous quantile head; Informer (ProbSparse attention, distilling, generative decoder) and Autoformer (FFT auto-correlation, progressive decomposition) are trainable networks in the deep-learning tab. Each is checked against the official PyTorch code with identical weights (`tests/test_foundation.py`, fixtures from `tools/make_v113_fixtures.py`).
 - Strategic plan: see [ROADMAP.md](ROADMAP.md) · Full model catalogue: [docs/MODEL_CATALOG.md](docs/MODEL_CATALOG.md)
 
 ## Project Structure
@@ -116,6 +117,8 @@ aetheris-research/
 │   ├── dashboard_ui.py        # v1.12 Decision Dashboard wing
 │   ├── autograd.py            # v1.13 reverse-mode automatic differentiation on NumPy (+ Adam)
 │   ├── deep_fcst.py           # v1.13 LSTM / GRU / N-BEATS / N-HiTS / DeepAR / ESN / PatchTST / TFT-style / hybrids / foundation models
+│   ├── deep_tsf.py            # v1.13.1 Informer and Autoformer (matched to the official PyTorch code)
+│   ├── foundation_np.py       # v1.13.1 Chronos-Bolt and TimesFM 2.5 in NumPy with the official weights
 │   ├── deep_ui.py             # v1.13 deep-learning tab of the Forecasting Studio
 │   ├── iam.py                 # v1.13 DICE-2016R2 (optimisation, SCC, scenarios, sensitivity, Monte Carlo)
 │   ├── rice.py                # v1.13 RICE-2010 (12 regions, cooperative optimum, carbon prices, regional SCC)
