@@ -87,11 +87,21 @@ def capture_sections(title: str, sections: list):
     res = ss.setdefault(RESULTS, {})
     figs = p["figures"][-MAX_FIGS:]
     res[key] = {"key": key, "page": page, "title": title, "sections": list(sections), "insights": list(p["insights"]), "figures": figs,
-                "time": time.time(), "lang": ss.get("aetheris_language", "en"), "dataset": ss.get("aetheris_active_name")}
+                "time": time.time(), "lang": ss.get("aetheris_language", "en"), "dataset": ss.get("aetheris_active_name"),
+                "data_citations": _data_citations()}
     p["insights"], p["figures"] = [], []
     if len(res) > MAX_RESULTS:
         for k in sorted(res, key=lambda k_: res[k_]["time"])[:len(res) - MAX_RESULTS]:
             del res[k]
+
+
+def _data_citations() -> list:
+    """Citations of the data sources behind the active dataset (Data Hub fetches), cited in the report's references."""
+    try:
+        from core.memory import data_citations
+        return data_citations()
+    except Exception:  # noqa: BLE001
+        return []
 
 
 def put_result(r: dict):

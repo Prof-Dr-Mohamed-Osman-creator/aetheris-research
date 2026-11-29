@@ -197,7 +197,7 @@ if page == "home":
 
 elif page == "data_hub":
     from data.upload import render_upload_section
-    from data.global_data import render_global_data
+    from data.hub_ui import render_global_data
     from data.basket import render_basket
 
     st.header(t("data_hub"))

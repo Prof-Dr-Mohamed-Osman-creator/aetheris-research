@@ -10,7 +10,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from core.memory import (list_datasets, get_dataset, active_name, activate_dataset,
+from core.memory import (list_datasets, get_dataset, get_meta, active_name, activate_dataset,
                          remove_dataset, set_memory)
 from core.utils import tr, csv_download
 from data.merge import merge_datasets
@@ -31,6 +31,7 @@ def render_basket():
         rows.append({tr("Name", "الاسم"): n,
                      tr("Rows", "الصفوف"): df.shape[0],
                      tr("Columns", "الأعمدة"): df.shape[1],
+                     tr("Sources", "المصادر"): len(get_meta(n).get("citations", [])) or "",
                      tr("Active", "نشطة"): "✅" if n == active_name() else ""})
     st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
@@ -86,7 +87,10 @@ def render_basket():
             st.error(tr(f"Merge failed: {e}", f"فشل الدمج: {e}"))
             return
         name = f"{left_name} + {right_name}"
-        set_memory(merged, source="merge", name=name)
+        ml, mr = get_meta(left_name), get_meta(right_name)
+        meta = {"citations": list(dict.fromkeys(ml.get("citations", []) + mr.get("citations", []))),
+                "labels": {**ml.get("labels", {}), **mr.get("labels", {})}, "fetches": ml.get("fetches", []) + mr.get("fetches", [])}
+        set_memory(merged, source="merge", name=name, meta=meta)
         st.success(tr(f"Merged → '{name}': {merged.shape[0]} rows × {merged.shape[1]} columns (now active).",
                       f"تم الدمج ← '{name}': {merged.shape[0]} صف × {merged.shape[1]} عمود (أصبحت نشطة)."))
         st.dataframe(merged.head(30), width="stretch", hide_index=True)
