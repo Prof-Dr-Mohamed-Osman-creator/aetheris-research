@@ -38,11 +38,21 @@ def get_memory() -> pd.DataFrame | None:
     return st.session_state.get(MEMORY_KEY)
 
 
-def set_memory(df: pd.DataFrame, source: str = "upload", name: str | None = None):
-    """Store a DataFrame as the active dataset and register it in the library."""
+def set_memory(df: pd.DataFrame, source: str = "upload", name: str | None = None, meta: dict | None = None):
+    """Store a DataFrame as the active dataset and register it in the library. `meta` may carry the data citations,
+    the variable labels and the fetch specifications (to refresh the dataset from its sources)."""
     name = name or source
-    st.session_state.setdefault(DATASETS_KEY, {})[name] = {"df": df, "source": source}
+    st.session_state.setdefault(DATASETS_KEY, {})[name] = {"df": df, "source": source, "meta": meta or {}}
     _activate(name)
+
+
+def get_meta(name: str | None = None) -> dict:
+    entry = st.session_state.get(DATASETS_KEY, {}).get(name or active_name())
+    return (entry or {}).get("meta") or {}
+
+
+def data_citations(name: str | None = None) -> list:
+    return list(get_meta(name).get("citations", []))
 
 
 def _activate(name: str):

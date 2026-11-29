@@ -296,6 +296,7 @@ def assemble(items: list, meta: dict, lang: str = "en") -> dict:
             refs += [r for r in it.get("references", []) if r]
             continue
         r = it["result"]
+        refs += [c for c in r.get("data_citations", []) if c]            # the data sources (Data Hub) are cited too
         sec += 1
         blocks.append(("h1", f"{sec}. {it.get('title') or r['title']}"))
         if it.get("text"):
