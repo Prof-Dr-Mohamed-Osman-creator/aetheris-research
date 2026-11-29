@@ -1,5 +1,6 @@
 """v1.14 Data Hub: the common layer and every connector's parser, with responses in each provider's documented format
 (the network is mocked; the platform's 'Connection test' page checks the live services)."""
+import json
 import os
 import sys
 
@@ -175,3 +176,93 @@ def test_trademap_products_layout():
     df, _ = trade.read_trademap(txt.encode(), "x.txt", reporter="EGY")
     assert set(df["product"]) == {"1001", "0402"} and set(df["period"]) == {"2021-01", "2021-02"} and (df["flow"] == "M").all()
     assert df["freq"].iat[0] == "M"
+
+
+# ---------------------------------------------------------------------------------------------- v1.14 phase 2
+# Real provider snapshots (FAOSTAT bulk files and catalogue, CCKP JSON, Ember CSV; CC BY 4.0), cut by the
+# environment-dashboard project (github.com/abhartia/environment-dashboard, accessed 2026-10).
+FX = os.path.join(os.path.dirname(__file__), "fixtures", "v114")
+
+
+def _fao_zip(tmp_path, csv_name, member):
+    import zipfile
+    zp = tmp_path / (member + ".zip")
+    with zipfile.ZipFile(zp, "w") as z:
+        z.write(os.path.join(FX, csv_name), member)
+    return str(zp)
+
+
+def test_fao_bulk(mock_http, tmp_path, monkeypatch):
+    from data.hub import fao
+    mock_http["datasets_E.json"] = json.load(open(os.path.join(FX, "fao_datasets.json")))
+    zips = {"GT": _fao_zip(tmp_path, "fao_emissions_brazil.csv", "Emissions_Totals_E_All_Data_(Normalized).csv"),
+            "RL": _fao_zip(tmp_path, "fao_landuse.csv", "Inputs_LandUse_E_All_Data_(Normalized).csv")}
+    monkeypatch.setattr(core, "download", lambda url, name, **k: zips[name.split("_")[1].split(".")[0]])
+    cat = fao.catalogue()
+    assert {"GT", "RL", "QCL"} <= set(cat["code"]) and cat.set_index("code").loc["QCL", "mb"] > 20
+    assert "QCL" in set(fao.search("crops livestock")["id"])
+    df, f = fao.fetch_bulk("GT", countries=["BRA"], start=2000, end=2010)
+    assert len(df) == 11 and set(df["country"]) == {"BRA"} and df["unit"].iat[0] == "kt" and df["freq"].iat[0] == "A"
+    assert df["indicator"].iat[0] == "Agrifood systems — Emissions (CO2eq) (AR5)" and "FAOSTAT" in f.citation
+    assert abs(df.loc[df["period"] == "2000", "value"].iat[0] - float(pd.read_csv(os.path.join(FX, "fao_emissions_brazil.csv"))
+                                                                      .query("Year == 2000")["Value"].iat[0])) < 1e-6
+    # regional aggregates (World = 5000) only on request
+    assert fao.fetch_bulk("RL", start=1961, end=1962)[0].empty
+    w, _ = fao.fetch_bulk("RL", items=["6610"], elements=["5110"], aggregates=True, start=1961, end=1962)
+    assert len(w) == 2 and w["country_name"].iat[0] == "World" and w["value"].iat[0] == 4518546.2
+    dims = fao.dimensions("RL")
+    assert dims["item"]["6620"] == "Cropland" and dims["unit"]["6610|5110"] == "1000 ha"
+
+
+def test_cckp(mock_http):
+    from data.hub import climate
+    era5 = json.load(open(os.path.join(FX, "cckp_era5_tas_global.json")))
+    sub = json.load(open(os.path.join(FX, "cckp_cmip6_hd35_subnat.json")))
+    seen = []
+
+    def route(url, p):
+        seen.append(url)
+        if "1950-2025" in url and url.endswith("/EGY"):
+            return {"metadata": era5["metadata"], "data": {"EGY": {k: v + 9 for k, v in era5["data"]["GLOBAL"].items()}}}
+        if "all_countries_subnationals" in url and "2015-2100" in url:
+            return sub
+        raise core.HubError("Not found at the provider (404)")
+    mock_http["cckpapi.worldbank.org"] = route
+    df, f = climate.cckp_fetch(["tas"], ["EGY"], collection="era5", start=2000, end=2025)
+    assert len(df) == 26 and df["period"].iat[0] == "2000" and df["unit"].iat[0] == "°C" and df["country"].iat[0] == "EGY"
+    assert "1950-2025" in f.url and "Climate Change Knowledge Portal" in f.citation
+    giza = "EGY.4076561520"
+    assert climate.region_options("EGY")[giza] == "Giza" and len(climate.region_options("EGY")) == 27
+    regs = list(climate.region_options("EGY"))
+    d2, _ = climate.cckp_fetch(["hd35"], regions_codes=regs, collection="cmip6", scenario="ssp245", statistic="median")
+    assert len(d2) == 27 and set(d2["country"]) == {"EGY"} and "Giza" in set(d2["region_name"]) and d2["period"].iat[0] == "2040"
+    # vintages are tried newest first: the 2025 vintage answers for ERA5, so no older URL was requested
+    assert not any("1950-2024" in u for u in seen)
+
+
+def test_power_and_openmeteo(mock_http):
+    from data.hub import climate
+    mock_http["power.larc.nasa.gov"] = {"header": {"fill_value": -999.0}, "parameters": {"T2M": {"units": "C", "longname": "Temperature at 2 Meters"}},
+                                        "properties": {"parameter": {"T2M": {"202001": 14.1, "202002": -999.0, "202013": 22.0}}}}
+    df, _ = climate.power_fetch([{"name": "Cairo", "lat": 30.0, "lon": 31.2}], ["T2M"], 2020, 2020)
+    assert len(df) == 2 and df["period"].tolist() == ["2020-01", "2020-02"] and np.isnan(df["value"].iat[1]) and df["unit"].iat[0] == "C"
+    mock_http["archive-api.open-meteo.com"] = [{"daily_units": {"precipitation_sum": "mm"}, "daily": {"time": ["2024-01-01", "2024-01-02"], "precipitation_sum": [0.0, 1.5]}},
+                                               {"daily_units": {"precipitation_sum": "mm"}, "daily": {"time": ["2024-01-01", "2024-01-02"], "precipitation_sum": [3.0, None]}}]
+    pts = climate.parse_points("Cairo, 30.04, 31.24\nAswan; 24.09; 32.90")
+    assert [p["name"] for p in pts] == ["Cairo", "Aswan"]
+    h, _ = climate.openmeteo_history(pts, ["precipitation_sum"], "2024-01-01", "2024-01-02")
+    assert len(h) == 4 and h["freq"].iat[0] == "D" and h.groupby("country_name")["value"].sum()["Aswan"] == 3.0
+    mock_http["climate-api.open-meteo.com"] = {"daily_units": {"temperature_2m_mean_MRI_AGCM3_2_S": "°C"},
+                                               "daily": {"time": ["2050-07-01"], "temperature_2m_mean_MRI_AGCM3_2_S": [31.0], "temperature_2m_mean_EC_Earth3P_HR": [30.0]}}
+    c, _ = climate.openmeteo_climate(pts[:1], ["temperature_2m_mean"], "2050-07-01", "2050-07-01", ["MRI_AGCM3_2_S", "EC_Earth3P_HR"])
+    assert set(c["model"]) == {"MRI_AGCM3_2_S", "EC_Earth3P_HR"} and len(c) == 2
+
+
+def test_ember(monkeypatch):
+    from data.hub import energy
+    monkeypatch.setattr(core, "download", lambda url, name, **k: os.path.join(FX, "ember_yearly.csv" if "yearly" in url else "ember_monthly.csv"))
+    df, f = energy.fetch(["Generation (TWh)", "Share of generation (%)"], ["Hydro", "Coal"], ["ZWE"], 2020, 2020)
+    v = df.set_index("series_id")["value"]
+    assert len(df) == 4 and v["Generation_—_Hydro"] == 3.81 and v["Share_of_generation_—_Coal"] == 40.835 and set(df["country"]) == {"ZWE"}
+    m, _ = energy.fetch(["Generation (TWh)"], ["Solar"], freq="M", start=2019, end=2019)
+    assert len(m) and m["freq"].iat[0] == "M" and "Ember" in f.citation

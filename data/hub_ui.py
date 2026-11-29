@@ -13,7 +13,7 @@ from core.memory import set_memory
 from core.utils import csv_download, excel_download, guard, is_ar, tr
 from data.hub import core
 from data.hub import countries as C
-from data.hub import dbnomics, imf, others, registry, sdmx, trade, worldbank
+from data.hub import climate, dbnomics, energy, fao, imf, others, registry, sdmx, trade, worldbank
 
 THIS_YEAR = date.today().year
 
@@ -31,7 +31,9 @@ def _lang():
 def _run(kind: str, args_json: str):
     a = json.loads(args_json)
     fn = {"wb": worldbank.fetch, "imf": imf.fetch, "dbn_series": dbnomics.fetch_series, "dbn_dataset": dbnomics.fetch_dataset,
-          "sdmx": sdmx.fetch, "fred": others.fred_fetch, "owid": others.owid_fetch, "comtrade": trade.comtrade, "wits": trade.wits}[kind]
+          "sdmx": sdmx.fetch, "fred": others.fred_fetch, "owid": others.owid_fetch, "comtrade": trade.comtrade, "wits": trade.wits,
+          "fao_bulk": fao.fetch_bulk, "fao_api": fao.fetch_api, "cckp": climate.cckp_fetch, "power": climate.power_fetch,
+          "om_hist": climate.openmeteo_history, "om_clim": climate.openmeteo_climate, "ember": energy.fetch}[kind]
     df, f = fn(**a)
     return df, (f.__dict__ if f else None)
 
@@ -149,11 +151,14 @@ def render_global_data():
     pages = {"search": tr("🔎 Search all sources", "🔎 بحث في كل المصادر"), "wb": tr("🏦 World Bank", "🏦 البنك الدولي"), "imf": tr("💱 IMF", "💱 صندوق النقد"),
              "dbn": tr("🌐 DBnomics (80+ providers)", "🌐 DBnomics (أكثر من 80 مصدراً)"),
              "sdmx": tr("📊 OECD · Eurostat · ECB · BIS · ILO · UNICEF", "📊 OECD · يوروستات · المركزي الأوروبي · BIS · العمل الدولية · اليونيسف"),
-             "trade": tr("🚢 Trade (Comtrade · WITS · Trade Map)", "🚢 التجارة (Comtrade · WITS · Trade Map)"), "owid": tr("🌱 Carbon & energy", "🌱 الكربون والطاقة"),
+             "trade": tr("🚢 Trade (Comtrade · WITS · Trade Map)", "🚢 التجارة (Comtrade · WITS · Trade Map)"),
+             "fao": tr("🌾 FAOSTAT (agriculture & food)", "🌾 FAOSTAT (الزراعة والغذاء)"), "climate": tr("🌦️ Climate (countries · regions · points)", "🌦️ المناخ (دول · أقاليم · نقاط)"),
+             "owid": tr("🌱 Carbon & energy", "🌱 الكربون والطاقة"), "ember": tr("⚡ Electricity (Ember)", "⚡ الكهرباء (Ember)"),
              "fred": "🇺🇸 FRED", "test": tr("🩺 Connection test", "🩺 اختبار الاتصال")}
     # one source at a time (tabs would query every catalogue on each page load)
     page = st.radio(tr("Source", "المصدر"), list(pages), horizontal=True, key="hub_page", format_func=lambda k: pages[k], label_visibility="collapsed")
-    fn = {"search": _search, "wb": _worldbank, "imf": _imf, "dbn": _dbnomics, "sdmx": _sdmx, "trade": _trade, "owid": _owid, "fred": _fred, "test": _test}[page]
+    fn = {"search": _search, "wb": _worldbank, "imf": _imf, "dbn": _dbnomics, "sdmx": _sdmx, "trade": _trade, "fao": _fao, "climate": _climate,
+          "owid": _owid, "ember": _ember, "fred": _fred, "test": _test}[page]
     with guard():
         fn()
 
@@ -163,7 +168,7 @@ def _search():
     q = c1.text_input(tr("What are you looking for?", "عمّ تبحث؟"), placeholder=tr("e.g. wheat yield, inflation, unemployment youth, CO2 per capita",
                                                                                     "مثال: wheat yield، inflation، unemployment youth، CO2 per capita"), key="hs_q")
     srcs = c2.multiselect(tr("Sources", "المصادر"), [k for k, v in registry.SOURCES.items() if v["search"]],
-                          ["worldbank", "imf", "dbnomics", "owid", "comtrade"], key="hs_src", format_func=lambda k: _t(registry.SOURCES[k]["name"])[:40])
+                          ["worldbank", "imf", "dbnomics", "fao", "owid", "comtrade"], key="hs_src", format_func=lambda k: _t(registry.SOURCES[k]["name"])[:40])
     st.caption(tr("Search terms are matched in English (the language of the international catalogues).",
                   "تُطابق كلمات البحث بالإنجليزية (لغة الفهارس الدولية)."))
     if st.button(tr("🔎 Search", "🔎 بحث"), type="primary", key="hs_go") and q.strip():
@@ -189,6 +194,10 @@ def _search():
     for _, r in other.iterrows():
         st.info(tr(f"'{r['name']}' is a {r['source']} dataset: open the corresponding tab and choose its dimensions (code: {r['id']}).",
                    f"«{r['name']}» مجموعة بيانات من {r['source']}: افتح التبويب المناظر واختر أبعادها (الرمز: {r['id']})."))
+        if r["source"] == "fao":
+            st.session_state["fao_dom"] = r["id"]
+        elif r["source"] == "cckp":
+            st.session_state["cc_vars"] = [r["id"]]
         if r["source"] == "dbnomics":
             st.session_state["dbn_prefill"] = r["id"]
         elif str(r["source"]).startswith("sdmx:"):
@@ -473,3 +482,203 @@ def _test():
         st.dataframe(t[["status", "name", "seconds", "result"]], width="stretch", hide_index=True)
         ok = int((t["status"] == "✅ OK").sum())
         st.caption(tr(f"{ok} of {len(t)} sources answered.", f"استجاب {ok} من {len(t)} مصدراً."))
+
+
+# ---------------------------------------------------------------------------------------------- v1.14 phase 2
+def _fao():
+    st.caption(tr("FAOSTAT: production, yields, area, prices, trade, food balances, land use, inputs, emissions and food security for 245+ "
+                  "countries and territories since 1961. Without an account the platform reads FAO's public bulk files (each domain is downloaded "
+                  "once and kept in a compact copy); with a free FAOSTAT account it can also query the API (needed for the largest domains).",
+                  "FAOSTAT: الإنتاج والإنتاجية والمساحات والأسعار والتجارة وموازين الغذاء واستخدام الأراضي والمدخلات والانبعاثات والأمن الغذائي لأكثر "
+                  "من 245 دولة وإقليماً منذ 1961. دون حساب تقرأ المنصة ملفات الفاو العامة الكاملة (يُنزَّل كل مجال مرة واحدة ويُحفظ بنسخة مضغوطة)، "
+                  "ومع حساب FAOSTAT المجاني يمكنها أيضاً الاستعلام عبر الواجهة البرمجية (لازم لأكبر المجالات)."))
+    try:
+        cat = fao.catalogue()
+    except Exception as e:  # noqa: BLE001
+        st.error(tr(f"FAOSTAT catalogue unavailable: {e}", f"فهرس FAOSTAT غير متاح: {e}"))
+        return
+    codes = list(cat["code"])
+    meta = cat.set_index("code")
+    c1, c2 = st.columns([3, 1])
+    if st.session_state.get("fao_dom") not in codes:
+        st.session_state["fao_dom"] = "QCL" if "QCL" in codes else codes[0]
+    dom = c1.selectbox(tr("Domain", "المجال"), codes, key="fao_dom",
+                       format_func=lambda c: f"{meta.loc[c, 'name']} [{c}] · {meta.loc[c, 'mb']:.0f} MB · {meta.loc[c, 'updated']}")
+    route = c2.radio(tr("Route", "الطريقة"), ["bulk", "api"], key="fao_route",
+                     format_func=lambda r: tr("Bulk files (no account)", "الملفات الكاملة (دون حساب)") if r == "bulk" else tr("API (FAOSTAT account)", "الواجهة البرمجية (حساب)"))
+    with st.expander(tr("About this domain", "عن هذا المجال"), expanded=False):
+        st.write(meta.loc[dom, "description"] or "—")
+        st.caption(meta.loc[dom, "topic"] or "")
+    if route == "api":
+        c1, c2 = st.columns(2)
+        u = c1.text_input(tr("FAOSTAT account e-mail", "بريد حساب FAOSTAT"), key="fao_user_in")
+        p = c2.text_input(tr("Password (kept for this session only)", "كلمة المرور (تُحفظ لهذه الجلسة فقط)"), type="password", key="fao_pw_in")
+        if u and p:
+            st.session_state["fao_user"], st.session_state["fao_password"] = u, p
+        st.caption(tr("Create a free account at fao.org/faostat. Element codes for the API are FAOSTAT filter codes (e.g. production 2510).",
+                      "أنشئ حساباً مجانياً على fao.org/faostat. رموز العناصر في الواجهة البرمجية هي رموز التصفية (مثل الإنتاج 2510)."))
+        if not all(fao.credentials()):
+            return
+        try:
+            items = fao.api_codes(dom, "item")
+            elems = fao.api_codes(dom, "element")
+        except Exception as e:  # noqa: BLE001
+            st.error(str(e))
+            return
+    else:
+        if meta.loc[dom, "mb"] > fao.BULK_MAX_MB:
+            st.warning(tr(f"This domain's bulk file is {meta.loc[dom, 'mb']:.0f} MB — too large for the hosted server: use the API route.",
+                          f"ملف هذا المجال {meta.loc[dom, 'mb']:.0f} ميغابايت — أكبر من طاقة الخادم: استخدم طريقة الواجهة البرمجية."))
+            return
+        if not fao.is_ready(dom):
+            st.info(tr(f"The domain is downloaded from FAO once ({meta.loc[dom, 'mb']:.0f} MB) and converted; later queries are instant.",
+                       f"يُنزَّل المجال من الفاو مرة واحدة ({meta.loc[dom, 'mb']:.0f} ميغابايت) ويُحوَّل؛ والاستعلامات اللاحقة فورية."))
+            if st.button(tr("⬇️ Load this domain", "⬇️ حمّل هذا المجال"), type="primary", key="fao_prep"):
+                bar = st.progress(0.0)
+                try:
+                    fao.prepare(dom, lambda f, m: bar.progress(f, text=m))
+                    bar.progress(1.0, text=tr("Ready", "جاهز"))
+                    st.rerun()
+                except Exception as e:  # noqa: BLE001
+                    st.error(str(e))
+            return
+        dims = fao.dimensions(dom)
+        items, elems = dims.get("item", {}), dims.get("element", {})
+    defaults = {"QCL": (["15", "56", "44", "181"], ["5312", "5412", "5510"]), "PP": (["15", "56"], ["5532"]), "RL": (["6620"], ["5110"])}
+    di, de = defaults.get(dom, ([], []))
+    c1, c2 = st.columns(2)
+    sel_i = c1.multiselect(tr(f"Items ({len(items):,})", f"البنود ({len(items):,})"), list(items), [i for i in di if i in items] or list(items)[:1], key=f"fao_it_{dom}_{route}",
+                           format_func=lambda i: f"{items[i]} ({i})")
+    sel_e = c2.multiselect(tr(f"Elements ({len(elems):,})", f"العناصر ({len(elems):,})"), list(elems), [e for e in de if e in elems] or list(elems)[:1], key=f"fao_el_{dom}_{route}",
+                           format_func=lambda e: f"{elems[e]} ({e})")
+    cs = countries_picker("fao")
+    agg = st.checkbox(tr("Include FAO regional aggregates (World, Africa, …)", "ضمِّن المجاميع الإقليمية للفاو (العالم، أفريقيا، …)"), key="fao_agg") if route == "bulk" else False
+    yr = years_picker("fao", 1961, THIS_YEAR, (1990, THIS_YEAR))
+    if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="fao_go", disabled=not sel_i or not sel_e):
+        if route == "bulk":
+            _go("fao_bulk", "fao", code=dom, items=sel_i, elements=sel_e, countries=cs, start=yr[0], end=yr[1], aggregates=agg)
+        else:
+            _go("fao_api", "fao", code=dom, items=sel_i, elements=sel_e, countries=cs, start=yr[0], end=yr[1])
+    show_result("fao", f"FAOSTAT {dom}")
+
+
+def points_picker(key: str) -> list:
+    mode = st.radio(tr("Locations", "المواقع"), ["typed", "capitals"], horizontal=True, key=f"{key}_pm",
+                    format_func=lambda m: tr("Coordinates (name, latitude, longitude)", "إحداثيات (الاسم، خط العرض، خط الطول)") if m == "typed"
+                    else tr("Capital cities of chosen countries", "عواصم دول مختارة"))
+    if mode == "typed":
+        txt = st.text_area(tr("One location per line — decimal degrees", "موقع في كل سطر — بالدرجات العشرية"),
+                           "Cairo, 30.04, 31.24\nAswan, 24.09, 32.90\nNew Valley (Kharga), 25.45, 30.55", key=f"{key}_pts", height=110)
+        try:
+            return climate.parse_points(txt)
+        except core.HubError as e:
+            st.error(str(e))
+            return []
+    try:
+        caps = climate.capitals()
+    except Exception as e:  # noqa: BLE001
+        st.error(tr(f"Capital coordinates unavailable (World Bank API): {e}", f"إحداثيات العواصم غير متاحة (واجهة البنك الدولي): {e}"))
+        return []
+    cs = countries_picker(key)
+    c = caps[caps["country"].isin(cs)]
+    st.caption(", ".join(c["name"].head(12)) + (" …" if len(c) > 12 else ""))
+    return [{"name": r["name"], "lat": r["lat"], "lon": r["lon"], "country": r["country"]} for _, r in c.iterrows()]
+
+
+def _climate():
+    sub = st.tabs([tr("🗺️ Countries & regions (World Bank CCKP)", "🗺️ الدول والأقاليم (بوابة البنك الدولي)"), tr("🛰️ NASA POWER (points)", "🛰️ NASA POWER (نقاط)"),
+                   tr("🌡️ Daily weather since 1940 (ERA5)", "🌡️ الطقس اليومي منذ 1940 (ERA5)"), tr("🔮 Daily projections to 2050 (CMIP6)", "🔮 التوقعات اليومية حتى 2050 (CMIP6)")])
+    with sub[0], guard():
+        st.caption(tr("Area-weighted climate series for every country and for first-level administrative regions (governorates, provinces, states): "
+                      "ERA5 reanalysis (1950–present), CRU TS observations (since 1901) and the CMIP6 multi-model ensemble under SSP scenarios to 2100.",
+                      "سلاسل مناخية مرجّحة بالمساحة لكل دولة ولأقاليم المستوى الإداري الأول (المحافظات والولايات): إعادة التحليل ERA5 (من 1950)، ورصد CRU "
+                      "(منذ 1901)، ومتوسط نماذج CMIP6 وفق سيناريوهات SSP حتى 2100."))
+        c1, c2, c3 = st.columns(3)
+        coll = c1.selectbox(tr("Dataset", "مجموعة البيانات"), list(climate.CCKP_COLLECTIONS), key="cc_coll", format_func=lambda k: climate.CCKP_COLLECTIONS[k][0])
+        aggr = c2.selectbox(tr("Time step", "الخطوة الزمنية"), ["annual", "monthly"], key="cc_agg",
+                            format_func=lambda a: tr("Annual", "سنوي") if a == "annual" else tr("Monthly", "شهري"))
+        level = c3.radio(tr("Level", "المستوى"), ["country", "region"], horizontal=True, key="cc_lvl",
+                         format_func=lambda x: tr("Countries", "دول") if x == "country" else tr("Regions of a country", "أقاليم دولة"))
+        scen, stat = "historical", "mean"
+        if coll == "cmip6":
+            c1, c2 = st.columns(2)
+            scen = c1.selectbox(tr("Scenario", "السيناريو"), climate.CCKP_COLLECTIONS["cmip6"][3], 1, key="cc_scen", format_func=lambda s: climate.SSP_LABEL[s])
+            stat = c2.selectbox(tr("Ensemble statistic", "إحصاء المجموعة"), ["median", "p10", "p90"], key="cc_stat",
+                                format_func=lambda s: {"median": tr("Median", "الوسيط"), "p10": tr("10th percentile", "المئين العاشر"), "p90": tr("90th percentile", "المئين التسعون")}[s])
+        st.session_state.setdefault("cc_vars", ["tas", "pr"])
+        vs = st.multiselect(tr("Variables", "المتغيرات"), list(climate.CCKP_VARS), key="cc_vars",
+                            format_func=lambda v: f"{_t(climate.CCKP_VARS[v][:2])} ({climate.CCKP_VARS[v][2]})")
+        regs, cs = [], []
+        if level == "region":
+            opts = C.options(_lang())
+            ctry = st.selectbox(tr("Country", "الدولة"), list(opts), list(opts).index("EGY"), key="cc_ctry", format_func=lambda c: opts[c])
+            ro = climate.region_options(ctry)
+            regs = st.multiselect(tr(f"Regions ({len(ro)})", f"الأقاليم ({len(ro)})"), list(ro), list(ro), key=f"cc_regs_{ctry}", format_func=lambda r: ro[r])
+        else:
+            cs = countries_picker("cc")
+        lo, hi = (2015, 2100) if coll == "cmip6" and scen != "historical" else ((1950, 2014) if coll == "cmip6" else ((1901, THIS_YEAR) if coll == "cru" else (1950, THIS_YEAR)))
+        yr = years_picker(f"cc_{coll}_{scen == 'historical'}", lo, hi, (max(lo, 1990 if coll != "cmip6" else lo), hi))
+        if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="cc_go", disabled=not vs or not (cs or regs)):
+            _go("cckp", "cc", variables=vs, countries=cs, regions_codes=regs, collection=coll, scenario=scen, statistic=stat, aggregation=aggr,
+                start=yr[0], end=yr[1])
+        show_result("cc", f"CCKP {coll}")
+    with sub[1], guard():
+        st.caption(tr("NASA POWER: daily or monthly agro-climatology at any point on Earth since 1981 (MERRA-2 meteorology, CERES solar) — "
+                      "temperature, rainfall, humidity, wind, radiation and soil wetness.",
+                      "NASA POWER: مناخ زراعي يومي أو شهري لأي نقطة على الأرض منذ 1981 (أرصاد MERRA-2 وإشعاع CERES) — الحرارة والمطر والرطوبة "
+                      "والرياح والإشعاع ورطوبة التربة."))
+        pts = points_picker("pw")
+        c1, c2 = st.columns([3, 1])
+        ps = c1.multiselect(tr("Parameters", "المعاملات"), list(climate.POWER_PARAMS), ["T2M", "T2M_MAX", "T2M_MIN", "PRECTOTCORR", "RH2M"], key="pw_par",
+                            format_func=lambda p: f"{_t(climate.POWER_PARAMS[p])} ({p})")
+        fq = c2.selectbox(tr("Frequency", "التكرار"), ["M", "D"], key="pw_fq", format_func=lambda f: _t(core.FREQ_LABEL[f]))
+        yr = years_picker("pw", 1981, THIS_YEAR - 1, (2000, THIS_YEAR - 1))
+        if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="pw_go", disabled=not pts or not ps):
+            _go("power", "pw", points=pts, parameters=ps, start=yr[0], end=yr[1], freq=fq)
+        show_result("pw", "NASA POWER")
+    with sub[2], guard():
+        st.caption(tr("Open-Meteo historical weather: daily ERA5 / ERA5-Land values since 1940 at any point, including FAO-56 reference "
+                      "evapotranspiration (ET₀). Aggregate to monthly or annual in the result panel (sum for rainfall and ET₀, mean for temperature).",
+                      "الطقس التاريخي من Open-Meteo: قيم يومية من ERA5 / ERA5-Land منذ 1940 لأي نقطة، ومنها البخر-نتح المرجعي ET₀ (فاو-56). "
+                      "جمِّعها شهرياً أو سنوياً من لوحة النتائج (المجموع للمطر وET₀، والمتوسط للحرارة)."))
+        pts = points_picker("oh")
+        vs = st.multiselect(tr("Variables", "المتغيرات"), list(climate.OM_DAILY), ["temperature_2m_mean", "precipitation_sum", "et0_fao_evapotranspiration"],
+                            key="oh_vars", format_func=lambda v: _t(climate.OM_DAILY[v]))
+        c1, c2 = st.columns(2)
+        d1 = c1.date_input(tr("From", "من"), date(2015, 1, 1), min_value=date(1940, 1, 1), max_value=date.today(), key="oh_d1")
+        d2 = c2.date_input(tr("To", "إلى"), date(THIS_YEAR - 1, 12, 31), min_value=date(1940, 1, 1), max_value=date.today(), key="oh_d2")
+        if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="oh_go", disabled=not pts or not vs):
+            _go("om_hist", "oh", points=pts, variables=vs, start=str(d1), end=str(d2))
+        show_result("oh", "ERA5 daily")
+    with sub[3], guard():
+        st.caption(tr("Open-Meteo climate-change API: daily CMIP6 HighResMIP simulations (1950–2050) from up to seven high-resolution models, downscaled "
+                      "to 10 km. Compare models and average them for an ensemble estimate.",
+                      "واجهة تغيّر المناخ من Open-Meteo: محاكاة يومية من CMIP6 HighResMIP (1950–2050) لما يصل إلى سبعة نماذج عالية الدقة، مصغَّرة إلى "
+                      "10 كم. قارن النماذج وخذ متوسطها لتقدير جماعي."))
+        pts = points_picker("oc")
+        c1, c2 = st.columns(2)
+        vs = c1.multiselect(tr("Variables", "المتغيرات"), list(climate.OM_CLIMATE_DAILY), ["temperature_2m_mean", "precipitation_sum"], key="oc_vars",
+                            format_func=lambda v: _t(climate.OM_CLIMATE_DAILY[v]))
+        ms = c2.multiselect(tr("Models", "النماذج"), climate.OM_MODELS, climate.OM_MODELS[:3], key="oc_mod")
+        yr = st.slider(tr("Years", "السنوات"), 1950, 2050, (2025, 2050), key="oc_yr")
+        if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="oc_go", disabled=not pts or not vs or not ms):
+            _go("om_clim", "oc", points=pts, variables=vs, start=f"{yr[0]}-01-01", end=f"{yr[1]}-12-31", models=ms)
+        show_result("oc", "CMIP6 daily")
+
+
+def _ember():
+    st.caption(tr("Ember: electricity generation by source, capacity, demand, imports, power-sector emissions and carbon intensity for 200+ countries and "
+                  "regions — yearly since 2000, monthly since 2019.",
+                  "Ember: توليد الكهرباء حسب المصدر والقدرة المركبة والطلب والواردات وانبعاثات قطاع الكهرباء وكثافته الكربونية لأكثر من 200 دولة "
+                  "ومنطقة — سنوياً منذ 2000 وشهرياً منذ 2019."))
+    c1, c2 = st.columns([1, 3])
+    fq = c1.selectbox(tr("Frequency", "التكرار"), ["A", "M"], key="em_fq", format_func=lambda f: _t(core.FREQ_LABEL[f]))
+    ms = c2.multiselect(tr("Measures", "المقاييس"), list(energy.METRICS), ["Generation (TWh)", "Share of generation (%)", "Emissions intensity (gCO2e/kWh)"],
+                        key="em_m", format_func=lambda m: f"{_t(energy.METRICS[m][:2])} ({energy.METRICS[m][2]})")
+    src = st.multiselect(tr("Sources", "المصادر"), energy.SOURCES, ["Total generation", "Fossil", "Renewables", "Solar", "Wind"], key="em_src")
+    cs = countries_picker("em")
+    reg = st.checkbox(tr("Include regions (World, EU, Africa, …)", "ضمِّن المناطق (العالم، الاتحاد الأوروبي، أفريقيا، …)"), key="em_reg")
+    yr = years_picker("em", 2000, THIS_YEAR, (2000, THIS_YEAR))
+    if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="em_go", disabled=not ms or not src):
+        _go("ember", "em", metrics=ms, sources=src, countries=cs, start=yr[0], end=yr[1], freq=fq, regions=reg)
+    show_result("em", "Ember electricity")

@@ -64,6 +64,57 @@ def http_get(url: str, params: dict | None = None, headers: dict | None = None, 
     raise HubError(f"Could not reach the provider: {last}")
 
 
+def http_post(url: str, data: dict | None = None, json_body=None, headers: dict | None = None, timeout: int = 60):
+    import requests
+    h = {"User-Agent": UA}
+    h.update(headers or {})
+    try:
+        r = requests.post(url, data=data, json=json_body, headers=h, timeout=timeout)
+    except requests.RequestException as e:
+        raise HubError(f"Could not reach the provider: {e}") from e
+    if r.status_code in (400, 401, 403):
+        raise HubError(f"Refused by the provider ({r.status_code}): check the account or key.")
+    if r.status_code >= 400:
+        raise HubError(f"Provider error {r.status_code}: {r.text[:300]}")
+    return r.json()
+
+
+def download(url: str, name: str, max_age_days: float = 30.0, max_mb: float = 600.0) -> str:
+    """Stream a (large) file to the disk cache once and return its path; re-used for max_age_days."""
+    import requests
+    os.makedirs(_CACHE_DIR, exist_ok=True)
+    path = os.path.join(_CACHE_DIR, name)
+    if os.path.exists(path) and (time.time() - os.path.getmtime(path)) < max_age_days * 86400 and os.path.getsize(path) > 0:
+        return path
+    tmp = path + ".part"
+    try:
+        with requests.get(url, headers={"User-Agent": UA}, stream=True, timeout=300) as r:
+            if r.status_code == 404:
+                raise HubError(f"Not found at the provider (404): {url[:200]}")
+            if r.status_code >= 400:
+                raise HubError(f"Provider error {r.status_code} for {url[:200]}")
+            got = 0
+            with open(tmp, "wb") as f:
+                for chunk in r.iter_content(1 << 20):
+                    f.write(chunk)
+                    got += len(chunk)
+                    if got > max_mb * 1e6:
+                        raise HubError(f"The file is larger than {max_mb:.0f} MB; narrow the request at the provider instead.")
+    except requests.RequestException as e:
+        raise HubError(f"Could not reach the provider: {e}") from e
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+    os.replace(tmp, path)
+    return path
+
+
+def cache_path(name: str) -> str:
+    os.makedirs(_CACHE_DIR, exist_ok=True)
+    return os.path.join(_CACHE_DIR, name)
+
+
 # ====================================================================================== periods
 _Q = re.compile(r"^(\d{4})[-\s]?Q([1-4])$", re.I)
 _M = re.compile(r"^(\d{4})[-M]?(\d{2})$", re.I)

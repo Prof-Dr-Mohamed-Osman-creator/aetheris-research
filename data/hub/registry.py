@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
-from data.hub import dbnomics, imf, others, sdmx, trade, worldbank
+from data.hub import climate, dbnomics, energy, fao, imf, others, sdmx, trade, worldbank
 
 SOURCES = {
     "worldbank": dict(name=worldbank.NAME, key=None, domains=worldbank.DOMAINS, search=worldbank.search, probe=worldbank.probe,
@@ -35,7 +35,33 @@ SOURCES = {
                  search=None, probe=trade.probe_wits, site="https://wits.worldbank.org"),
     "owid": dict(name=others.OWID_NAME, key=None, domains=("environment", "energy"), search=others.owid_search, probe=others.probe_owid,
                  site="https://ourworldindata.org"),
+    # ---- v1.14 phase 2: agriculture, climate, energy
+    "fao": dict(name=("FAOSTAT — food & agriculture (FAO)", "FAOSTAT — الغذاء والزراعة (الفاو)"), key=None, domains=("agriculture", "food", "environment"),
+                search=fao.search, probe=fao.probe, site="https://www.fao.org/faostat"),
+    "cckp": dict(name=("World Bank Climate Knowledge Portal — ERA5 / CRU (countries & regions)", "بوابة المناخ للبنك الدولي — ERA5 / CRU (دول وأقاليم)"),
+                 key=None, domains=("climate",), search=lambda q: climate_search(q), probe=climate.probe_cckp, site=climate.CCKP_SITE),
+    "cckp:cmip6": dict(name=("World Bank Climate Knowledge Portal — CMIP6 projections", "بوابة المناخ للبنك الدولي — توقعات CMIP6"), key=None,
+                       domains=("climate",), search=None, probe=climate.probe_cckp_cmip6, site=climate.CCKP_SITE),
+    "power": dict(name=("NASA POWER — agro-climatology at any point", "NASA POWER — المناخ الزراعي لأي نقطة"), key=None, domains=("climate", "agriculture"),
+                  search=None, probe=climate.probe_power, site="https://power.larc.nasa.gov"),
+    "openmeteo": dict(name=("Open-Meteo — ERA5 daily weather since 1940", "Open-Meteo — الطقس اليومي ERA5 منذ 1940"), key=None, domains=("climate",),
+                      search=None, probe=climate.probe_openmeteo, site="https://open-meteo.com"),
+    "openmeteo:climate": dict(name=("Open-Meteo — CMIP6 daily projections to 2050", "Open-Meteo — توقعات CMIP6 اليومية حتى 2050"), key=None,
+                              domains=("climate",), search=None, probe=climate.probe_openmeteo_climate, site="https://open-meteo.com"),
+    "ember": dict(name=("Ember — electricity & power-sector emissions", "Ember — الكهرباء وانبعاثات قطاع الطاقة"), key=None, domains=("energy", "environment"),
+                  search=None, probe=energy.probe, site="https://ember-energy.org"),
 }
+
+
+def climate_search(q: str) -> pd.DataFrame:
+    """Match the climate variables of CCKP (countries / regions)."""
+    rows = []
+    for code, (en, ar, unit) in climate.CCKP_VARS.items():
+        hay = f"{code} {en} climate".lower()
+        if all(w in hay for w in q.lower().split()):
+            rows.append({"source": "cckp", "id": code, "name": en, "dataset": "World Bank CCKP (ERA5 · CRU · CMIP6)", "unit": unit,
+                         "note": "countries & 1st-level regions"})
+    return pd.DataFrame(rows)
 
 
 def unified_search(q: str, sources=None, limit: int = 60) -> pd.DataFrame:
