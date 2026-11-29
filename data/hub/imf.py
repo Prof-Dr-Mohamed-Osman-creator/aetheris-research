@@ -38,10 +38,21 @@ def fetch(indicators, countries=(), start=None, end=None) -> tuple[pd.DataFrame,
     cat = catalogue().set_index("id")
     out = []
     for ind in indicators:
-        path = f"{BASE}/{ind}" + ("/" + "/".join(countries) if countries else "")
+        # a long country path (or one non-member such as Western Sahara) makes DataMapper answer 404:
+        # few countries go in the path, otherwise the indicator is fetched for everyone and filtered here
+        few = countries and len(countries) <= 8
+        path = f"{BASE}/{ind}" + ("/" + "/".join(countries) if few else "")
         params = {"periods": ",".join(str(y) for y in range(int(start), int(end) + 1))} if start and end else None
-        js = core.http_get(path, params)
+        try:
+            js = core.http_get(path, params)
+        except core.HubError:
+            if not few:
+                raise
+            js = core.http_get(f"{BASE}/{ind}", params)
         vals = (js.get("values") or {}).get(ind, {})
+        if countries:
+            keep = set(countries)
+            vals = {c: v for c, v in vals.items() if c in keep}
         lab = cat.loc[ind, "name"] if ind in cat.index else ind
         unit = cat.loc[ind, "unit"] if ind in cat.index else ""
         for c, series in vals.items():

@@ -173,13 +173,16 @@ def fetch(provider: str, flow: str, key: str = "all", start=None, end=None, flow
     if provider == "OECD":
         params["dimensionAtObservation"] = "AllDimensions"
     try:
-        txt = core.http_get(url, params, headers={"Accept": CSV_ACCEPT}, expect="text", timeout=120)
+        # ECB negotiates the format through ?format=csvdata and answers 406 to an SDMX-CSV Accept header
+        txt = core.http_get(url, params, headers={"Accept": "*/*" if p["fmt"] else CSV_ACCEPT}, expect="text", timeout=120)
         if txt.lstrip().startswith("<"):
             raise core.HubError("XML returned")
         raw = parse_csv(txt)
     except core.HubError:
-        js = core.http_get(url, {k: v for k, v in params.items() if k != "format"},
-                           headers={"Accept": "application/vnd.sdmx.data+json;version=1.0.0"}, timeout=120)
+        jp = {k: v for k, v in params.items() if k != "format"}
+        if provider == "ECB":
+            jp["format"] = "jsondata"
+        js = core.http_get(url, jp, headers={"Accept": "*/*" if provider == "ECB" else "application/vnd.sdmx.data+json;version=1.0.0"}, timeout=120)
         raw = parse_sdmx_json(js)
     df = to_tidy(raw, provider, flow.split(",")[1] if "," in flow else flow, flow_name)
     cite = core.apa(p["author"], pd.Timestamp.today().year, f"{flow_name or flow} (SDMX dataflow {flow}, key {key or 'all'})", p["url"])
@@ -189,7 +192,7 @@ def fetch(provider: str, flow: str, key: str = "all", start=None, end=None, flow
 def probe(provider: str = "ECB") -> str:
     tests = {"ECB": ("EXR", "A.USD.EUR.SP00.A"), "ESTAT": ("nama_10_gdp", "A.CP_MEUR.B1GQ.DE+FR"), "BIS": ("WS_CBPOL", "M.US"),
              "OECD": ("OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA,1.1", "Q.Y.USA.S1..B1GQ._Z...USD_PPP.LR.LA.T0102"), "ILO": ("ILO,DF_UNE_DEAP_SEX_AGE_RT,1.0", "USA.A..SEX_T.AGE_YTHADULT_YGE15"),
-             "IMF": ("IMF.STA,CPI,3.0.1", "USA.CPI._T.IX.M"), "UNICEF": ("UNICEF,CME,1.0", "EGY.CME_MRY0T4._T")}
+             "IMF": ("IMF.STA,ER", "JPN.USD_XDC.PA_RT.M"), "UNICEF": ("UNICEF,CME,1.0", "EGY.CME_MRY0T4._T")}
     flow, key = tests[provider]
     df, _ = fetch(provider, flow, key, 2018, 2020)
     return f"{len(df)} observations ({flow})"

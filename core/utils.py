@@ -78,6 +78,7 @@ def inject_custom_css():
             line-height: 1.7;
         }}
         {rtl}
+        [data-testid="stSlider"], [data-testid="stSlider"] * {{ direction: ltr !important; }}
         </style>
     """, unsafe_allow_html=True)
 
