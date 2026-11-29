@@ -1,0 +1,601 @@
+Area,ISO 3 code,Date,Area type,Electricity source,Is aggregated source,Generation (TWh),Generation YoY change (TWh),Generation YoY change (%),Share of generation (%),Share of generation YoY change (% points),Emissions (MtCO2e),Emissions YoY change (MtCO2e),Emissions YoY change (%),Share of emissions (%),Emissions intensity (gCO2e/kWh),Continent,Ember region,EU member,OECD member,G20 member,G7 member,ASEAN member
+ASEAN,,2019-01-01,Region,Solar,False,0.578,,,0.647,,0.028,,,0.05,48.443,,,False,False,False,False,False
+Viet Nam,VNM,2019-01-01,Country or economy,Solar,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-01-01,Country or economy,Wind,False,0.73,,,4.085,,0.011,,,0.102,15.068,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-01-01,Country or economy,Hydro,False,3.39,,,18.97,,0.081,,,0.75,23.894,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-01-01,Country or economy,Coal,False,9.63,,,53.889,,8.418,,,77.928,874.143,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-01-01,Country or economy,Gas,False,4.12,,,23.055,,2.294,,,21.236,556.796,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-01-01,Country or economy,Other fossil,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-01-01,Country or economy,Wind and solar,True,0.73,,,4.085,,0.011,,,0.102,15.068,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-01-01,Country or economy,"Hydro, bioenergy and other renewables",True,3.39,,,18.97,,0.081,,,0.75,23.894,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-01-01,Country or economy,Renewables,True,4.12,,,23.055,,0.091,,,0.842,22.087,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-01-01,Country or economy,Clean,True,4.12,,,23.055,,0.091,,,0.842,22.087,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-01-01,Country or economy,Fossil,True,13.75,,,76.945,,10.711,,,99.154,778.982,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-01-01,Country or economy,Total generation,True,17.87,,,100.0,,10.802,,,99.997,604.477,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-01-01,Country or economy,Demand,True,17.87,,,100.0,,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-02-01,Country or economy,Solar,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-02-01,Country or economy,Wind,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-02-01,Country or economy,Hydro,False,5.33,,,28.216,,0.127,,,1.174,23.827,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-02-01,Country or economy,Coal,False,9.9,,,52.409,,8.654,,,79.984,874.141,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-02-01,Country or economy,Gas,False,3.64,,,19.269,,2.026,,,18.725,556.593,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-02-01,Country or economy,Other fossil,False,0.02,,,0.106,,0.013,,,0.12,650.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-02-01,Country or economy,Wind and solar,True,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-02-01,Country or economy,"Hydro, bioenergy and other renewables",True,5.33,,,28.216,,0.127,,,1.174,23.827,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-02-01,Country or economy,Renewables,True,5.33,,,28.216,,0.127,,,1.174,23.827,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-02-01,Country or economy,Clean,True,5.33,,,28.216,,0.127,,,1.174,23.827,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-02-01,Country or economy,Fossil,True,13.56,,,71.784,,10.693,,,98.83,788.569,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-02-01,Country or economy,Total generation,True,18.89,,,100.0,,10.82,,,100.003,572.79,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-02-01,Country or economy,Demand,True,18.89,,,100.0,,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-03-01,Country or economy,Solar,False,0.08,,,0.497,,0.004,,,0.042,50.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-03-01,Country or economy,Wind,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-03-01,Country or economy,Hydro,False,4.11,,,25.512,,0.098,,,1.041,23.844,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-03-01,Country or economy,Coal,False,8.43,,,52.328,,7.369,,,78.286,874.14,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-03-01,Country or economy,Gas,False,3.49,,,21.664,,1.943,,,20.642,556.734,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-03-01,Country or economy,Other fossil,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-03-01,Country or economy,Wind and solar,True,0.08,,,0.497,,0.004,,,0.042,50.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-03-01,Country or economy,"Hydro, bioenergy and other renewables",True,4.11,,,25.512,,0.098,,,1.041,23.844,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-03-01,Country or economy,Renewables,True,4.19,,,26.009,,0.101,,,1.073,24.105,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-03-01,Country or economy,Clean,True,4.19,,,26.009,,0.101,,,1.073,24.105,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-03-01,Country or economy,Fossil,True,11.92,,,73.991,,9.311,,,98.918,781.124,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-03-01,Country or economy,Total generation,True,16.11,,,100.0,,9.413,,,100.001,584.295,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-03-01,Country or economy,Demand,True,16.11,,,100.0,,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-04-01,Country or economy,Solar,False,0.08,,,0.4,,0.004,,,0.035,50.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-04-01,Country or economy,Wind,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-04-01,Country or economy,Hydro,False,5.44,,,27.2,,0.129,,,1.116,23.713,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-04-01,Country or economy,Coal,False,10.6,,,53.0,,9.265,,,80.158,874.057,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-04-01,Country or economy,Gas,False,3.88,,,19.4,,2.16,,,18.688,556.701,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-04-01,Country or economy,Other fossil,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-04-01,Country or economy,Wind and solar,True,0.08,,,0.4,,0.004,,,0.035,50.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-04-01,Country or economy,"Hydro, bioenergy and other renewables",True,5.44,,,27.2,,0.129,,,1.116,23.713,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-04-01,Country or economy,Renewables,True,5.52,,,27.6,,0.133,,,1.151,24.094,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-04-01,Country or economy,Clean,True,5.52,,,27.6,,0.133,,,1.151,24.094,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-04-01,Country or economy,Fossil,True,14.48,,,72.4,,11.425,,,98.846,789.019,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-04-01,Country or economy,Total generation,True,20.0,,,100.0,,11.558,,,99.997,577.9,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-04-01,Country or economy,Demand,True,20.0,,,100.0,,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-05-01,Country or economy,Solar,False,0.2,,,0.959,,0.01,,,0.082,50.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-05-01,Country or economy,Wind,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-05-01,Country or economy,Hydro,False,5.47,,,26.222,,0.13,,,1.069,23.766,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-05-01,Country or economy,Coal,False,11.18,,,53.595,,9.772,,,80.353,874.061,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-05-01,Country or economy,Gas,False,3.84,,,18.408,,2.138,,,17.58,556.771,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-05-01,Country or economy,Other fossil,False,0.17,,,0.815,,0.112,,,0.921,658.824,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-05-01,Country or economy,Wind and solar,True,0.2,,,0.959,,0.01,,,0.082,50.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-05-01,Country or economy,"Hydro, bioenergy and other renewables",True,5.47,,,26.222,,0.13,,,1.069,23.766,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-05-01,Country or economy,Renewables,True,5.67,,,27.181,,0.139,,,1.143,24.515,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-05-01,Country or economy,Clean,True,5.67,,,27.181,,0.139,,,1.143,24.515,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-05-01,Country or economy,Fossil,True,15.19,,,72.819,,12.022,,,98.854,791.442,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-05-01,Country or economy,Total generation,True,20.86,,,100.0,,12.161,,,99.997,582.982,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-05-01,Country or economy,Demand,True,20.86,,,100.0,,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-06-01,Country or economy,Solar,False,0.52,,,2.423,,0.025,,,0.212,48.077,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-06-01,Country or economy,Wind,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-06-01,Country or economy,Hydro,False,6.12,,,28.518,,0.145,,,1.231,23.693,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-06-01,Country or economy,Coal,False,10.4,,,48.462,,9.091,,,77.173,874.135,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-06-01,Country or economy,Gas,False,3.84,,,17.894,,2.138,,,18.149,556.771,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-06-01,Country or economy,Other fossil,False,0.58,,,2.703,,0.382,,,3.243,658.621,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-06-01,Country or economy,Wind and solar,True,0.52,,,2.423,,0.025,,,0.212,48.077,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-06-01,Country or economy,"Hydro, bioenergy and other renewables",True,6.12,,,28.518,,0.145,,,1.231,23.693,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-06-01,Country or economy,Renewables,True,6.64,,,30.941,,0.17,,,1.443,25.602,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-06-01,Country or economy,Clean,True,6.64,,,30.941,,0.17,,,1.443,25.602,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-06-01,Country or economy,Fossil,True,14.82,,,69.059,,11.61,,,98.557,783.401,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-06-01,Country or economy,Total generation,True,21.46,,,100.0,,11.78,,,100.0,548.928,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-06-01,Country or economy,Demand,True,21.46,,,100.0,,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-07-01,Country or economy,Solar,False,0.64,,,2.955,,0.03,,,0.264,46.875,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-07-01,Country or economy,Wind,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-07-01,Country or economy,Hydro,False,6.9,,,31.856,,0.164,,,1.441,23.768,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-07-01,Country or economy,Coal,False,10.47,,,48.338,,9.152,,,80.436,874.117,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-07-01,Country or economy,Gas,False,3.65,,,16.851,,2.032,,,17.859,556.712,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-07-01,Country or economy,Other fossil,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-07-01,Country or economy,Wind and solar,True,0.64,,,2.955,,0.03,,,0.264,46.875,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-07-01,Country or economy,"Hydro, bioenergy and other renewables",True,6.9,,,31.856,,0.164,,,1.441,23.768,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-07-01,Country or economy,Renewables,True,7.54,,,34.811,,0.194,,,1.705,25.729,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-07-01,Country or economy,Clean,True,7.54,,,34.811,,0.194,,,1.705,25.729,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-07-01,Country or economy,Fossil,True,14.12,,,65.189,,11.184,,,98.295,792.068,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-07-01,Country or economy,Total generation,True,21.66,,,100.0,,11.378,,,100.0,525.3,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-07-01,Country or economy,Demand,True,21.66,,,100.0,,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-08-01,Country or economy,Solar,False,0.65,,,3.1,,0.031,,,0.312,47.692,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-08-01,Country or economy,Wind,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-08-01,Country or economy,Hydro,False,7.97,,,38.007,,0.189,,,1.9,23.714,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-08-01,Country or economy,Coal,False,8.99,,,42.871,,7.858,,,78.976,874.082,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-08-01,Country or economy,Gas,False,3.35,,,15.975,,1.865,,,18.744,556.716,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-08-01,Country or economy,Other fossil,False,0.01,,,0.048,,0.007,,,0.07,700.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-08-01,Country or economy,Wind and solar,True,0.65,,,3.1,,0.031,,,0.312,47.692,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-08-01,Country or economy,"Hydro, bioenergy and other renewables",True,7.97,,,38.007,,0.189,,,1.9,23.714,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-08-01,Country or economy,Renewables,True,8.62,,,41.106,,0.22,,,2.211,25.522,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-08-01,Country or economy,Clean,True,8.62,,,41.106,,0.22,,,2.211,25.522,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-08-01,Country or economy,Fossil,True,12.35,,,58.894,,9.73,,,97.791,787.854,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-08-01,Country or economy,Total generation,True,20.97,,,100.0,,9.95,,,100.002,474.487,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-08-01,Country or economy,Demand,True,20.97,,,100.0,,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-09-01,Country or economy,Solar,False,0.61,,,3.151,,0.029,,,0.312,47.541,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-09-01,Country or economy,Wind,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-09-01,Country or economy,Hydro,False,7.25,,,37.448,,0.172,,,1.852,23.724,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-09-01,Country or economy,Coal,False,8.46,,,43.698,,7.395,,,79.616,874.113,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-09-01,Country or economy,Gas,False,3.04,,,15.702,,1.692,,,18.216,556.579,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-09-01,Country or economy,Other fossil,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-09-01,Country or economy,Wind and solar,True,0.61,,,3.151,,0.029,,,0.312,47.541,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-09-01,Country or economy,"Hydro, bioenergy and other renewables",True,7.25,,,37.448,,0.172,,,1.852,23.724,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-09-01,Country or economy,Renewables,True,7.86,,,40.599,,0.201,,,2.164,25.573,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-09-01,Country or economy,Clean,True,7.86,,,40.599,,0.201,,,2.164,25.573,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-09-01,Country or economy,Fossil,True,11.5,,,59.401,,9.087,,,97.832,790.174,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-09-01,Country or economy,Total generation,True,19.36,,,100.0,,9.288,,,99.996,479.752,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-09-01,Country or economy,Demand,True,19.36,,,100.0,,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-10-01,Country or economy,Solar,False,0.45,,,2.255,,0.021,,,0.198,46.667,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-10-01,Country or economy,Wind,False,0.05,,,0.251,,0.001,,,0.009,20.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-10-01,Country or economy,Hydro,False,6.24,,,31.263,,0.148,,,1.398,23.718,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-10-01,Country or economy,Coal,False,9.5,,,47.595,,8.304,,,78.453,874.105,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-10-01,Country or economy,Gas,False,3.33,,,16.683,,1.854,,,17.516,556.757,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-10-01,Country or economy,Other fossil,False,0.39,,,1.954,,0.257,,,2.428,658.974,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-10-01,Country or economy,Wind and solar,True,0.5,,,2.505,,0.022,,,0.208,44.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-10-01,Country or economy,"Hydro, bioenergy and other renewables",True,6.24,,,31.263,,0.148,,,1.398,23.718,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-10-01,Country or economy,Renewables,True,6.74,,,33.768,,0.17,,,1.606,25.223,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-10-01,Country or economy,Clean,True,6.74,,,33.768,,0.17,,,1.606,25.223,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-10-01,Country or economy,Fossil,True,13.22,,,66.232,,10.414,,,98.388,787.746,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-10-01,Country or economy,Total generation,True,19.96,,,100.0,,10.585,,,100.003,530.311,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-10-01,Country or economy,Demand,True,19.96,,,100.0,,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-11-01,Country or economy,Solar,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-11-01,Country or economy,Wind,False,0.67,,,2.937,,0.01,,,0.082,14.925,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-11-01,Country or economy,Hydro,False,6.8,,,29.811,,0.162,,,1.327,23.824,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-11-01,Country or economy,Coal,False,11.03,,,48.356,,9.641,,,78.947,874.071,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-11-01,Country or economy,Gas,False,4.31,,,18.895,,2.399,,,19.645,556.613,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-11-01,Country or economy,Other fossil,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-11-01,Country or economy,Wind and solar,True,0.67,,,2.937,,0.01,,,0.082,14.925,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-11-01,Country or economy,"Hydro, bioenergy and other renewables",True,6.8,,,29.811,,0.162,,,1.327,23.824,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-11-01,Country or economy,Renewables,True,7.47,,,32.749,,0.171,,,1.4,22.892,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-11-01,Country or economy,Clean,True,7.47,,,32.749,,0.171,,,1.4,22.892,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-11-01,Country or economy,Fossil,True,15.34,,,67.251,,12.041,,,98.6,784.941,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-11-01,Country or economy,Total generation,True,22.81,,,100.0,,12.212,,,100.0,535.379,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-11-01,Country or economy,Demand,True,22.81,,,100.0,,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-12-01,Country or economy,Solar,False,0.37,,,1.759,,0.018,,,0.164,48.649,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-12-01,Country or economy,Wind,False,0.0,,,0.0,,0.0,,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-12-01,Country or economy,Hydro,False,6.99,,,33.238,,0.166,,,1.516,23.748,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-12-01,Country or economy,Coal,False,9.9,,,47.076,,8.654,,,79.039,874.141,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-12-01,Country or economy,Gas,False,3.64,,,17.309,,2.026,,,18.504,556.593,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-12-01,Country or economy,Other fossil,False,0.13,,,0.618,,0.086,,,0.785,661.538,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-12-01,Country or economy,Wind and solar,True,0.37,,,1.759,,0.018,,,0.164,48.649,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-12-01,Country or economy,"Hydro, bioenergy and other renewables",True,6.99,,,33.238,,0.166,,,1.516,23.748,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-12-01,Country or economy,Renewables,True,7.36,,,34.998,,0.184,,,1.681,25.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-12-01,Country or economy,Clean,True,7.36,,,34.998,,0.184,,,1.681,25.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-12-01,Country or economy,Fossil,True,13.67,,,65.002,,10.765,,,98.319,787.491,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-12-01,Country or economy,Total generation,True,21.03,,,100.0,,10.949,,,100.0,520.637,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2019-12-01,Country or economy,Demand,True,21.03,,,100.0,,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-01-01,Country or economy,Solar,False,0.74,0.74,,4.066,4.066,0.035,0.035,,0.29,47.297,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-01-01,Country or economy,Wind,False,0.21,-0.52,-71.233,1.154,-2.931,0.003,-0.008,-72.727,0.025,14.286,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-01-01,Country or economy,Hydro,False,2.08,-1.31,-38.643,11.429,-7.541,0.049,-0.032,-39.506,0.406,23.558,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-01-01,Country or economy,Coal,False,11.05,1.42,14.746,60.714,6.825,9.64,1.222,14.517,79.82,872.398,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-01-01,Country or economy,Gas,False,3.57,-0.55,-13.35,19.615,-3.44,1.987,-0.307,-13.383,16.453,556.583,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-01-01,Country or economy,Other fossil,False,0.55,0.55,,3.022,3.022,0.362,0.362,,2.997,658.182,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-01-01,Country or economy,Wind and solar,True,0.95,0.22,30.137,5.22,1.135,0.038,0.027,245.455,0.315,40.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-01-01,Country or economy,"Hydro, bioenergy and other renewables",True,2.08,-1.31,-38.643,11.429,-7.541,0.049,-0.032,-39.506,0.406,23.558,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-01-01,Country or economy,Renewables,True,3.03,-1.09,-26.456,16.648,-6.407,0.088,-0.003,-3.297,0.729,29.043,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-01-01,Country or economy,Clean,True,3.03,-1.09,-26.456,16.648,-6.407,0.088,-0.003,-3.297,0.729,29.043,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-01-01,Country or economy,Fossil,True,15.17,1.42,10.327,83.352,6.407,11.99,1.279,11.941,99.278,790.376,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-01-01,Country or economy,Total generation,True,18.2,0.33,1.847,100.0,0.0,12.077,1.275,11.803,99.999,663.571,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-01-01,Country or economy,Demand,True,18.2,0.33,1.847,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-02-01,Country or economy,Solar,False,0.79,0.79,,4.36,4.36,0.038,0.038,,0.352,48.101,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-02-01,Country or economy,Wind,False,0.11,0.11,,0.607,0.607,0.002,0.002,,0.019,18.182,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-02-01,Country or economy,Hydro,False,3.9,-1.43,-26.829,21.523,-6.693,0.093,-0.034,-26.772,0.862,23.846,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-02-01,Country or economy,Coal,False,10.23,0.33,3.333,56.457,4.048,8.925,0.271,3.131,82.754,872.434,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-02-01,Country or economy,Gas,False,3.01,-0.63,-17.308,16.611,-2.658,1.676,-0.35,-17.275,15.54,556.811,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-02-01,Country or economy,Other fossil,False,0.08,0.06,300.0,0.442,0.336,0.053,0.04,307.692,0.491,662.5,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-02-01,Country or economy,Wind and solar,True,0.9,0.9,,4.967,4.967,0.039,0.039,,0.362,43.333,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-02-01,Country or economy,"Hydro, bioenergy and other renewables",True,3.9,-1.43,-26.829,21.523,-6.693,0.093,-0.034,-26.772,0.862,23.846,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-02-01,Country or economy,Renewables,True,4.8,-0.53,-9.944,26.49,-1.726,0.132,0.005,3.937,1.224,27.5,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-02-01,Country or economy,Clean,True,4.8,-0.53,-9.944,26.49,-1.726,0.132,0.005,3.937,1.224,27.5,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-02-01,Country or economy,Fossil,True,13.32,-0.24,-1.77,73.51,1.726,10.653,-0.04,-0.374,98.776,799.775,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-02-01,Country or economy,Total generation,True,18.12,-0.77,-4.076,100.0,0.0,10.785,-0.035,-0.323,100.0,595.199,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-02-01,Country or economy,Demand,True,18.12,-0.77,-4.076,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-03-01,Country or economy,Solar,False,0.78,0.7,875.0,3.947,3.45,0.037,0.033,825.0,0.285,47.436,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-03-01,Country or economy,Wind,False,0.13,0.13,,0.658,0.658,0.002,0.002,,0.015,15.385,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-03-01,Country or economy,Hydro,False,2.95,-1.16,-28.224,14.929,-10.583,0.07,-0.028,-28.571,0.539,23.729,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-03-01,Country or economy,Coal,False,12.64,4.21,49.941,63.968,11.64,11.028,3.659,49.654,84.891,872.468,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-03-01,Country or economy,Gas,False,2.87,-0.62,-17.765,14.524,-7.14,1.598,-0.345,-17.756,12.301,556.794,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-03-01,Country or economy,Other fossil,False,0.39,0.39,,1.974,1.974,0.257,0.257,,1.978,658.974,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-03-01,Country or economy,Wind and solar,True,0.91,0.83,1037.5,4.605,4.108,0.039,0.035,875.0,0.3,42.857,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-03-01,Country or economy,"Hydro, bioenergy and other renewables",True,2.95,-1.16,-28.224,14.929,-10.583,0.07,-0.028,-28.571,0.539,23.729,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-03-01,Country or economy,Renewables,True,3.86,-0.33,-7.876,19.534,-6.475,0.109,0.008,7.921,0.839,28.238,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-03-01,Country or economy,Clean,True,3.86,-0.33,-7.876,19.534,-6.475,0.109,0.008,7.921,0.839,28.238,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-03-01,Country or economy,Fossil,True,15.9,3.98,33.389,80.466,6.475,12.882,3.571,38.352,99.162,810.189,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-03-01,Country or economy,Total generation,True,19.76,3.65,22.657,100.0,0.0,12.991,3.578,38.011,100.001,657.439,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-03-01,Country or economy,Demand,True,19.76,3.65,22.657,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-04-01,Country or economy,Solar,False,0.82,0.74,925.0,4.51,4.11,0.039,0.035,875.0,0.33,47.561,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-04-01,Country or economy,Wind,False,0.11,0.11,,0.605,0.605,0.002,0.002,,0.017,18.182,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-04-01,Country or economy,Hydro,False,2.67,-2.77,-50.919,14.686,-12.514,0.063,-0.066,-51.163,0.533,23.596,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-04-01,Country or economy,Coal,False,11.42,0.82,7.736,62.816,9.816,9.963,0.698,7.534,84.245,872.417,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-04-01,Country or economy,Gas,False,3.16,-0.72,-18.557,17.382,-2.018,1.759,-0.401,-18.565,14.874,556.646,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-04-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-04-01,Country or economy,Wind and solar,True,0.93,0.85,1062.5,5.116,4.716,0.041,0.037,925.0,0.347,44.086,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-04-01,Country or economy,"Hydro, bioenergy and other renewables",True,2.67,-2.77,-50.919,14.686,-12.514,0.063,-0.066,-51.163,0.533,23.596,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-04-01,Country or economy,Renewables,True,3.6,-1.92,-34.783,19.802,-7.798,0.104,-0.029,-21.805,0.879,28.889,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-04-01,Country or economy,Clean,True,3.6,-1.92,-34.783,19.802,-7.798,0.104,-0.029,-21.805,0.879,28.889,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-04-01,Country or economy,Fossil,True,14.58,0.1,0.691,80.198,7.798,11.722,0.297,2.6,99.119,803.978,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-04-01,Country or economy,Total generation,True,18.18,-1.82,-9.1,100.0,0.0,11.826,0.268,2.319,99.998,650.495,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-04-01,Country or economy,Demand,True,18.18,-1.82,-9.1,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-05-01,Country or economy,Solar,False,0.83,0.63,315.0,3.93,2.971,0.039,0.029,290.0,0.297,46.988,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-05-01,Country or economy,Wind,False,0.07,0.07,,0.331,0.331,0.001,0.001,,0.008,14.286,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-05-01,Country or economy,Hydro,False,4.12,-1.35,-24.68,19.508,-6.714,0.098,-0.032,-24.615,0.746,23.786,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-05-01,Country or economy,Coal,False,12.76,1.58,14.132,60.417,6.822,11.132,1.36,13.917,84.777,872.414,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-05-01,Country or economy,Gas,False,3.33,-0.51,-13.281,15.767,-2.641,1.854,-0.284,-13.283,14.119,556.757,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-05-01,Country or economy,Other fossil,False,0.01,-0.16,-94.118,0.047,-0.768,0.007,-0.105,-93.75,0.053,700.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-05-01,Country or economy,Wind and solar,True,0.9,0.7,350.0,4.261,3.302,0.04,0.03,300.0,0.305,44.444,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-05-01,Country or economy,"Hydro, bioenergy and other renewables",True,4.12,-1.35,-24.68,19.508,-6.714,0.098,-0.032,-24.615,0.746,23.786,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-05-01,Country or economy,Renewables,True,5.02,-0.65,-11.464,23.769,-3.412,0.138,-0.001,-0.719,1.051,27.49,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-05-01,Country or economy,Clean,True,5.02,-0.65,-11.464,23.769,-3.412,0.138,-0.001,-0.719,1.051,27.49,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-05-01,Country or economy,Fossil,True,16.1,0.91,5.991,76.231,3.412,12.993,0.971,8.077,98.95,807.019,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-05-01,Country or economy,Total generation,True,21.12,0.26,1.246,100.0,0.0,13.131,0.97,7.976,100.001,621.733,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-05-01,Country or economy,Demand,True,21.12,0.26,1.246,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-06-01,Country or economy,Solar,False,0.75,0.23,44.231,3.469,1.046,0.036,0.011,44.0,0.295,48.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-06-01,Country or economy,Wind,False,0.07,0.07,,0.324,0.324,0.001,0.001,,0.008,14.286,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-06-01,Country or economy,Hydro,False,5.83,-0.29,-4.739,26.966,-1.552,0.139,-0.006,-4.138,1.14,23.842,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-06-01,Country or economy,Coal,False,11.68,1.28,12.308,54.024,5.562,10.19,1.099,12.089,83.548,872.432,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-06-01,Country or economy,Gas,False,3.29,-0.55,-14.323,15.217,-2.677,1.831,-0.307,-14.359,15.012,556.535,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-06-01,Country or economy,Other fossil,False,0.0,-0.58,-100.0,0.0,-2.703,0.0,-0.382,-100.0,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-06-01,Country or economy,Wind and solar,True,0.82,0.3,57.692,3.793,1.37,0.037,0.012,48.0,0.303,45.122,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-06-01,Country or economy,"Hydro, bioenergy and other renewables",True,5.83,-0.29,-4.739,26.966,-1.552,0.139,-0.006,-4.138,1.14,23.842,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-06-01,Country or economy,Renewables,True,6.65,0.01,0.151,30.759,-0.182,0.175,0.005,2.941,1.435,26.316,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-06-01,Country or economy,Clean,True,6.65,0.01,0.151,30.759,-0.182,0.175,0.005,2.941,1.435,26.316,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-06-01,Country or economy,Fossil,True,14.97,0.15,1.012,69.241,0.182,12.021,0.411,3.54,98.56,803.006,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-06-01,Country or economy,Total generation,True,21.62,0.16,0.746,100.0,0.0,12.197,0.417,3.54,100.003,564.154,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-06-01,Country or economy,Demand,True,21.62,0.16,0.746,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-07-01,Country or economy,Solar,False,0.85,0.21,32.812,3.72,0.765,0.04,0.01,33.333,0.343,47.059,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-07-01,Country or economy,Wind,False,0.07,0.07,,0.306,0.306,0.001,0.001,,0.009,14.286,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-07-01,Country or economy,Hydro,False,7.67,0.77,11.159,33.567,1.711,0.182,0.018,10.976,1.56,23.729,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-07-01,Country or economy,Coal,False,11.1,0.63,6.017,48.578,0.24,9.684,0.532,5.813,83.005,872.432,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-07-01,Country or economy,Gas,False,3.16,-0.49,-13.425,13.829,-3.022,1.759,-0.273,-13.435,15.077,556.646,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-07-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-07-01,Country or economy,Wind and solar,True,0.92,0.28,43.75,4.026,1.071,0.041,0.011,36.667,0.351,44.565,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-07-01,Country or economy,"Hydro, bioenergy and other renewables",True,7.67,0.77,11.159,33.567,1.711,0.182,0.018,10.976,1.56,23.729,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-07-01,Country or economy,Renewables,True,8.59,1.05,13.926,37.593,2.782,0.224,0.03,15.464,1.92,26.077,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-07-01,Country or economy,Clean,True,8.59,1.05,13.926,37.593,2.782,0.224,0.03,15.464,1.92,26.077,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-07-01,Country or economy,Fossil,True,14.26,0.14,0.992,62.407,-2.782,11.443,0.259,2.316,98.082,802.454,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-07-01,Country or economy,Total generation,True,22.85,1.19,5.494,100.0,0.0,11.667,0.289,2.54,100.002,510.591,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-07-01,Country or economy,Demand,True,22.85,1.19,5.494,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-08-01,Country or economy,Solar,False,0.83,0.18,27.692,3.893,0.793,0.039,0.008,25.806,0.449,46.988,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-08-01,Country or economy,Wind,False,0.11,0.11,,0.516,0.516,0.002,0.002,,0.023,18.182,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-08-01,Country or economy,Hydro,False,9.81,1.84,23.087,46.013,8.006,0.233,0.044,23.28,2.683,23.751,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-08-01,Country or economy,Coal,False,8.0,-0.99,-11.012,37.523,-5.348,6.979,-0.879,-11.186,80.355,872.375,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-08-01,Country or economy,Gas,False,2.56,-0.79,-23.582,12.008,-3.967,1.425,-0.44,-23.592,16.407,556.641,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-08-01,Country or economy,Other fossil,False,0.01,0.0,0.0,0.047,-0.001,0.007,0.0,0.0,0.081,700.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-08-01,Country or economy,Wind and solar,True,0.94,0.29,44.615,4.409,1.309,0.041,0.01,32.258,0.472,43.617,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-08-01,Country or economy,"Hydro, bioenergy and other renewables",True,9.81,1.84,23.087,46.013,8.006,0.233,0.044,23.28,2.683,23.751,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-08-01,Country or economy,Renewables,True,10.75,2.13,24.71,50.422,9.316,0.274,0.054,24.545,3.155,25.488,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-08-01,Country or economy,Clean,True,10.75,2.13,24.71,50.422,9.316,0.274,0.054,24.545,3.155,25.488,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-08-01,Country or economy,Fossil,True,10.57,-1.78,-14.413,49.578,-9.316,8.411,-1.319,-13.556,96.843,795.743,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-08-01,Country or economy,Total generation,True,21.32,0.35,1.669,100.0,0.0,8.685,-1.265,-12.714,99.997,407.364,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-08-01,Country or economy,Demand,True,21.32,0.35,1.669,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-09-01,Country or economy,Solar,False,0.84,0.23,37.705,3.977,0.826,0.04,0.011,37.931,0.446,47.619,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-09-01,Country or economy,Wind,False,0.05,0.05,,0.237,0.237,0.001,0.001,,0.011,20.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-09-01,Country or economy,Hydro,False,9.35,2.1,28.966,44.271,6.823,0.222,0.05,29.07,2.473,23.743,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-09-01,Country or economy,Coal,False,8.42,-0.04,-0.473,39.867,-3.831,7.346,-0.049,-0.663,81.821,872.447,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-09-01,Country or economy,Gas,False,2.46,-0.58,-19.079,11.648,-4.054,1.369,-0.323,-19.09,15.248,556.504,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-09-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-09-01,Country or economy,Wind and solar,True,0.89,0.28,45.902,4.214,1.063,0.041,0.012,41.379,0.457,46.067,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-09-01,Country or economy,"Hydro, bioenergy and other renewables",True,9.35,2.1,28.966,44.271,6.823,0.222,0.05,29.07,2.473,23.743,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-09-01,Country or economy,Renewables,True,10.24,2.38,30.28,48.485,7.886,0.263,0.062,30.846,2.929,25.684,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-09-01,Country or economy,Clean,True,10.24,2.38,30.28,48.485,7.886,0.263,0.062,30.846,2.929,25.684,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-09-01,Country or economy,Fossil,True,10.88,-0.62,-5.391,51.515,-7.886,8.715,-0.372,-4.094,97.07,801.011,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-09-01,Country or economy,Total generation,True,21.12,1.76,9.091,100.0,0.0,8.978,-0.31,-3.338,99.999,425.095,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-09-01,Country or economy,Demand,True,21.12,1.76,9.091,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-10-01,Country or economy,Solar,False,0.72,0.27,60.0,3.591,1.336,0.034,0.013,61.905,0.474,47.222,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-10-01,Country or economy,Wind,False,0.07,0.02,40.0,0.349,0.098,0.001,0.0,0.0,0.014,14.286,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-10-01,Country or economy,Hydro,False,10.54,4.3,68.91,52.569,21.306,0.25,0.102,68.919,3.484,23.719,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-10-01,Country or economy,Coal,False,6.45,-3.05,-32.105,32.17,-15.425,5.627,-2.677,-32.237,78.409,872.403,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-10-01,Country or economy,Gas,False,2.27,-1.06,-31.832,11.322,-5.361,1.264,-0.59,-31.823,17.613,556.828,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-10-01,Country or economy,Other fossil,False,0.0,-0.39,-100.0,0.0,-1.954,0.0,-0.257,-100.0,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-10-01,Country or economy,Wind and solar,True,0.79,0.29,58.0,3.94,1.435,0.035,0.013,59.091,0.488,44.304,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-10-01,Country or economy,"Hydro, bioenergy and other renewables",True,10.54,4.3,68.91,52.569,21.306,0.25,0.102,68.919,3.484,23.719,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-10-01,Country or economy,Renewables,True,11.33,4.59,68.101,56.509,22.741,0.286,0.116,68.235,3.985,25.243,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-10-01,Country or economy,Clean,True,11.33,4.59,68.101,56.509,22.741,0.286,0.116,68.235,3.985,25.243,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-10-01,Country or economy,Fossil,True,8.72,-4.5,-34.039,43.491,-22.741,6.891,-3.523,-33.829,96.022,790.252,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-10-01,Country or economy,Total generation,True,20.05,0.09,0.451,100.0,0.0,7.176,-3.409,-32.206,99.993,357.905,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-10-01,Country or economy,Demand,True,20.05,0.09,0.451,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-11-01,Country or economy,Solar,False,0.83,0.83,,3.575,3.575,0.039,0.039,,0.343,46.988,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-11-01,Country or economy,Wind,False,0.15,-0.52,-77.612,0.646,-2.291,0.002,-0.008,-80.0,0.018,13.333,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-11-01,Country or economy,Hydro,False,7.94,1.14,16.765,34.195,4.384,0.189,0.027,16.667,1.661,23.804,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-11-01,Country or economy,Coal,False,10.0,-1.03,-9.338,43.066,-5.29,8.724,-0.917,-9.511,76.684,872.4,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-11-01,Country or economy,Gas,False,4.02,-0.29,-6.729,17.313,-1.582,2.238,-0.161,-6.711,19.672,556.716,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-11-01,Country or economy,Other fossil,False,0.28,0.28,,1.206,1.206,0.184,0.184,,1.617,657.143,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-11-01,Country or economy,Wind and solar,True,0.98,0.31,46.269,4.22,1.283,0.042,0.032,320.0,0.369,42.857,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-11-01,Country or economy,"Hydro, bioenergy and other renewables",True,7.94,1.14,16.765,34.195,4.384,0.189,0.027,16.667,1.661,23.804,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-11-01,Country or economy,Renewables,True,8.92,1.45,19.411,38.415,5.666,0.23,0.059,34.503,2.022,25.785,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-11-01,Country or economy,Clean,True,8.92,1.45,19.411,38.415,5.666,0.23,0.059,34.503,2.022,25.785,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-11-01,Country or economy,Fossil,True,14.3,-1.04,-6.78,61.585,-5.666,11.146,-0.895,-7.433,97.973,779.441,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-11-01,Country or economy,Total generation,True,23.22,0.41,1.797,100.0,0.0,11.377,-0.835,-6.838,100.003,489.966,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-11-01,Country or economy,Demand,True,23.22,0.41,1.797,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-12-01,Country or economy,Solar,False,0.8,0.43,116.216,3.711,1.952,0.038,0.02,111.111,0.411,47.5,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-12-01,Country or economy,Wind,False,0.09,0.09,,0.417,0.417,0.001,0.001,,0.011,11.111,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-12-01,Country or economy,Hydro,False,9.25,2.26,32.332,42.904,9.666,0.22,0.054,32.53,2.377,23.784,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-12-01,Country or economy,Coal,False,8.33,-1.57,-15.859,38.636,-8.44,7.267,-1.387,-16.027,78.522,872.389,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-12-01,Country or economy,Gas,False,3.01,-0.63,-17.308,13.961,-3.348,1.676,-0.35,-17.275,18.11,556.811,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-12-01,Country or economy,Other fossil,False,0.08,-0.05,-38.462,0.371,-0.247,0.053,-0.033,-38.372,0.573,662.5,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-12-01,Country or economy,Wind and solar,True,0.89,0.52,140.541,4.128,2.369,0.039,0.021,116.667,0.421,43.82,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-12-01,Country or economy,"Hydro, bioenergy and other renewables",True,9.25,2.26,32.332,42.904,9.666,0.22,0.054,32.53,2.377,23.784,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-12-01,Country or economy,Renewables,True,10.14,2.78,37.772,47.032,12.034,0.259,0.075,40.761,2.799,25.542,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-12-01,Country or economy,Clean,True,10.14,2.78,37.772,47.032,12.034,0.259,0.075,40.761,2.799,25.542,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-12-01,Country or economy,Fossil,True,11.42,-2.25,-16.459,52.968,-12.034,8.996,-1.769,-16.433,97.205,787.741,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-12-01,Country or economy,Total generation,True,21.56,0.53,2.52,100.0,0.0,9.255,-1.694,-15.472,100.004,429.267,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2020-12-01,Country or economy,Demand,True,21.56,0.53,2.52,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-01-01,Country or economy,Solar,False,2.13,1.39,187.838,11.582,7.516,0.101,0.066,188.571,0.999,47.418,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-01-01,Country or economy,Wind,False,0.2,-0.01,-4.762,1.088,-0.066,0.003,0.0,0.0,0.03,15.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-01-01,Country or economy,Hydro,False,3.44,1.36,65.385,18.706,7.277,0.082,0.033,67.347,0.811,23.837,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-01-01,Country or economy,Coal,False,9.23,-1.82,-16.471,50.19,-10.524,8.037,-1.603,-16.629,79.494,870.748,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-01-01,Country or economy,Gas,False,3.39,-0.18,-5.042,18.434,-1.181,1.887,-0.1,-5.033,18.664,556.637,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-01-01,Country or economy,Other fossil,False,0.0,-0.55,-100.0,0.0,-3.022,0.0,-0.362,-100.0,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-01-01,Country or economy,Wind and solar,True,2.33,1.38,145.263,12.67,7.45,0.104,0.066,173.684,1.029,44.635,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-01-01,Country or economy,"Hydro, bioenergy and other renewables",True,3.44,1.36,65.385,18.706,7.277,0.082,0.033,67.347,0.811,23.837,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-01-01,Country or economy,Renewables,True,5.77,2.74,90.429,31.376,14.728,0.186,0.098,111.364,1.84,32.236,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-01-01,Country or economy,Clean,True,5.77,2.74,90.429,31.376,14.728,0.186,0.098,111.364,1.84,32.236,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-01-01,Country or economy,Fossil,True,12.62,-2.55,-16.809,68.624,-14.728,9.924,-2.066,-17.231,98.159,786.371,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-01-01,Country or economy,Total generation,True,18.39,0.19,1.044,100.0,0.0,10.11,-1.967,-16.287,99.998,549.755,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-01-01,Country or economy,Demand,True,18.39,0.19,1.044,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-02-01,Country or economy,Solar,False,1.52,0.73,92.405,8.274,3.914,0.072,0.034,89.474,0.813,47.368,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-02-01,Country or economy,Wind,False,0.24,0.13,118.182,1.306,0.699,0.003,0.001,50.0,0.034,12.5,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-02-01,Country or economy,Hydro,False,5.89,1.99,51.026,32.063,10.54,0.14,0.047,50.538,1.581,23.769,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-02-01,Country or economy,Coal,False,8.5,-1.73,-16.911,46.271,-10.186,7.402,-1.523,-17.064,83.61,870.824,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-02-01,Country or economy,Gas,False,2.22,-0.79,-26.246,12.085,-4.526,1.236,-0.44,-26.253,13.961,556.757,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-02-01,Country or economy,Other fossil,False,0.0,-0.08,-100.0,0.0,-0.442,0.0,-0.053,-100.0,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-02-01,Country or economy,Wind and solar,True,1.76,0.86,95.556,9.581,4.614,0.076,0.037,94.872,0.858,43.182,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-02-01,Country or economy,"Hydro, bioenergy and other renewables",True,5.89,1.99,51.026,32.063,10.54,0.14,0.047,50.538,1.581,23.769,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-02-01,Country or economy,Renewables,True,7.65,2.85,59.375,41.644,15.154,0.216,0.084,63.636,2.44,28.235,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-02-01,Country or economy,Clean,True,7.65,2.85,59.375,41.644,15.154,0.216,0.084,63.636,2.44,28.235,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-02-01,Country or economy,Fossil,True,10.72,-2.6,-19.52,58.356,-15.154,8.637,-2.016,-18.924,97.56,805.69,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-02-01,Country or economy,Total generation,True,18.37,0.25,1.38,100.0,0.0,8.853,-1.932,-17.914,100.0,481.927,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-02-01,Country or economy,Demand,True,18.37,0.25,1.38,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-03-01,Country or economy,Solar,False,3.48,2.7,346.154,15.754,11.807,0.165,0.128,345.946,1.402,47.414,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-03-01,Country or economy,Wind,False,0.22,0.09,69.231,0.996,0.338,0.003,0.001,50.0,0.025,13.636,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-03-01,Country or economy,Hydro,False,4.53,1.58,53.559,20.507,5.578,0.108,0.038,54.286,0.918,23.841,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-03-01,Country or economy,Coal,False,12.02,-0.62,-4.905,54.414,-9.554,10.467,-0.561,-5.087,88.952,870.799,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-03-01,Country or economy,Gas,False,1.84,-1.03,-35.889,8.33,-6.194,1.024,-0.574,-35.92,8.702,556.522,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-03-01,Country or economy,Other fossil,False,0.0,-0.39,-100.0,0.0,-1.974,0.0,-0.257,-100.0,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-03-01,Country or economy,Wind and solar,True,3.7,2.79,306.593,16.75,12.145,0.169,0.13,333.333,1.436,45.676,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-03-01,Country or economy,"Hydro, bioenergy and other renewables",True,4.53,1.58,53.559,20.507,5.578,0.108,0.038,54.286,0.918,23.841,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-03-01,Country or economy,Renewables,True,8.23,4.37,113.212,37.257,17.723,0.276,0.167,153.211,2.346,33.536,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-03-01,Country or economy,Clean,True,8.23,4.37,113.212,37.257,17.723,0.276,0.167,153.211,2.346,33.536,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-03-01,Country or economy,Fossil,True,13.86,-2.04,-12.83,62.743,-17.723,11.491,-1.391,-10.798,97.654,829.076,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-03-01,Country or economy,Total generation,True,22.09,2.33,11.791,100.0,0.0,11.767,-1.224,-9.422,99.999,532.684,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-03-01,Country or economy,Demand,True,22.09,2.33,11.791,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-04-01,Country or economy,Solar,False,1.6,0.78,95.122,7.59,3.08,0.076,0.037,94.872,0.627,47.5,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-04-01,Country or economy,Wind,False,0.11,0.0,0.0,0.522,-0.083,0.002,0.0,0.0,0.016,18.182,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-04-01,Country or economy,Hydro,False,4.53,1.86,69.663,21.49,6.804,0.108,0.045,71.429,0.89,23.841,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-04-01,Country or economy,Coal,False,11.73,0.31,2.715,55.645,-7.171,10.214,0.251,2.519,84.2,870.759,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-04-01,Country or economy,Gas,False,3.11,-0.05,-1.582,14.753,-2.629,1.731,-0.028,-1.592,14.27,556.592,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-04-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-04-01,Country or economy,Wind and solar,True,1.71,0.78,83.871,8.112,2.996,0.078,0.037,90.244,0.643,45.614,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-04-01,Country or economy,"Hydro, bioenergy and other renewables",True,4.53,1.86,69.663,21.49,6.804,0.108,0.045,71.429,0.89,23.841,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-04-01,Country or economy,Renewables,True,6.24,2.64,73.333,29.602,9.8,0.185,0.081,77.885,1.525,29.647,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-04-01,Country or economy,Clean,True,6.24,2.64,73.333,29.602,9.8,0.185,0.081,77.885,1.525,29.647,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-04-01,Country or economy,Fossil,True,14.84,0.26,1.783,70.398,-9.8,11.945,0.223,1.902,98.47,804.919,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-04-01,Country or economy,Total generation,True,21.08,2.9,15.952,100.0,0.0,12.131,0.305,2.579,100.003,575.474,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-04-01,Country or economy,Demand,True,21.08,2.9,15.952,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-05-01,Country or economy,Solar,False,2.75,1.92,231.325,12.051,8.121,0.131,0.092,235.897,1.071,47.636,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-05-01,Country or economy,Wind,False,0.1,0.03,42.857,0.438,0.107,0.001,0.0,0.0,0.008,10.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-05-01,Country or economy,Hydro,False,5.62,1.5,36.408,24.628,5.12,0.134,0.036,36.735,1.096,23.843,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-05-01,Country or economy,Coal,False,12.65,-0.11,-0.862,55.434,-4.983,11.015,-0.117,-1.051,90.086,870.751,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-05-01,Country or economy,Gas,False,1.7,-1.63,-48.949,7.45,-8.317,0.946,-0.908,-48.975,7.737,556.471,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-05-01,Country or economy,Other fossil,False,0.0,-0.01,-100.0,0.0,-0.047,0.0,-0.007,-100.0,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-05-01,Country or economy,Wind and solar,True,2.85,1.95,216.667,12.489,8.228,0.132,0.092,230.0,1.08,46.316,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-05-01,Country or economy,"Hydro, bioenergy and other renewables",True,5.62,1.5,36.408,24.628,5.12,0.134,0.036,36.735,1.096,23.843,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-05-01,Country or economy,Renewables,True,8.47,3.45,68.725,37.117,13.348,0.266,0.128,92.754,2.175,31.405,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-05-01,Country or economy,Clean,True,8.47,3.45,68.725,37.117,13.348,0.266,0.128,92.754,2.175,31.405,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-05-01,Country or economy,Fossil,True,14.35,-1.75,-10.87,62.883,-13.348,11.962,-1.031,-7.935,97.831,833.589,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-05-01,Country or economy,Total generation,True,22.82,1.7,8.049,100.0,0.0,12.227,-0.904,-6.884,99.998,535.802,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-05-01,Country or economy,Demand,True,22.82,1.7,8.049,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-06-01,Country or economy,Solar,False,2.11,1.36,181.333,8.529,5.06,0.1,0.064,177.778,0.765,47.393,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-06-01,Country or economy,Wind,False,0.23,0.16,228.571,0.93,0.606,0.003,0.002,200.0,0.023,13.043,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-06-01,Country or economy,Hydro,False,6.45,0.62,10.635,26.071,-0.895,0.153,0.014,10.072,1.17,23.721,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-06-01,Country or economy,Coal,False,12.54,0.86,7.363,50.687,-3.337,10.919,0.729,7.154,83.514,870.734,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-06-01,Country or economy,Gas,False,3.41,0.12,3.647,13.783,-1.434,1.898,0.067,3.659,14.517,556.598,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-06-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-06-01,Country or economy,Wind and solar,True,2.34,1.52,185.366,9.458,5.665,0.104,0.067,181.081,0.795,44.444,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-06-01,Country or economy,"Hydro, bioenergy and other renewables",True,6.45,0.62,10.635,26.071,-0.895,0.153,0.014,10.072,1.17,23.721,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-06-01,Country or economy,Renewables,True,8.79,2.14,32.18,35.53,4.771,0.257,0.082,46.857,1.966,29.238,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-06-01,Country or economy,Clean,True,8.79,2.14,32.18,35.53,4.771,0.257,0.082,46.857,1.966,29.238,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-06-01,Country or economy,Fossil,True,15.95,0.98,6.546,64.47,-4.771,12.818,0.797,6.63,98.038,803.636,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-06-01,Country or economy,Total generation,True,24.74,3.12,14.431,100.0,0.0,13.075,0.878,7.198,100.004,528.496,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-06-01,Country or economy,Demand,True,24.74,3.12,14.431,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-07-01,Country or economy,Solar,False,2.29,1.44,169.412,10.07,6.35,0.109,0.069,172.5,1.044,47.598,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-07-01,Country or economy,Wind,False,0.14,0.07,100.0,0.616,0.31,0.002,0.001,100.0,0.019,14.286,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-07-01,Country or economy,Hydro,False,7.83,0.16,2.086,34.433,0.866,0.186,0.004,2.198,1.781,23.755,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-07-01,Country or economy,Coal,False,10.19,-0.91,-8.198,44.811,-3.767,8.873,-0.811,-8.375,84.951,870.756,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-07-01,Country or economy,Gas,False,2.29,-0.87,-27.532,10.07,-3.759,1.275,-0.484,-27.516,12.207,556.769,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-07-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-07-01,Country or economy,Wind and solar,True,2.43,1.51,164.13,10.686,6.66,0.111,0.07,170.732,1.063,45.679,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-07-01,Country or economy,"Hydro, bioenergy and other renewables",True,7.83,0.16,2.086,34.433,0.866,0.186,0.004,2.198,1.781,23.755,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-07-01,Country or economy,Renewables,True,10.26,1.67,19.441,45.119,7.526,0.297,0.073,32.589,2.844,28.947,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-07-01,Country or economy,Clean,True,10.26,1.67,19.441,45.119,7.526,0.297,0.073,32.589,2.844,28.947,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-07-01,Country or economy,Fossil,True,12.48,-1.78,-12.482,54.881,-7.526,10.148,-1.295,-11.317,97.159,813.141,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-07-01,Country or economy,Total generation,True,22.74,-0.11,-0.481,100.0,0.0,10.445,-1.222,-10.474,100.002,459.323,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-07-01,Country or economy,Demand,True,22.74,-0.11,-0.481,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-08-01,Country or economy,Solar,False,3.18,2.35,283.133,14.722,10.829,0.151,0.112,287.179,1.744,47.484,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-08-01,Country or economy,Wind,False,0.0,-0.11,-100.0,0.0,-0.516,0.0,-0.002,-100.0,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-08-01,Country or economy,Hydro,False,8.21,-1.6,-16.31,38.009,-8.004,0.195,-0.038,-16.309,2.252,23.752,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-08-01,Country or economy,Coal,False,8.37,0.37,4.625,38.75,1.227,7.288,0.309,4.428,84.169,870.729,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-08-01,Country or economy,Gas,False,1.84,-0.72,-28.125,8.519,-3.489,1.024,-0.401,-28.14,11.826,556.522,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-08-01,Country or economy,Other fossil,False,0.0,-0.01,-100.0,0.0,-0.047,0.0,-0.007,-100.0,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-08-01,Country or economy,Wind and solar,True,3.18,2.24,238.298,14.722,10.313,0.151,0.11,268.293,1.744,47.484,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-08-01,Country or economy,"Hydro, bioenergy and other renewables",True,8.21,-1.6,-16.31,38.009,-8.004,0.195,-0.038,-16.309,2.252,23.752,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-08-01,Country or economy,Renewables,True,11.39,0.64,5.953,52.731,2.309,0.346,0.072,26.277,3.996,30.378,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-08-01,Country or economy,Clean,True,11.39,0.64,5.953,52.731,2.309,0.346,0.072,26.277,3.996,30.378,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-08-01,Country or economy,Fossil,True,10.21,-0.36,-3.406,47.269,-2.309,8.313,-0.098,-1.165,96.007,814.202,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-08-01,Country or economy,Total generation,True,21.6,0.28,1.313,100.0,0.0,8.659,-0.026,-0.299,100.003,400.88,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-08-01,Country or economy,Demand,True,21.6,0.28,1.313,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-09-01,Country or economy,Solar,False,1.4,0.56,66.667,7.459,3.482,0.067,0.027,67.5,0.908,47.857,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-09-01,Country or economy,Wind,False,0.62,0.57,1140.0,3.303,3.066,0.009,0.008,800.0,0.122,14.516,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-09-01,Country or economy,Hydro,False,8.18,-1.17,-12.513,43.58,-0.691,0.194,-0.028,-12.613,2.63,23.716,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-09-01,Country or economy,Coal,False,7.44,-0.98,-11.639,39.638,-0.229,6.478,-0.868,-11.816,87.808,870.699,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-09-01,Country or economy,Gas,False,1.13,-1.33,-54.065,6.02,-5.628,0.629,-0.74,-54.054,8.526,556.637,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-09-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-09-01,Country or economy,Wind and solar,True,2.02,1.13,126.966,10.762,6.548,0.076,0.035,85.366,1.03,37.624,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-09-01,Country or economy,"Hydro, bioenergy and other renewables",True,8.18,-1.17,-12.513,43.58,-0.691,0.194,-0.028,-12.613,2.63,23.716,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-09-01,Country or economy,Renewables,True,10.2,-0.04,-0.391,54.342,5.857,0.27,0.007,2.662,3.66,26.471,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-09-01,Country or economy,Clean,True,10.2,-0.04,-0.391,54.342,5.857,0.27,0.007,2.662,3.66,26.471,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-09-01,Country or economy,Fossil,True,8.57,-2.31,-21.232,45.658,-5.857,7.108,-1.607,-18.439,96.348,829.405,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-09-01,Country or economy,Total generation,True,18.77,-2.35,-11.127,100.0,0.0,7.377,-1.601,-17.832,99.994,393.021,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-09-01,Country or economy,Demand,True,18.77,-2.35,-11.127,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-10-01,Country or economy,Solar,False,2.29,1.57,218.056,10.936,7.345,0.109,0.075,220.588,1.325,47.598,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-10-01,Country or economy,Wind,False,0.21,0.14,200.0,1.003,0.654,0.003,0.002,200.0,0.036,14.286,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-10-01,Country or economy,Hydro,False,8.81,-1.73,-16.414,42.073,-10.496,0.209,-0.041,-16.4,2.54,23.723,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-10-01,Country or economy,Coal,False,8.11,1.66,25.736,38.73,6.56,7.062,1.435,25.502,85.816,870.777,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-10-01,Country or economy,Gas,False,1.52,-0.75,-33.04,7.259,-4.063,0.846,-0.418,-33.07,10.28,556.579,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-10-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-10-01,Country or economy,Wind and solar,True,2.5,1.71,216.456,11.939,7.999,0.112,0.077,220.0,1.361,44.8,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-10-01,Country or economy,"Hydro, bioenergy and other renewables",True,8.81,-1.73,-16.414,42.073,-10.496,0.209,-0.041,-16.4,2.54,23.723,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-10-01,Country or economy,Renewables,True,11.31,-0.02,-0.177,54.011,-2.498,0.321,0.035,12.238,3.901,28.382,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-10-01,Country or economy,Clean,True,11.31,-0.02,-0.177,54.011,-2.498,0.321,0.035,12.238,3.901,28.382,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-10-01,Country or economy,Fossil,True,9.63,0.91,10.436,45.989,2.498,7.908,1.017,14.758,96.096,821.184,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-10-01,Country or economy,Total generation,True,20.94,0.89,4.439,100.0,0.0,8.229,1.053,14.674,99.997,392.98,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-10-01,Country or economy,Demand,True,20.94,0.89,4.439,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-11-01,Country or economy,Solar,False,1.69,0.86,103.614,8.488,4.913,0.08,0.041,105.128,1.01,47.337,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-11-01,Country or economy,Wind,False,0.21,0.06,40.0,1.055,0.409,0.003,0.001,50.0,0.038,14.286,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-11-01,Country or economy,Hydro,False,8.55,0.61,7.683,42.943,8.748,0.203,0.014,7.407,2.563,23.743,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-11-01,Country or economy,Coal,False,7.54,-2.46,-24.6,37.87,-5.196,6.566,-2.158,-24.736,82.895,870.822,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-11-01,Country or economy,Gas,False,1.92,-2.1,-52.239,9.643,-7.67,1.069,-1.169,-52.234,13.496,556.771,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-11-01,Country or economy,Other fossil,False,0.0,-0.28,-100.0,0.0,-1.206,0.0,-0.184,-100.0,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-11-01,Country or economy,Wind and solar,True,1.9,0.92,93.878,9.543,5.323,0.083,0.041,97.619,1.048,43.684,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-11-01,Country or economy,"Hydro, bioenergy and other renewables",True,8.55,0.61,7.683,42.943,8.748,0.203,0.014,7.407,2.563,23.743,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-11-01,Country or economy,Renewables,True,10.45,1.53,17.152,52.486,14.071,0.287,0.057,24.783,3.623,27.464,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-11-01,Country or economy,Clean,True,10.45,1.53,17.152,52.486,14.071,0.287,0.057,24.783,3.623,27.464,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-11-01,Country or economy,Fossil,True,9.46,-4.84,-33.846,47.514,-14.071,7.634,-3.512,-31.509,96.378,806.977,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-11-01,Country or economy,Total generation,True,19.91,-3.31,-14.255,100.0,0.0,7.921,-3.456,-30.377,100.001,397.84,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-11-01,Country or economy,Demand,True,19.91,-3.31,-14.255,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-12-01,Country or economy,Solar,False,2.89,2.09,261.25,12.896,9.185,0.137,0.099,260.526,1.322,47.405,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-12-01,Country or economy,Wind,False,0.02,-0.07,-77.778,0.089,-0.328,0.0,-0.001,-100.0,0.0,0.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-12-01,Country or economy,Hydro,False,6.71,-2.54,-27.459,29.942,-12.962,0.159,-0.061,-27.727,1.534,23.696,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-12-01,Country or economy,Coal,False,9.38,1.05,12.605,41.856,3.22,8.168,0.901,12.399,78.818,870.789,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-12-01,Country or economy,Gas,False,3.41,0.4,13.289,15.216,1.255,1.898,0.222,13.246,18.315,556.598,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-12-01,Country or economy,Other fossil,False,0.0,-0.08,-100.0,0.0,-0.371,0.0,-0.053,-100.0,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-12-01,Country or economy,Wind and solar,True,2.91,2.02,226.966,12.985,8.857,0.138,0.099,253.846,1.332,47.423,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-12-01,Country or economy,"Hydro, bioenergy and other renewables",True,6.71,-2.54,-27.459,29.942,-12.962,0.159,-0.061,-27.727,1.534,23.696,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-12-01,Country or economy,Renewables,True,9.62,-0.52,-5.128,42.927,-4.105,0.297,0.038,14.672,2.866,30.873,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-12-01,Country or economy,Clean,True,9.62,-0.52,-5.128,42.927,-4.105,0.297,0.038,14.672,2.866,30.873,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-12-01,Country or economy,Fossil,True,12.79,1.37,11.996,57.073,4.105,10.066,1.07,11.894,97.133,787.021,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-12-01,Country or economy,Total generation,True,22.41,0.85,3.942,100.0,0.0,10.363,1.108,11.972,99.999,462.427,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2021-12-01,Country or economy,Demand,True,22.41,0.85,3.942,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-01-01,Country or economy,Solar,False,2.33,0.2,9.39,11.278,-0.304,0.111,0.01,9.901,1.096,47.639,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-01-01,Country or economy,Wind,False,1.34,1.14,570.0,6.486,5.398,0.019,0.016,533.333,0.188,14.179,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-01-01,Country or economy,Hydro,False,4.64,1.2,34.884,22.459,3.753,0.11,0.028,34.146,1.086,23.707,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-01-01,Country or economy,Coal,False,9.69,0.46,4.984,46.902,-3.288,8.404,0.367,4.566,83.001,867.286,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-01-01,Country or economy,Gas,False,2.66,-0.73,-21.534,12.875,-5.559,1.481,-0.406,-21.516,14.627,556.767,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-01-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-01-01,Country or economy,Wind and solar,True,3.67,1.34,57.511,17.764,5.094,0.13,0.026,25.0,1.284,35.422,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-01-01,Country or economy,"Hydro, bioenergy and other renewables",True,4.64,1.2,34.884,22.459,3.753,0.11,0.028,34.146,1.086,23.707,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-01-01,Country or economy,Renewables,True,8.31,2.54,44.021,40.223,8.847,0.24,0.054,29.032,2.37,28.881,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-01-01,Country or economy,Clean,True,8.31,2.54,44.021,40.223,8.847,0.24,0.054,29.032,2.37,28.881,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-01-01,Country or economy,Fossil,True,12.35,-0.27,-2.139,59.777,-8.847,9.885,-0.039,-0.393,97.628,800.405,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-01-01,Country or economy,Total generation,True,20.66,2.27,12.344,100.0,0.0,10.125,0.015,0.148,99.998,490.077,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-01-01,Country or economy,Demand,True,20.66,2.27,12.344,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-02-01,Country or economy,Solar,False,2.0,0.48,31.579,10.881,2.607,0.095,0.023,31.944,1.22,47.5,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-02-01,Country or economy,Wind,False,0.87,0.63,262.5,4.733,3.427,0.012,0.009,300.0,0.154,13.793,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-02-01,Country or economy,Hydro,False,6.21,0.32,5.433,33.787,1.724,0.148,0.008,5.714,1.901,23.833,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-02-01,Country or economy,Coal,False,7.58,-0.92,-10.824,41.24,-5.031,6.574,-0.828,-11.186,84.425,867.282,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-02-01,Country or economy,Gas,False,1.72,-0.5,-22.523,9.358,-2.727,0.957,-0.279,-22.573,12.29,556.395,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-02-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-02-01,Country or economy,Wind and solar,True,2.87,1.11,63.068,15.615,6.034,0.107,0.031,40.789,1.374,37.282,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-02-01,Country or economy,"Hydro, bioenergy and other renewables",True,6.21,0.32,5.433,33.787,1.724,0.148,0.008,5.714,1.901,23.833,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-02-01,Country or economy,Renewables,True,9.08,1.43,18.693,49.402,7.758,0.255,0.039,18.056,3.275,28.084,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-02-01,Country or economy,Clean,True,9.08,1.43,18.693,49.402,7.758,0.255,0.039,18.056,3.275,28.084,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-02-01,Country or economy,Fossil,True,9.3,-1.42,-13.246,50.598,-7.758,7.532,-1.105,-12.794,96.728,809.892,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-02-01,Country or economy,Total generation,True,18.38,0.01,0.054,100.0,0.0,7.787,-1.066,-12.041,100.003,423.667,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-02-01,Country or economy,Demand,True,18.38,0.01,0.054,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-03-01,Country or economy,Solar,False,2.53,-0.95,-27.299,10.915,-4.839,0.12,-0.045,-27.273,1.029,47.431,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-03-01,Country or economy,Wind,False,0.74,0.52,236.364,3.192,2.196,0.01,0.007,233.333,0.086,13.514,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-03-01,Country or economy,Hydro,False,5.63,1.1,24.283,24.288,3.781,0.134,0.026,24.074,1.149,23.801,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-03-01,Country or economy,Coal,False,11.1,-0.92,-7.654,47.886,-6.528,9.627,-0.84,-8.025,82.549,867.297,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-03-01,Country or economy,Gas,False,3.18,1.34,72.826,13.719,5.389,1.77,0.746,72.852,15.177,556.604,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-03-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-03-01,Country or economy,Wind and solar,True,3.27,-0.43,-11.622,14.107,-2.643,0.131,-0.038,-22.485,1.123,40.061,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-03-01,Country or economy,"Hydro, bioenergy and other renewables",True,5.63,1.1,24.283,24.288,3.781,0.134,0.026,24.074,1.149,23.801,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-03-01,Country or economy,Renewables,True,8.9,0.67,8.141,38.395,1.138,0.264,-0.012,-4.348,2.264,29.663,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-03-01,Country or economy,Clean,True,8.9,0.67,8.141,38.395,1.138,0.264,-0.012,-4.348,2.264,29.663,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-03-01,Country or economy,Fossil,True,14.28,0.42,3.03,61.605,-1.138,11.398,-0.093,-0.809,97.735,798.179,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-03-01,Country or economy,Total generation,True,23.18,1.09,4.934,100.0,0.0,11.662,-0.105,-0.892,99.999,503.106,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-03-01,Country or economy,Demand,True,23.18,1.09,4.934,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-04-01,Country or economy,Solar,False,2.45,0.85,53.125,10.923,3.333,0.116,0.04,52.632,1.04,47.347,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-04-01,Country or economy,Wind,False,0.66,0.55,500.0,2.942,2.42,0.009,0.007,350.0,0.081,13.636,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-04-01,Country or economy,Hydro,False,5.74,1.21,26.711,25.591,4.101,0.136,0.028,25.926,1.22,23.693,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-04-01,Country or economy,Coal,False,10.72,-1.01,-8.61,47.793,-7.852,9.298,-0.916,-8.968,83.375,867.351,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-04-01,Country or economy,Gas,False,2.86,-0.25,-8.039,12.751,-2.002,1.592,-0.139,-8.03,14.275,556.643,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-04-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-04-01,Country or economy,Wind and solar,True,3.11,1.4,81.871,13.865,5.753,0.126,0.048,61.538,1.13,40.514,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-04-01,Country or economy,"Hydro, bioenergy and other renewables",True,5.74,1.21,26.711,25.591,4.101,0.136,0.028,25.926,1.22,23.693,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-04-01,Country or economy,Renewables,True,8.85,2.61,41.827,39.456,9.854,0.262,0.077,41.622,2.349,29.605,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-04-01,Country or economy,Clean,True,8.85,2.61,41.827,39.456,9.854,0.262,0.077,41.622,2.349,29.605,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-04-01,Country or economy,Fossil,True,13.58,-1.26,-8.491,60.544,-9.854,10.89,-1.055,-8.832,97.65,801.915,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-04-01,Country or economy,Total generation,True,22.43,1.35,6.404,100.0,0.0,11.152,-0.979,-8.07,99.999,497.191,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-04-01,Country or economy,Demand,True,22.43,1.35,6.404,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-05-01,Country or economy,Solar,False,2.42,-0.33,-12.0,10.572,-1.479,0.115,-0.016,-12.214,1.201,47.521,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-05-01,Country or economy,Wind,False,0.58,0.48,480.0,2.534,2.096,0.008,0.007,700.0,0.084,13.793,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-05-01,Country or economy,Hydro,False,8.31,2.69,47.865,36.304,11.676,0.197,0.063,47.015,2.058,23.706,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-05-01,Country or economy,Coal,False,9.03,-3.62,-28.617,39.45,-15.984,7.832,-3.183,-28.897,81.82,867.331,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-05-01,Country or economy,Gas,False,2.55,0.85,50.0,11.14,3.69,1.42,0.474,50.106,14.835,556.863,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-05-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-05-01,Country or economy,Wind and solar,True,3.0,0.15,5.263,13.106,0.617,0.123,-0.009,-6.818,1.285,41.0,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-05-01,Country or economy,"Hydro, bioenergy and other renewables",True,8.31,2.69,47.865,36.304,11.676,0.197,0.063,47.015,2.058,23.706,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-05-01,Country or economy,Renewables,True,11.31,2.84,33.53,49.41,12.293,0.321,0.055,20.677,3.353,28.382,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-05-01,Country or economy,Clean,True,11.31,2.84,33.53,49.41,12.293,0.321,0.055,20.677,3.353,28.382,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-05-01,Country or economy,Fossil,True,11.58,-2.77,-19.303,50.59,-12.293,9.252,-2.71,-22.655,96.655,798.964,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-05-01,Country or economy,Total generation,True,22.89,0.07,0.307,100.0,0.0,9.572,-2.655,-21.714,99.998,418.174,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-05-01,Country or economy,Demand,True,22.89,0.07,0.307,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-06-01,Country or economy,Solar,False,2.52,0.41,19.431,10.513,1.984,0.12,0.02,20.0,1.447,47.619,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-06-01,Country or economy,Wind,False,0.48,0.25,108.696,2.003,1.073,0.007,0.004,133.333,0.084,14.583,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-06-01,Country or economy,Hydro,False,11.05,4.6,71.318,46.099,20.028,0.263,0.11,71.895,3.171,23.801,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-06-01,Country or economy,Coal,False,7.67,-4.87,-38.836,31.998,-18.689,6.652,-4.267,-39.079,80.202,867.275,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-06-01,Country or economy,Gas,False,2.25,-1.16,-34.018,9.387,-4.396,1.253,-0.645,-33.983,15.107,556.889,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-06-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-06-01,Country or economy,Wind and solar,True,3.0,0.66,28.205,12.516,3.058,0.127,0.023,22.115,1.531,42.333,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-06-01,Country or economy,"Hydro, bioenergy and other renewables",True,11.05,4.6,71.318,46.099,20.028,0.263,0.11,71.895,3.171,23.801,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-06-01,Country or economy,Renewables,True,14.05,5.26,59.841,58.615,23.085,0.389,0.132,51.362,4.69,27.687,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-06-01,Country or economy,Clean,True,14.05,5.26,59.841,58.615,23.085,0.389,0.132,51.362,4.69,27.687,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-06-01,Country or economy,Fossil,True,9.92,-6.03,-37.806,41.385,-23.085,7.905,-4.913,-38.329,95.309,796.875,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-06-01,Country or economy,Total generation,True,23.97,-0.77,-3.112,100.0,0.0,8.294,-4.781,-36.566,99.999,346.016,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-06-01,Country or economy,Demand,True,23.97,-0.77,-3.112,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-07-01,Country or economy,Solar,False,2.29,0.0,0.0,9.471,-0.599,0.109,0.0,0.0,1.259,47.598,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-07-01,Country or economy,Wind,False,0.57,0.43,307.143,2.357,1.741,0.008,0.006,300.0,0.092,14.035,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-07-01,Country or economy,Hydro,False,11.0,3.17,40.485,45.492,11.059,0.261,0.075,40.323,3.016,23.727,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-07-01,Country or economy,Coal,False,8.15,-2.04,-20.02,33.706,-11.105,7.069,-1.804,-20.331,81.675,867.362,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-07-01,Country or economy,Gas,False,2.17,-0.12,-5.24,8.974,-1.096,1.208,-0.067,-5.255,13.957,556.682,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-07-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-07-01,Country or economy,Wind and solar,True,2.86,0.43,17.695,11.828,1.142,0.117,0.006,5.405,1.352,40.909,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-07-01,Country or economy,"Hydro, bioenergy and other renewables",True,11.0,3.17,40.485,45.492,11.059,0.261,0.075,40.323,3.016,23.727,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-07-01,Country or economy,Renewables,True,13.86,3.6,35.088,57.32,12.201,0.378,0.081,27.273,4.367,27.273,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-07-01,Country or economy,Clean,True,13.86,3.6,35.088,57.32,12.201,0.378,0.081,27.273,4.367,27.273,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-07-01,Country or economy,Fossil,True,10.32,-2.16,-17.308,42.68,-12.201,8.277,-1.871,-18.437,95.632,802.035,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-07-01,Country or economy,Total generation,True,24.18,1.44,6.332,100.0,0.0,8.655,-1.79,-17.137,100.0,357.94,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-07-01,Country or economy,Demand,True,24.18,1.44,6.332,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-08-01,Country or economy,Solar,False,2.28,-0.9,-28.302,9.677,-5.045,0.108,-0.043,-28.477,1.294,47.368,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-08-01,Country or economy,Wind,False,0.6,0.6,,2.547,2.547,0.008,0.008,,0.096,13.333,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-08-01,Country or economy,Hydro,False,10.67,2.46,29.963,45.289,7.28,0.254,0.059,30.256,3.044,23.805,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-08-01,Country or economy,Coal,False,7.73,-0.64,-7.646,32.81,-5.94,6.704,-0.584,-8.013,80.344,867.27,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-08-01,Country or economy,Gas,False,2.28,0.44,23.913,9.677,1.158,1.269,0.245,23.926,15.208,556.579,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-08-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-08-01,Country or economy,Wind and solar,True,2.88,-0.3,-9.434,12.224,-2.498,0.117,-0.034,-22.517,1.402,40.625,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-08-01,Country or economy,"Hydro, bioenergy and other renewables",True,10.67,2.46,29.963,45.289,7.28,0.254,0.059,30.256,3.044,23.805,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-08-01,Country or economy,Renewables,True,13.55,2.16,18.964,57.513,4.782,0.37,0.024,6.936,4.434,27.306,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-08-01,Country or economy,Clean,True,13.55,2.16,18.964,57.513,4.782,0.37,0.024,6.936,4.434,27.306,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-08-01,Country or economy,Fossil,True,10.01,-0.2,-1.959,42.487,-4.782,7.974,-0.339,-4.078,95.565,796.603,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-08-01,Country or economy,Total generation,True,23.56,1.96,9.074,100.0,0.0,8.344,-0.315,-3.638,99.999,354.16,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-08-01,Country or economy,Demand,True,23.56,1.96,9.074,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-09-01,Country or economy,Solar,False,2.07,0.67,47.857,9.283,1.824,0.098,0.031,46.269,1.119,47.343,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-09-01,Country or economy,Wind,False,0.74,0.12,19.355,3.318,0.015,0.01,0.001,11.111,0.114,13.514,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-09-01,Country or economy,Hydro,False,8.89,0.71,8.68,39.865,-3.715,0.211,0.017,8.763,2.41,23.735,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-09-01,Country or economy,Coal,False,8.16,0.72,9.677,36.592,-3.046,7.077,0.599,9.247,80.826,867.279,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-09-01,Country or economy,Gas,False,2.44,1.31,115.929,10.942,4.922,1.358,0.729,115.898,15.51,556.557,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-09-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-09-01,Country or economy,Wind and solar,True,2.81,0.79,39.109,12.601,1.839,0.109,0.033,43.421,1.245,38.79,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-09-01,Country or economy,"Hydro, bioenergy and other renewables",True,8.89,0.71,8.68,39.865,-3.715,0.211,0.017,8.763,2.41,23.735,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-09-01,Country or economy,Renewables,True,11.7,1.5,14.706,52.466,-1.876,0.32,0.05,18.519,3.655,27.35,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-09-01,Country or economy,Clean,True,11.7,1.5,14.706,52.466,-1.876,0.32,0.05,18.519,3.655,27.35,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-09-01,Country or economy,Fossil,True,10.6,2.03,23.687,47.534,1.876,8.436,1.328,18.683,96.347,795.849,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-09-01,Country or economy,Total generation,True,22.3,3.53,18.807,100.0,0.0,8.756,1.379,18.693,100.002,392.646,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-09-01,Country or economy,Demand,True,22.3,3.53,18.807,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-10-01,Country or economy,Solar,False,1.76,-0.53,-23.144,8.437,-2.499,0.084,-0.025,-22.936,1.175,47.727,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-10-01,Country or economy,Wind,False,0.33,0.12,57.143,1.582,0.579,0.005,0.002,66.667,0.07,15.152,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-10-01,Country or economy,Hydro,False,10.28,1.47,16.686,49.281,7.208,0.244,0.035,16.746,3.413,23.735,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-10-01,Country or economy,Coal,False,6.73,-1.38,-17.016,32.263,-6.467,5.837,-1.225,-17.346,81.642,867.311,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-10-01,Country or economy,Gas,False,1.76,0.24,15.789,8.437,1.178,0.98,0.134,15.839,13.707,556.818,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-10-01,Country or economy,Other fossil,False,0.0,0.0,,0.0,0.0,0.0,0.0,,0.0,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-10-01,Country or economy,Wind and solar,True,2.09,-0.41,-16.4,10.019,-1.92,0.088,-0.024,-21.429,1.231,42.105,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-10-01,Country or economy,"Hydro, bioenergy and other renewables",True,10.28,1.47,16.686,49.281,7.208,0.244,0.035,16.746,3.413,23.735,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-10-01,Country or economy,Renewables,True,12.37,1.06,9.372,59.3,5.289,0.333,0.012,3.738,4.658,26.92,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-10-01,Country or economy,Clean,True,12.37,1.06,9.372,59.3,5.289,0.333,0.012,3.738,4.658,26.92,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-10-01,Country or economy,Fossil,True,8.49,-1.14,-11.838,40.7,-5.289,6.817,-1.091,-13.796,95.35,802.945,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-10-01,Country or economy,Total generation,True,20.86,-0.08,-0.382,100.0,0.0,7.149,-1.08,-13.124,99.993,342.713,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-10-01,Country or economy,Demand,True,20.86,-0.08,-0.382,100.0,0.0,,,,,,Asia,Asia,False,False,False,False,True
+Viet Nam,VNM,2022-11-01,Country or economy,Solar,False,2.88,1.19,70.414,10.868,2.38,0.137,0.057,71.25,1.305,47.569,Asia,Asia,False,False,False,False,True

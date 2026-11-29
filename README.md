@@ -17,7 +17,7 @@ A complete research workflow inside one integrated environment:
 
 ## Current Status
 
-- Version: `1.14.1-alpha`
+- Version: `1.14.2-alpha`
 - Live: https://aetheris-research.streamlit.app
 - Languages: English + Arabic (full RTL support)
 - ✅ Data Hub: file upload, World Bank WDI, FRED, Data Basket (multi-dataset memory + merge)
@@ -40,6 +40,7 @@ A complete research workflow inside one integrated environment:
 - ✅ **v1.13.1 — Chronos, TimesFM, Informer and Autoformer:** Chronos-Bolt (tiny / mini / small / base) and TimesFM 2.5 run on the hosted platform without PyTorch — NumPy re-implementations load the official Hugging Face weights (safetensors) once and reproduce the official forecasts, including Chronos's long-horizon quantile heuristic and TimesFM's autoregressive decoding, flip invariance and continuous quantile head; Informer (ProbSparse attention, distilling, generative decoder) and Autoformer (FFT auto-correlation, progressive decomposition) are trainable networks in the deep-learning tab. Each is checked against the official PyTorch code with identical weights (`tests/test_foundation.py`, fixtures from `tools/make_v113_fixtures.py`).
 - Strategic plan: see [ROADMAP.md](ROADMAP.md) · Full model catalogue: [docs/MODEL_CATALOG.md](docs/MODEL_CATALOG.md)
 - ✅ **v1.14 — global Data Hub, phase 1 (economy, trade, finance, carbon):** live connectors with caching for every country, all delivering one tidy layout (source · indicator · ISO3 country · frequency · period · value) with an APA citation: the World Bank API (all ~70 databases and ~29,000 indicators, annual / quarterly / monthly), IMF DataMapper (WEO with projections flagged), DBnomics (80+ official providers, daily to annual), SDMX agencies (OECD, Eurostat, ECB, BIS, ILO, IMF, UNICEF), FRED, UN Comtrade (HS products, bilateral, annual / monthly; public preview without a key), WITS trade indicators and tariffs, an importer for files exported from Trade Map (which has no public API) and Our World in Data carbon and energy. A unified search across sources, country groups (continents, G20, BRICS, EU, OECD, Arab League, GCC, ASEAN, LDCs, SIDS…) with Arabic names, frequency conversion, panel layout, a data-quality report, quick charts, Excel/CSV export and a connection test. Saved datasets carry their citations into the Data Basket and the reports (`tests/test_data_hub.py`).
+- ✅ **v1.14.2 — Data Hub phase 2 (agriculture, climate, electricity):** FAOSTAT for 245+ countries since 1961 — every domain from FAO's public bulk files without an account (downloaded once, kept as a compact Parquet copy, queries in under a second), or through the FAOSTAT API with the researcher's free account; climate for countries, first-level regions (3,776 governorates / provinces / states, with names) and points — World Bank Climate Change Knowledge Portal (ERA5 1950–present, CRU TS since 1901, CMIP6 ensemble median / p10 / p90 under SSP1-2.6 … SSP5-8.5 to 2100), NASA POWER agro-climatology (daily / monthly since 1981), Open-Meteo ERA5 daily weather since 1940 (with FAO-56 ET₀) and CMIP6 HighResMIP daily projections to 2050; Ember electricity generation, capacity, demand and power-sector emissions (yearly / monthly). Parsers checked on real provider snapshots (`tests/fixtures/v114`).
 
 ## Project Structure
 
@@ -58,7 +59,7 @@ aetheris-research/
 │   ├── upload.py              # My Data (CSV, Excel, TSV, JSON)
 │   ├── global_data.py         # Global Data UI
 │   ├── hub_ui.py              # v1.14 Data Hub UI (unified search, one page per source, connection test)
-│   ├── hub/                   # v1.14 connectors: World Bank, IMF, DBnomics, SDMX, FRED, Comtrade, WITS, Trade Map, OWID + countries/HS tables
+│   ├── hub/                   # v1.14 connectors: World Bank, IMF, DBnomics, SDMX, FRED, Comtrade, WITS, Trade Map, OWID, FAOSTAT, CCKP, NASA POWER, Open-Meteo, Ember + countries/HS/region tables
 │   ├── basket.py              # Data Basket UI
 │   ├── merge.py               # Dataset merging engine
 │   └── samples.py             # Synthetic demo dataset
