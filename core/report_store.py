@@ -154,6 +154,11 @@ def install_hooks():
 
     def wrapped(figure_or_data, *a, **k):
         try:
+            if hasattr(figure_or_data, "update_layout"):
+                tidy_legend(figure_or_data)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
             name = None
             cfg = k.get("config") or {}
             name = (cfg.get("toImageButtonOptions") or {}).get("filename")
@@ -163,3 +168,38 @@ def install_hooks():
         return orig(figure_or_data, *a, **k)
     wrapped._aetheris_wrapped = True
     st.plotly_chart = wrapped
+
+
+def tidy_legend(fig):
+    """Platform-wide legend placement (v1.14.3). A horizontal legend at Plotly's default position (y = -0.1 of the plot
+    area) lands on the x-axis tick labels and title, where a click on it hides series by accident. Such legends move to
+    the bottom edge of the figure (container coordinates) with the bottom margin grown to fit them, below the axis
+    title and any source note; legends placed explicitly inside or above the plot are left alone."""
+    try:
+        lay = fig.layout
+        lg = lay.legend
+        if lay.showlegend is False or len([t for t in fig.data if t.showlegend is not False]) < 2 and lay.showlegend is not True:
+            return fig
+        if lg.orientation != "h" or (lg.y is not None and lg.y >= 0) or lg.yref == "container":
+            return fig
+        names = [str(t.name or "") for t in fig.data if t.showlegend is not False and t.name]
+        width = (lay.width or 900) - 80
+        per_row = max(1, int(width // max(60, 9 * max((len(n) for n in names), default=8) + 40)))
+        rows = -(-len(names) // per_row) if names else 1
+        leg_h = 22 * rows + 8
+        has_xt = bool(getattr(lay.xaxis.title, "text", None))
+        m = lay.margin
+        src = [a for a in (lay.annotations or ()) if a.yref == "paper" and a.y is not None and a.y < 0]
+        axis_px = 58 + (26 if has_xt else 0)                  # tick labels + axis title below the plot area
+        new_b = max(m.b or 0, axis_px + (24 if src else 0) + leg_h + 6)
+        fig.update_layout(legend=dict(orientation="h", yref="container", y=0, yanchor="bottom", x=0.5, xanchor="center",
+                                      itemclick="toggle", itemdoubleclick="toggleothers"),
+                          margin=dict(b=new_b))
+        if src:                                               # source note right under the axis title, above the legend
+            h = lay.height or 450
+            ph = max(80, h - (m.t if m.t is not None else 100) - new_b)
+            for a in src:
+                a.update(y=-(axis_px + 2) / ph, yanchor="top")
+    except Exception:  # noqa: BLE001
+        pass
+    return fig

@@ -266,10 +266,10 @@ def _rice():
     R = b.out["regional"]["C"].columns
     lab = (lambda r: rice.REGION_AR.get(r, r)) if is_ar() else (lambda r: r)
     c1, c2, c3 = st.columns(3)
-    price = c1.number_input(tr("Carbon price 2015 ($/tCO₂)", "سعر الكربون 2015 (دولار/طن CO₂)"), 0.0, 300.0, 40.0, 5.0, key="rc_p")
-    growth = c2.number_input(tr("Growth (%/yr)", "النمو (%/سنة)"), 0.0, 8.0, 3.0, 0.5, key="rc_g") / 100
-    coal = c3.multiselect(tr("Coalition (empty = all regions)", "التحالف (فارغ = كل الأقاليم)"), list(R), [], key="rc_c", format_func=lab)
-    do_opt = st.checkbox(tr("Also solve the cooperative optimum (≈10 s)", "احسب أيضاً الأمثل التعاوني (نحو 10 ثوانٍ)"), False, key="rc_opt")
+    price = c1.number_input(tr("Carbon price 2015 ($/tCO₂)", "سعر الكربون 2015 (دولار/طن CO₂)"), 0.0, 300.0, 40.0, 5.0, key="rice_p")
+    growth = c2.number_input(tr("Growth (%/yr)", "النمو (%/سنة)"), 0.0, 8.0, 3.0, 0.5, key="rice_g") / 100
+    coal = c3.multiselect(tr("Coalition (empty = all regions)", "التحالف (فارغ = كل الأقاليم)"), list(R), [], key="rice_c", format_func=lab)
+    do_opt = st.checkbox(tr("Also solve the cooperative optimum (≈10 s)", "احسب أيضاً الأمثل التعاوني (نحو 10 ثوانٍ)"), False, key="rice_opt")
     pol = rice.uniform_price(price, growth, coal or None)
     res = {"base": b, "price": pol}
     if do_opt:
@@ -289,7 +289,7 @@ def _rice():
         g = r.glob[r.glob.index <= 2205]
         fig.add_trace(go.Scatter(x=g.index, y=g["TATM"], name=names[k], line=dict(color=PAL[i], width=2.3)))
     ch.style_academic(fig, height=320, y_title=tr("Temperature (°C)", "الحرارة (°م)"), legend="bottom", rtl=is_ar())
-    _chart(fig, "rc_T", "rice_temperature")
+    _chart(fig, "rice_T", "rice_temperature")
     # regional damages and SCC
     s_b = rice.scc(b)
     yrs = 2105
@@ -302,7 +302,7 @@ def _rice():
     _table(dmg, 3)
     fig = go.Figure(go.Bar(x=dmg["Region"], y=dmg["SCC share (base, $/tCO₂)"], marker_color=PAL[2]))
     ch.style_academic(fig, height=320, y_title="$/tCO₂", legend="none", rtl=is_ar())
-    _chart(fig, "rc_scc", "rice_regional_scc")
+    _chart(fig, "rice_scc", "rice_regional_scc")
     top = dmg.sort_values("Damages 2105 base (% GDP)", ascending=False).iloc[0]
     insight(tr(f"Damages are unevenly distributed: by 2105 the hardest-hit region in the base case is <b>{top.Region}</b> ({top['Damages 2105 base (% GDP)']:.1f}% of GDP). "
                f"A ${price:.0f}/tCO₂ price rising {100 * growth:.1f}% a year {'in the coalition only' if coal else 'everywhere'} brings warming in 2105 to "
