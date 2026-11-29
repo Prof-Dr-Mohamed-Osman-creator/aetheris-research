@@ -183,6 +183,10 @@ def render_impact():
     if not has_data():
         st.info(tr("Load data first (Data Hub), or try a demo dataset:", "حمّل بيانات أولاً (مركز البيانات)، أو جرّب بيانات تجريبية:"))
         _demo_buttons("im0")
+        st.divider()
+        st.markdown("#### " + tr("🌍 Integrated assessment models (no data needed)", "🌍 نماذج التقييم المتكامل (لا تحتاج بيانات)"))
+        from analytics.iam_ui import render_iam
+        render_iam()
         return
     df = get_memory()
     st.caption(tr(f"Active dataset: **{active_name()}** — {df.shape[0]} rows × {df.shape[1]} columns",
@@ -193,8 +197,9 @@ def render_impact():
                     tr("🧮 Spatial regression", "🧮 الانحدار المكاني"), tr("🎲 RCT & IV", "🎲 التجارب والمتغيرات الأداتية"),
                     tr("⏱️ DiD & event studies", "⏱️ فرق الفروق ودراسات الحدث"), tr("🧬 Synthetic control", "🧬 الضابط التركيبي"),
                     tr("✂️ Regression discontinuity", "✂️ انقطاع الانحدار"), tr("⚖️ Matching & weighting", "⚖️ المطابقة والترجيح"),
-                    tr("🌡️ Climate impacts", "🌡️ آثار المناخ"), tr("🏭 Emissions & damages", "🏭 الانبعاثات والأضرار")])
-    fns = [_quantile, _spatial_auto, _spatial_reg, _rct_iv, _did, _synth, _rdd, _matching, _climate, _emissions]
+                    tr("🌡️ Climate impacts", "🌡️ آثار المناخ"), tr("🏭 Emissions & damages", "🏭 الانبعاثات والأضرار"),
+                    tr("🌍 Integrated assessment (DICE · RICE · PAGE)", "🌍 التقييم المتكامل (DICE · RICE · PAGE)")])
+    fns = [_quantile, _spatial_auto, _spatial_reg, _rct_iv, _did, _synth, _rdd, _matching, _climate, _emissions, _iam]
     import time as _time
     for tab, fn in zip(tabs, fns):
         with tab:
@@ -208,6 +213,11 @@ def render_impact():
                 traceback.print_exc()
                 st.warning(tr(f"This analysis could not run with the current data / selection ({e}). Check the variables, or load the matching demo dataset.",
                               f"تعذّر تشغيل هذا التحليل بالبيانات أو الاختيارات الحالية ({e}). راجع المتغيرات، أو حمّل البيانات التجريبية المناسبة."))
+
+
+def _iam(df):
+    from analytics.iam_ui import render_iam
+    render_iam()
 
 
 # ---------------------------------------------------------- 1. quantile regression
@@ -1394,7 +1404,7 @@ def _scc():
     ch.style_academic(fig, height=300, x_title=tr("Warming (°C)", "الاحترار (°م)"), y_title=tr("Damages (% GDP)", "الأضرار (% من الناتج)"), legend="none", rtl=is_ar())
     _chart(fig, "scc_dc", "damage_function")
     insight(tr(f"At a {100 * r:.2f}% discount rate the marginal tonne of CO2 causes about USD {out['SCC (USD/tCO2)']:.0f} of discounted damages; halving the discount rate "
-               "roughly doubles to triples the SCC — the discount rate is the key ethical choice. This is a transparent teaching calculator, not an integrated assessment model.",
+               "roughly doubles to triples the SCC — the discount rate is the key ethical choice. This is a transparent teaching calculator; the full DICE, RICE and PAGE models are in the Integrated assessment tab.",
                f"عند معدل خصم {100 * r:.2f}% يسبب الطن الحدي من CO2 أضراراً مخصومة بنحو {out['SCC (USD/tCO2)']:.0f} دولاراً؛ وتنصيف معدل الخصم يضاعف التكلفة مرتين إلى ثلاث تقريباً — "
-               "فمعدل الخصم هو الاختيار الأخلاقي الحاسم. هذه حاسبة تعليمية شفافة وليست نموذج تقييم متكاملاً."))
+               "فمعدل الخصم هو الاختيار الأخلاقي الحاسم. هذه حاسبة تعليمية شفافة؛ أما نماذج DICE وRICE وPAGE الكاملة ففي تبويب التقييم المتكامل."))
     _finish("bhm", "em_scc", {"SCC sensitivity": sens, "Path": out["path"], "Damage curve": dc}, tr("Social cost of carbon", "تكلفة الكربون الاجتماعية"), [sens])
