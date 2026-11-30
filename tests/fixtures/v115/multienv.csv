@@ -1,0 +1,109 @@
+location,season,environment,block,genotype,grain_yield_t_ha
+Siwa,2023/24,Siwa 2023/24,1,G1,3.063
+Siwa,2023/24,Siwa 2023/24,1,G2,2.81
+Siwa,2023/24,Siwa 2023/24,1,G3,2.762
+Siwa,2023/24,Siwa 2023/24,1,G4,2.559
+Siwa,2023/24,Siwa 2023/24,1,G5,2.916
+Siwa,2023/24,Siwa 2023/24,1,G6,2.221
+Siwa,2023/24,Siwa 2023/24,2,G1,2.756
+Siwa,2023/24,Siwa 2023/24,2,G2,2.557
+Siwa,2023/24,Siwa 2023/24,2,G3,2.479
+Siwa,2023/24,Siwa 2023/24,2,G4,3.109
+Siwa,2023/24,Siwa 2023/24,2,G5,2.953
+Siwa,2023/24,Siwa 2023/24,2,G6,2.436
+Siwa,2023/24,Siwa 2023/24,3,G1,2.792
+Siwa,2023/24,Siwa 2023/24,3,G2,2.452
+Siwa,2023/24,Siwa 2023/24,3,G3,2.404
+Siwa,2023/24,Siwa 2023/24,3,G4,2.55
+Siwa,2023/24,Siwa 2023/24,3,G5,2.281
+Siwa,2023/24,Siwa 2023/24,3,G6,1.944
+Siwa,2024/25,Siwa 2024/25,1,G1,2.495
+Siwa,2024/25,Siwa 2024/25,1,G2,2.731
+Siwa,2024/25,Siwa 2024/25,1,G3,3.002
+Siwa,2024/25,Siwa 2024/25,1,G4,2.964
+Siwa,2024/25,Siwa 2024/25,1,G5,2.787
+Siwa,2024/25,Siwa 2024/25,1,G6,2.487
+Siwa,2024/25,Siwa 2024/25,2,G1,3.04
+Siwa,2024/25,Siwa 2024/25,2,G2,2.597
+Siwa,2024/25,Siwa 2024/25,2,G3,2.933
+Siwa,2024/25,Siwa 2024/25,2,G4,2.73
+Siwa,2024/25,Siwa 2024/25,2,G5,3.017
+Siwa,2024/25,Siwa 2024/25,2,G6,2.535
+Siwa,2024/25,Siwa 2024/25,3,G1,2.748
+Siwa,2024/25,Siwa 2024/25,3,G2,3.146
+Siwa,2024/25,Siwa 2024/25,3,G3,2.939
+Siwa,2024/25,Siwa 2024/25,3,G4,2.247
+Siwa,2024/25,Siwa 2024/25,3,G5,2.858
+Siwa,2024/25,Siwa 2024/25,3,G6,2.825
+Matrouh,2023/24,Matrouh 2023/24,1,G1,3.732
+Matrouh,2023/24,Matrouh 2023/24,1,G2,3.552
+Matrouh,2023/24,Matrouh 2023/24,1,G3,3.548
+Matrouh,2023/24,Matrouh 2023/24,1,G4,2.99
+Matrouh,2023/24,Matrouh 2023/24,1,G5,4.013
+Matrouh,2023/24,Matrouh 2023/24,1,G6,3.507
+Matrouh,2023/24,Matrouh 2023/24,2,G1,3.44
+Matrouh,2023/24,Matrouh 2023/24,2,G2,3.542
+Matrouh,2023/24,Matrouh 2023/24,2,G3,3.527
+Matrouh,2023/24,Matrouh 2023/24,2,G4,3.206
+Matrouh,2023/24,Matrouh 2023/24,2,G5,3.714
+Matrouh,2023/24,Matrouh 2023/24,2,G6,3.262
+Matrouh,2023/24,Matrouh 2023/24,3,G1,3.168
+Matrouh,2023/24,Matrouh 2023/24,3,G2,3.112
+Matrouh,2023/24,Matrouh 2023/24,3,G3,3.459
+Matrouh,2023/24,Matrouh 2023/24,3,G4,3.231
+Matrouh,2023/24,Matrouh 2023/24,3,G5,3.728
+Matrouh,2023/24,Matrouh 2023/24,3,G6,3.214
+Matrouh,2024/25,Matrouh 2024/25,1,G1,3.651
+Matrouh,2024/25,Matrouh 2024/25,1,G2,3.714
+Matrouh,2024/25,Matrouh 2024/25,1,G3,3.689
+Matrouh,2024/25,Matrouh 2024/25,1,G4,3.314
+Matrouh,2024/25,Matrouh 2024/25,1,G5,3.543
+Matrouh,2024/25,Matrouh 2024/25,1,G6,3.078
+Matrouh,2024/25,Matrouh 2024/25,2,G1,3.808
+Matrouh,2024/25,Matrouh 2024/25,2,G2,3.595
+Matrouh,2024/25,Matrouh 2024/25,2,G3,3.882
+Matrouh,2024/25,Matrouh 2024/25,2,G4,3.643
+Matrouh,2024/25,Matrouh 2024/25,2,G5,3.519
+Matrouh,2024/25,Matrouh 2024/25,2,G6,3.717
+Matrouh,2024/25,Matrouh 2024/25,3,G1,3.416
+Matrouh,2024/25,Matrouh 2024/25,3,G2,3.665
+Matrouh,2024/25,Matrouh 2024/25,3,G3,3.57
+Matrouh,2024/25,Matrouh 2024/25,3,G4,3.405
+Matrouh,2024/25,Matrouh 2024/25,3,G5,3.621
+Matrouh,2024/25,Matrouh 2024/25,3,G6,3.335
+New Valley,2023/24,New Valley 2023/24,1,G1,3.411
+New Valley,2023/24,New Valley 2023/24,1,G2,3.124
+New Valley,2023/24,New Valley 2023/24,1,G3,3.225
+New Valley,2023/24,New Valley 2023/24,1,G4,2.905
+New Valley,2023/24,New Valley 2023/24,1,G5,3.431
+New Valley,2023/24,New Valley 2023/24,1,G6,2.816
+New Valley,2023/24,New Valley 2023/24,2,G1,3.763
+New Valley,2023/24,New Valley 2023/24,2,G2,3.191
+New Valley,2023/24,New Valley 2023/24,2,G3,3.002
+New Valley,2023/24,New Valley 2023/24,2,G4,3.324
+New Valley,2023/24,New Valley 2023/24,2,G5,3.39
+New Valley,2023/24,New Valley 2023/24,2,G6,3.099
+New Valley,2023/24,New Valley 2023/24,3,G1,3.337
+New Valley,2023/24,New Valley 2023/24,3,G2,3.129
+New Valley,2023/24,New Valley 2023/24,3,G3,2.846
+New Valley,2023/24,New Valley 2023/24,3,G4,2.795
+New Valley,2023/24,New Valley 2023/24,3,G5,3.636
+New Valley,2023/24,New Valley 2023/24,3,G6,2.727
+New Valley,2024/25,New Valley 2024/25,1,G1,3.48
+New Valley,2024/25,New Valley 2024/25,1,G2,3.354
+New Valley,2024/25,New Valley 2024/25,1,G3,3.189
+New Valley,2024/25,New Valley 2024/25,1,G4,3.34
+New Valley,2024/25,New Valley 2024/25,1,G5,3.57
+New Valley,2024/25,New Valley 2024/25,1,G6,3.051
+New Valley,2024/25,New Valley 2024/25,2,G1,3.48
+New Valley,2024/25,New Valley 2024/25,2,G2,3.427
+New Valley,2024/25,New Valley 2024/25,2,G3,3.356
+New Valley,2024/25,New Valley 2024/25,2,G4,3.109
+New Valley,2024/25,New Valley 2024/25,2,G5,3.196
+New Valley,2024/25,New Valley 2024/25,2,G6,3.017
+New Valley,2024/25,New Valley 2024/25,3,G1,3.642
+New Valley,2024/25,New Valley 2024/25,3,G2,3.315
+New Valley,2024/25,New Valley 2024/25,3,G3,2.887
+New Valley,2024/25,New Valley 2024/25,3,G4,3.481
+New Valley,2024/25,New Valley 2024/25,3,G5,3.251
+New Valley,2024/25,New Valley 2024/25,3,G6,3.194

@@ -42,9 +42,9 @@ def _on_lang_change():
     set_language(st.session_state["lang_select"])
 
 
-WINGS = ["home", "data_hub", "descriptive", "inferential", "econometrics", "forecasting", "applied", "impact",
+WINGS = ["home", "data_hub", "descriptive", "inferential", "experiments", "econometrics", "forecasting", "applied", "impact",
          "reports", "assistant", "dashboard", "operations", "academy", "community"]
-WING_ICONS = {"home": "🏠", "data_hub": "📥", "descriptive": "📋", "inferential": "🧪",
+WING_ICONS = {"home": "🏠", "data_hub": "📥", "descriptive": "📋", "inferential": "🧪", "experiments": "🔬",
               "econometrics": "📐", "forecasting": "🔮", "applied": "🌾", "impact": "🧭", "assistant": "🤖", "dashboard": "🏛️", "operations": "⚙️", "reports": "📄", "academy": "🎓", "community": "💬"}
 
 # ------------------------------------------
@@ -115,6 +115,13 @@ if page == "home":
         ("🧪", tr("Inferential Statistics", "الإحصاء الاستدلالي"),
          tr("Test Advisor, 30+ parametric & non-parametric tests, post-hoc, effect sizes, power & sample size.",
             "مستشار الاختبارات، وأكثر من 30 اختباراً معلمياً ولامعلمياً، والمقارنات البعدية، وأحجام الأثر، والقوة وحجم العينة.")),
+        ("🔬", tr("Design & Analysis of Experiments", "تصميم وتحليل التجارب"),
+         tr("Design advisor, randomized field plans and replicate numbers; CRD, RCBD, Latin square, factorial, split / split-split / strip "
+            "plots, nested and multi-location trials with the correct error terms, LSD / Tukey / Duncan / SNK / Scheffé / Dunnett letters, "
+            "thesis two-way tables, contrasts and trends, assumption checks.",
+            "مستشار التصميم، ومخططات الحقل العشوائية وعدد المكررات؛ والعشوائي الكامل والقطاعات والمربع اللاتيني والعاملية والقطع المنشقة "
+            "والمنشقة مرتين والشرائح والمتداخلة والتجارب متعددة المواقع بالأخطاء الصحيحة، وحروف LSD وتوكي ودنكن وSNK وشيفيه ودانيت، "
+            "والجداول الثنائية للرسائل، والمقارنات المتعامدة والاتجاهات، والتحقق من الافتراضات.")),
         ("📐", tr("Econometrics Lab", "مختبر الاقتصاد القياسي"),
          tr("Regression with 5 functional forms, OLS/WLS/FGLS/GLS/robust/RLS/NLS, robust SEs, 25+ diagnostics, "
             "IV / 2SLS / GMM / 3SLS / SUR, logit-probit-multinomial-ordered, Tobit / Heckman / hurdles, count and survival "
@@ -223,6 +230,11 @@ elif page == "inferential":
     st.header(t("inferential"))
     from analytics.inferential_ui import render_inferential
     render_inferential()
+
+elif page == "experiments":
+    st.header(t("experiments"))
+    from analytics.doe_ui import render_doe
+    render_doe()
 
 elif page == "econometrics":
     st.header(t("econometrics"))
