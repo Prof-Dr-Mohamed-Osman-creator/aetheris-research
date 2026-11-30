@@ -437,7 +437,7 @@ def _svar_tab(Y):
         base = pd.DataFrame([["free" if i >= j else "0" for j in range(K)] for i in range(K)], index=r.names, columns=r.names)
         B_ed = st.data_editor(base, key="sv_B")
         Bmat = _parse_matrix(B_ed)
-    if st.button(tr("▶️ Estimate structural VAR", "▶️ تقدير VAR الهيكلي"), type="primary", key="sv_run"):
+    if st.button(tr("▶️ Estimate structural VAR", "▶️ تقدير VAR الهيكلي"), type="primary", key="svar_run"):
         try:
             sv = vr.blanchard_quah(r) if mode == "bq" else vr.svar_fit(r, Amat, Bmat)
             _store("mv_svar", sv, Y)
