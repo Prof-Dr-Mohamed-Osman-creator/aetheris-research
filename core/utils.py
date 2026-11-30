@@ -111,10 +111,18 @@ def excel_download(sheets: dict, file_name: str, label: str | None = None, key: 
     import pandas as pd
     from openpyxl.styles import Font, PatternFill, Alignment
 
+    import re
+
     buf = BytesIO()
+    used = set()
     with pd.ExcelWriter(buf, engine="openpyxl") as xw:
         for name, df in sheets.items():
-            sheet = str(name)[:31]
+            sheet = re.sub(r"[\[\]:*?/\\]", "-", str(name)).strip("'")[:31] or "Sheet"
+            base, k = sheet, 2
+            while sheet.lower() in used:                      # Excel sheet names are unique, case-insensitive
+                sheet = f"{base[:28]}-{k}"
+                k += 1
+            used.add(sheet.lower())
             df.to_excel(xw, sheet_name=sheet, index=False)
             ws = xw.sheets[sheet]
             ws.sheet_view.rightToLeft = is_ar()

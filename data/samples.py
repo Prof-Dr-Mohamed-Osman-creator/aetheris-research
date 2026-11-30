@@ -868,3 +868,111 @@ def macro_dashboard_demo(seed: int = 112) -> pd.DataFrame:
                        "private_credit_growth_pct": credit.round(2), "unemployment_pct": unemp.round(2), "food_price_index": food.round(1),
                        "current_account_pct_gdp": ca.round(2), "crisis": crisis})
     return df
+
+
+# ============================================================ v1.15 design of experiments (synthetic)
+def _plot_noise(rng, sd):
+    return float(rng.normal(0, sd))
+
+
+def doe_crd_demo(seed: int = 151) -> pd.DataFrame:
+    """CRD pot experiment: 5 biofertilizer treatments × 4 pots; plant dry weight (g)."""
+    rng = np.random.default_rng(seed)
+    eff = {"Control": 0.0, "Azotobacter": 3.1, "Azospirillum": 2.4, "Mycorrhiza": 4.6, "Mixture": 6.2}
+    rows = [{"treatment": t, "pot": i + 1, "dry_weight_g": round(18 + e + _plot_noise(rng, 1.6), 2)} for t, e in eff.items() for i in range(4)]
+    return pd.DataFrame(rows).sample(frac=1, random_state=seed).reset_index(drop=True)
+
+
+def doe_rcbd_demo(seed: int = 152) -> pd.DataFrame:
+    """RCBD field trial: 6 nitrogen rates (0–250 kg N/ha) × 4 blocks; wheat grain yield (t/ha), quadratic response."""
+    rng = np.random.default_rng(seed)
+    rows = []
+    for b in range(1, 5):
+        bo = rng.normal(0, 0.35)
+        for n in (0, 50, 100, 150, 200, 250):
+            y = 3.1 + 0.032 * n - 0.000085 * n ** 2 + bo + _plot_noise(rng, 0.28)
+            rows.append({"block": b, "n_rate": n, "grain_yield_t_ha": round(y, 3)})
+    return pd.DataFrame(rows)
+
+
+def doe_latin_demo(seed: int = 153) -> pd.DataFrame:
+    """5 × 5 Latin square: irrigation intervals in a field with gradients in both directions; maize yield (t/ha)."""
+    rng = np.random.default_rng(seed)
+    trts = ["I7", "I10", "I14", "I18", "I21"]
+    eff = dict(zip(trts, [1.2, 1.0, 0.4, -0.5, -1.4]))
+    k = 5
+    sq = [[trts[(i + 2 * j) % k] for j in range(k)] for i in range(k)]
+    rows = []
+    for i in range(k):
+        for j in range(k):
+            t = sq[i][j]
+            rows.append({"row": i + 1, "column": j + 1, "irrigation": t,
+                         "yield_t_ha": round(8 + eff[t] + 0.3 * i - 0.2 * j + _plot_noise(rng, 0.35), 3)})
+    return pd.DataFrame(rows)
+
+
+def doe_factorial_demo(seed: int = 154) -> pd.DataFrame:
+    """Factorial 3 varieties × 4 nitrogen rates in an RCBD with 3 blocks (variety × N interaction); faba bean seed yield."""
+    rng = np.random.default_rng(seed)
+    vs = {"Giza 716": 0.0, "Sakha 4": 0.25, "Nubaria 3": -0.15}
+    rows = []
+    for b in range(1, 4):
+        bo = rng.normal(0, 0.12)
+        for v, ve in vs.items():
+            for n in (0, 15, 30, 45):
+                resp = {"Giza 716": 0.012, "Sakha 4": 0.020, "Nubaria 3": 0.006}[v]
+                y = 2.6 + ve + resp * n + bo + _plot_noise(rng, 0.11)
+                rows.append({"block": b, "variety": v, "n_kg_fed": n, "seed_yield_t_fed": round(y, 3)})
+    return pd.DataFrame(rows)
+
+
+def doe_split_demo(seed: int = 155) -> pd.DataFrame:
+    """Split plot in RCBD: irrigation regime (main plots, 3 levels) × wheat cultivar (sub-plots, 4) × 4 blocks."""
+    rng = np.random.default_rng(seed)
+    irr = {"100% ETc": 0.0, "80% ETc": -0.45, "60% ETc": -1.25}
+    cul = {"Misr 1": 0.3, "Giza 171": 0.15, "Sakha 95": 0.0, "Shandaweel 1": -0.2}
+    rows = []
+    for b in range(1, 5):
+        bo = rng.normal(0, 0.25)
+        for i, ie in irr.items():
+            ea = rng.normal(0, 0.22)                 # main-plot error
+            for c, ce in cul.items():
+                tol = {"Misr 1": 0.0, "Giza 171": 0.1, "Sakha 95": 0.25, "Shandaweel 1": 0.35}[c]
+                y = 6.5 + ie + ce + (tol if ie < -1 else 0) + bo + ea + _plot_noise(rng, 0.15)
+                rows.append({"block": b, "irrigation": i, "cultivar": c, "grain_yield_t_ha": round(y, 3)})
+    return pd.DataFrame(rows)
+
+
+def doe_strip_demo(seed: int = 156) -> pd.DataFrame:
+    """Strip plot: 3 tillage systems (horizontal strips) × 4 sowing dates (vertical strips) × 3 blocks; sorghum yield."""
+    rng = np.random.default_rng(seed)
+    til = {"Conventional": 0.3, "Minimum": 0.1, "Zero": -0.2}
+    sow = {"1 May": 0.4, "15 May": 0.2, "1 Jun": -0.1, "15 Jun": -0.6}
+    rows = []
+    for b in range(1, 4):
+        bo = rng.normal(0, 0.2)
+        ea = {t: rng.normal(0, 0.15) for t in til}
+        eb = {s: rng.normal(0, 0.15) for s in sow}
+        for t, te in til.items():
+            for s, se in sow.items():
+                y = 5.0 + te + se + bo + ea[t] + eb[s] + _plot_noise(rng, 0.12)
+                rows.append({"block": b, "tillage": t, "sowing_date": s, "yield_t_ha": round(y, 3)})
+    return pd.DataFrame(rows)
+
+
+def doe_multienv_demo(seed: int = 157) -> pd.DataFrame:
+    """RCBD repeated over 3 locations × 2 seasons: 6 barley genotypes × 3 blocks; genotype × environment interaction."""
+    rng = np.random.default_rng(seed)
+    gen = {"G1": 0.30, "G2": 0.10, "G3": 0.0, "G4": -0.10, "G5": 0.25, "G6": -0.30}
+    envs = {("Siwa", "2023/24"): -0.6, ("Siwa", "2024/25"): -0.4, ("Matrouh", "2023/24"): 0.2, ("Matrouh", "2024/25"): 0.35,
+            ("New Valley", "2023/24"): -0.2, ("New Valley", "2024/25"): 0.1}
+    rows = []
+    for (loc, season), ee in envs.items():
+        gxe = {g: rng.normal(0, 0.15) for g in gen}
+        for b in range(1, 4):
+            bo = rng.normal(0, 0.12)
+            for g, ge in gen.items():
+                y = 3.2 + ee + ge + gxe[g] + bo + _plot_noise(rng, 0.18)
+                rows.append({"location": loc, "season": season, "environment": f"{loc} {season}", "block": b, "genotype": g,
+                             "grain_yield_t_ha": round(y, 3)})
+    return pd.DataFrame(rows)
