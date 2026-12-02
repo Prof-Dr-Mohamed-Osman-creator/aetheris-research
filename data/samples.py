@@ -1068,3 +1068,120 @@ def augmented_nursery_demo(seed: int = 1516) -> pd.DataFrame:
     blk = {b: rng.normal(0, 0.6) for b in d["block"].unique()}
     d["grain_yield_t_ha"] = (5.2 + d["treatment"].map(eff) + d["block"].map(blk) + rng.normal(0, 0.25, len(d))).round(3)
     return d.rename(columns={"treatment": "entry"})
+
+
+# ==========================================================================  v1.16 psychometrics
+def attitude_scale_demo(seed: int = 1601, n: int = 240) -> pd.DataFrame:
+    """A 30-item, five-point attitude scale with three dimensions, two reverse-worded items, one weak item per
+    dimension, a concurrent criterion, a predictive criterion, a later re-test of the total score, and background
+    variables for separate norms.
+
+    Dimensions: ATT (attitude towards the subject, 10 items), SELF (self-efficacy, 10), ANX (anxiety, 10). The
+    dimensions share a general factor, so they correlate moderately: reliability is good (alpha about 0.89 per
+    dimension), discriminant validity holds comfortably (HTMT about 0.45) and the average variance extracted sits
+    on the 0.50 borderline, which is where a real questionnaire usually lands.
+    """
+    rng = np.random.default_rng(seed)
+    load = {"ATT": [.90, .87, .84, .81, .78, .75, .72, .69, .66, .25],      # the last item is deliberately weak
+            "SELF": [.90, .87, .84, .81, .78, .75, .72, .69, .66, .25],
+            "ANX": [.90, .87, .84, .81, .78, .75, .72, .69, .66, .25]}
+    g = rng.normal(size=n)                                                  # a general attitude factor
+    specific = {k: rng.normal(size=n) for k in load}
+    data, true = {}, {}
+    for dim, ls in load.items():
+        f = 0.68 * g + np.sqrt(max(1 - 0.68 ** 2, 0)) * specific[dim]
+        true[dim] = f
+        for j, l in enumerate(ls, start=1):
+            z = l * f + np.sqrt(max(1 - l ** 2, 1e-6)) * rng.normal(size=n)
+            data[f"{dim}{j}"] = np.clip(np.round(3 + 1.05 * z), 1, 5).astype(int)
+    d = pd.DataFrame(data)
+    for c in ("ATT9", "ANX8"):                                              # two reverse-worded items
+        d[c] = 6 - d[c]
+    total = d.drop(columns=["ATT9", "ANX8"]).sum(axis=1) + (6 - d["ATT9"]) + (6 - d["ANX8"])
+    d["achievement"] = np.clip(np.round(0.45 * (total - total.mean()) / total.std(ddof=1) * 12 + 68
+                                        + rng.normal(0, 7, n)), 0, 100).astype(int)   # concurrent criterion
+    d["gpa_next_term"] = np.round(np.clip(2.1 + 0.42 * (total - total.mean()) / total.std(ddof=1)
+                                          + rng.normal(0, 0.45, n), 0, 4), 2)         # predictive criterion
+    d["retest_total"] = np.round(total + rng.normal(0, 4.2, n)).astype(int)
+    d["sex"] = rng.choice(["female", "male"], n)
+    d["grade"] = rng.choice(["grade 10", "grade 11", "grade 12"], n)
+    return d
+
+
+def achievement_test_demo(seed: int = 1602, n: int = 300) -> pd.DataFrame:
+    """A 30-item achievement test scored 0/1, generated from a two-parameter logistic model with a spread of
+    difficulties, one item of near-zero discrimination and one mis-keyed (negatively discriminating) item."""
+    rng = np.random.default_rng(seed)
+    k = 30
+    theta = rng.normal(size=n)
+    b = np.linspace(-2.0, 2.0, k)
+    a = np.clip(rng.normal(1.15, 0.28, k), 0.35, 2.2)
+    P = 1 / (1 + np.exp(-a * (theta[:, None] - b)))
+    X = (rng.random((n, k)) < P).astype(int)
+    X[:, 14] = (rng.random(n) < 0.55).astype(int)                           # an item unrelated to ability
+    X[:, 22] = 1 - X[:, 22]                                                 # a mis-keyed item
+    d = pd.DataFrame(X, columns=[f"I{j:02d}" for j in range(1, k + 1)])
+    d["theta_true"] = np.round(theta, 3)
+    d["sex"] = rng.choice(["female", "male"], n)
+    d["school"] = rng.choice(["Al-Nahda", "Al-Salam", "Al-Orouba"], n)
+    return d
+
+
+def mcq_responses_demo(seed: int = 1603, n: int = 220) -> pd.DataFrame:
+    """Raw multiple-choice answers (A–D) for 20 items: the keys are A for the odd items and C for the even ones,
+    with one dead distractor and one distractor that attracts the stronger examinees."""
+    rng = np.random.default_rng(seed)
+    k = 20
+    theta = rng.normal(size=n)
+    b = np.linspace(-1.6, 1.6, k)
+    keys = {f"Q{j:02d}": ("A" if j % 2 else "C") for j in range(1, k + 1)}
+    cols = {}
+    for j in range(1, k + 1):
+        name = f"Q{j:02d}"
+        p = 0.22 + 0.78 / (1 + np.exp(-1.3 * (theta - b[j - 1])))
+        right = rng.random(n) < p
+        wrong_pool = [o for o in "ABCD" if o != keys[name]]
+        if j == 5:                                                          # one distractor nobody chooses
+            w = rng.choice(wrong_pool[:2], n)
+        elif j == 12:                                                       # a distractor that tempts the strong
+            tempt = (theta > 0.6) & ~right
+            w = np.where(tempt, wrong_pool[0], rng.choice(wrong_pool, n))
+        else:
+            w = rng.choice(wrong_pool, n)
+        cols[name] = np.where(right, keys[name], w)
+    d = pd.DataFrame(cols)
+    d["candidate"] = [f"C{i + 1:03d}" for i in range(n)]
+    return d
+
+
+def raters_demo(seed: int = 1604, n_items: int = 40, n_judges: int = 8) -> pd.DataFrame:
+    """Eight judges rating 40 items on a four-point relevance scale: six judges agree closely, one is systematically
+    lenient and one rates almost at random, so the agreement coefficients have something to find."""
+    rng = np.random.default_rng(seed)
+    severity = np.clip(rng.normal(3.1, 0.75, n_items), 1, 4)
+    out = {}
+    for j in range(1, n_judges + 1):
+        if j == n_judges - 1:                                               # the lenient judge
+            v = np.clip(np.round(severity + 0.8 + rng.normal(0, 0.4, n_items)), 1, 4)
+        elif j == n_judges:                                                 # the erratic judge
+            v = rng.integers(1, 5, n_items)
+        else:
+            v = np.clip(np.round(severity + rng.normal(0, 0.45, n_items)), 1, 4)
+        out[f"judge_{j}"] = v.astype(int)
+    d = pd.DataFrame(out)
+    d.insert(0, "item", [f"Item {i + 1:02d}" for i in range(n_items)])
+    return d
+
+
+def content_validity_demo(seed: int = 1605, n_items: int = 25, n_judges: int = 9) -> pd.DataFrame:
+    """A content-validity panel: nine experts rate 25 draft items for relevance on a four-point scale (1 = not
+    relevant … 4 = highly relevant). Five items are deliberately weak, so they fall below the critical CVR."""
+    rng = np.random.default_rng(seed)
+    quality = np.r_[np.full(n_items - 5, 3.55), np.full(5, 2.15)]
+    rows = []
+    for i in range(n_items):
+        rows.append(np.clip(np.round(rng.normal(quality[i], 0.55, n_judges)), 1, 4).astype(int))
+    d = pd.DataFrame(rows, columns=[f"expert_{j + 1}" for j in range(n_judges)])
+    d.insert(0, "item", [f"Item {i + 1:02d}" for i in range(n_items)])
+    d.insert(1, "dimension", np.repeat(["knowledge", "skills", "attitudes"], [9, 8, 8])[:n_items])
+    return d
