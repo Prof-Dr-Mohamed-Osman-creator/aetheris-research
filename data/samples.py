@@ -976,3 +976,95 @@ def doe_multienv_demo(seed: int = 157) -> pd.DataFrame:
                 rows.append({"location": loc, "season": season, "environment": f"{loc} {season}", "block": b, "genotype": g,
                              "grain_yield_t_ha": round(y, 3)})
     return pd.DataFrame(rows)
+
+
+# ============================================================ v1.15.1 response surface, screening, stability, incomplete blocks
+def rsm_extraction_demo(seed: int = 1511) -> pd.DataFrame:
+    """Central composite design (rotatable, 3 factors, 6 centre points): extraction of phenolics from olive leaves.
+    Temperature (°C), time (min) and ethanol concentration (%); yield (mg GAE/g) and purity (%)."""
+    from analytics import rsm as _r
+    rng = np.random.default_rng(seed)
+    d = _r.ccd(3, center=6, alpha="rotatable", names=["temperature", "time", "ethanol"],
+               lo_hi=[(50, 80), (30, 90), (40, 80)], randomize=False, seed=seed).book
+    x1, x2, x3 = d["x1"].to_numpy(), d["x2"].to_numpy(), d["x3"].to_numpy()
+    d["yield_mg_g"] = (38.5 + 4.1 * x1 + 2.3 * x2 + 3.4 * x3 - 3.2 * x1 ** 2 - 2.1 * x2 ** 2 - 2.8 * x3 ** 2
+                       + 1.6 * x1 * x3 - 0.9 * x1 * x2 + rng.normal(0, 0.55, len(d))).round(2)
+    d["purity_pct"] = (71 - 2.8 * x1 + 1.1 * x2 + 2.2 * x3 - 1.2 * x3 ** 2 + rng.normal(0, 0.8, len(d))).round(2)
+    return d.drop(columns=["type"])
+
+
+def screening_demo(seed: int = 1512) -> pd.DataFrame:
+    """Unreplicated 2^(7-4) fractional factorial screening seven factors of a drip-irrigation trial; only three
+    factors and one interaction are active."""
+    from analytics import rsm as _r
+    rng = np.random.default_rng(seed)
+    names = ["irrigation", "nitrogen", "potassium", "mulch", "spacing", "variety", "biostimulant"]
+    d = _r.frac_factorial(7, 4, names=names, lo_hi=[(60, 100), (100, 200), (0, 60), (0, 1), (20, 40), (0, 1), (0, 1)],
+                          randomize=False, seed=seed).book
+    x = {f"x{i + 1}": d[f"x{i + 1}"].to_numpy() for i in range(7)}
+    d["yield_t_ha"] = (42 + 5.2 * x["x1"] + 3.8 * x["x2"] + 0.4 * x["x3"] - 0.3 * x["x4"] + 2.6 * x["x5"]
+                       + 1.9 * x["x1"] * x["x2"] + rng.normal(0, 0.45, len(d))).round(2)
+    return d.drop(columns=["type"])
+
+
+def taguchi_demo(seed: int = 1513) -> pd.DataFrame:
+    """Taguchi L9 (four factors at three levels) for a seed-priming protocol, each run measured three times."""
+    from analytics import rsm as _r
+    rng = np.random.default_rng(seed)
+    d = _r.taguchi_array("L9 (3^4)", names=["priming_agent", "concentration", "duration", "temperature"]).book
+    base = {1: 0.0, 2: 3.5, 3: 2.0}
+    eff = (d["priming_agent"].map(base) + d["concentration"].map({1: 0.0, 2: 2.2, 3: 3.9})
+           + d["duration"].map({1: 1.0, 2: 2.4, 3: 0.6}) + d["temperature"].map({1: 0.5, 2: 1.8, 3: 0.0}))
+    for i in range(1, 4):
+        d[f"germination_{i}"] = (78 + eff + rng.normal(0, 1.4, len(d))).round(1).clip(0, 100)
+    return d
+
+
+def stability_demo(seed: int = 1514) -> pd.DataFrame:
+    """Twelve wheat genotypes in eight environments (four sites × two seasons), RCBD with three blocks:
+    a wide-adaptation genotype, two responsive ones, one suited to poor sites and one unstable."""
+    rng = np.random.default_rng(seed)
+    sites = {"Siwa": -1.3, "Matrouh": -0.4, "New Valley": 0.3, "Nubaria": 1.4}
+    seasons = {"2023/24": -0.15, "2024/25": 0.15}
+    # (mean effect, slope b on the environmental index, sd of the deviation from that regression)
+    gen = {"Misr 1": (0.55, 1.00, 0.03), "Misr 3": (0.35, 1.05, 0.04), "Giza 171": (0.30, 1.35, 0.04),
+           "Sakha 95": (0.10, 1.30, 0.03), "Sakha 96": (0.00, 0.95, 0.03), "Shandaweel 1": (-0.10, 0.70, 0.04),
+           "Gemmeiza 11": (0.20, 1.00, 0.55), "Gemmeiza 12": (-0.05, 0.60, 0.03), "Sids 12": (0.15, 1.10, 0.04),
+           "Sids 14": (-0.25, 0.85, 0.03), "Line 7": (0.40, 1.00, 0.03), "Line 9": (-0.45, 0.65, 0.50)}
+    rows = []
+    for site, se in sites.items():
+        for season, ss in seasons.items():
+            idx = se + ss
+            for g, (mu, b, sd) in gen.items():
+                dev = rng.normal(0, sd)          # deviation from the genotype's own regression line
+                for blk in range(1, 4):
+                    y = 6.3 + mu + b * idx + dev + rng.normal(0, 0.30)
+                    rows.append({"site": site, "season": season, "environment": f"{site} {season}", "block": blk,
+                                 "genotype": g, "grain_yield_t_ha": round(y, 3)})
+    return pd.DataFrame(rows)
+
+
+def alpha_trial_demo(seed: int = 1515) -> pd.DataFrame:
+    """α-design variety trial: 24 barley lines in blocks of four, three replicates, with a field gradient."""
+    from analytics import ibd as _i
+    rng = np.random.default_rng(seed)
+    lines = [f"BL-{i + 1:02d}" for i in range(24)]
+    d = _i.design_alpha(lines, 4, 3, seed=seed)["book"]
+    eff = dict(zip(lines, np.round(np.linspace(-0.9, 1.1, 24) + rng.normal(0, 0.12, 24), 3)))
+    blk = {b: rng.normal(0, 0.45) for b in d["block"].unique()}
+    d["grain_yield_t_ha"] = (4.6 + d["treatment"].map(eff) + d["block"].map(blk) + rng.normal(0, 0.22, len(d))).round(3)
+    return d.rename(columns={"treatment": "line"})
+
+
+def augmented_nursery_demo(seed: int = 1516) -> pd.DataFrame:
+    """Augmented design: 3 check cultivars in every block plus 30 unreplicated new lines over 5 blocks."""
+    from analytics import ibd as _i
+    rng = np.random.default_rng(seed)
+    checks = ["Giza 168", "Misr 2", "Sakha 95"]
+    new = [f"NL-{i + 1:02d}" for i in range(30)]
+    d = _i.design_augmented(checks, new, blocks=5, seed=seed)["book"]
+    eff = {**{c: v for c, v in zip(checks, [0.35, 0.10, -0.10])},
+           **dict(zip(new, np.round(rng.normal(0.05, 0.55, 30), 3)))}
+    blk = {b: rng.normal(0, 0.6) for b in d["block"].unique()}
+    d["grain_yield_t_ha"] = (5.2 + d["treatment"].map(eff) + d["block"].map(blk) + rng.normal(0, 0.25, len(d))).round(3)
+    return d.rename(columns={"treatment": "entry"})

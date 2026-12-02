@@ -131,15 +131,20 @@ def _guess(cols, role, used):
 def render_doe():
     st.caption("💡 " + tr("Plan, randomize and analyse designed experiments — CRD, RCBD, Latin square, factorial, split plot, split-split plot, "
                          "strip plot, nested and multi-location trials — with the correct error terms, mean separation letters (LSD, Tukey, "
-                         "Duncan, SNK, Scheffé, Dunnett), contrasts and trends, assumption checks, thesis tables and R / Python / Stata code.",
+                         "Duncan, SNK, Scheffé, Dunnett), contrasts and trends, assumption checks, thesis tables and R / Python / Stata code. "
+                         "It also covers response surfaces, screening and Taguchi designs, the stability of varieties across "
+                         "environments (Eberhart-Russell, Shukla, AMMI, GGE) and incomplete block and augmented designs.",
                          "خطِّط للتجارب العاملية والحقلية ووزِّعها عشوائياً وحلِّلها — العشوائي الكامل، والقطاعات العشوائية الكاملة، والمربع اللاتيني، "
                          "والعاملية، والقطع المنشقة والمنشقة مرتين، والشرائح المتعامدة، والمتداخلة، والتجارب متعددة المواقع — بالأخطاء التجريبية الصحيحة، "
                          "وحروف مقارنة المتوسطات (LSD وتوكي ودنكن وSNK وشيفيه ودانيت)، والمقارنات المتعامدة والاتجاهات، والتحقق من الافتراضات، "
-                         "وجداول الرسائل العلمية، وكود R وPython وStata."))
+                         "وجداول الرسائل العلمية، وكود R وPython وStata. ويضم كذلك سطح الاستجابة وتصاميم الفرز وتاغوتشي، "
+                         "وتحليل ثبات الأصناف عبر البيئات (إبرهارت-راسل وشوكلا وAMMI وGGE)، والقطاعات غير الكاملة والتصميم المعزز."))
     guided = st.radio(tr("Mode", "الوضع"), ["guided", "expert"], horizontal=True, key="doe_mode",
                       format_func=lambda m: tr("🧭 Guided (explanations)", "🧭 موجَّه (مع الشرح)") if m == "guided" else tr("🎛️ Expert (all options)", "🎛️ خبير (كل الخيارات)")) == "guided"
     tabs = st.tabs([tr("🧭 Design advisor", "🧭 مستشار التصميم"), tr("🗂️ Plan & randomize", "🗂️ التخطيط والتوزيع العشوائي"),
-                    tr("📊 Analyse an experiment", "📊 تحليل تجربة"), tr("🌍 Combined analysis (locations / seasons)", "🌍 التحليل التجميعي (مواقع / مواسم)")])
+                    tr("📊 Analyse an experiment", "📊 تحليل تجربة"), tr("🌍 Combined analysis (locations / seasons)", "🌍 التحليل التجميعي (مواقع / مواسم)"),
+                    tr("📈 Response surface", "📈 سطح الاستجابة"), tr("🔍 Screening & Taguchi", "🔍 الفرز وتاغوتشي"),
+                    tr("🧬 Stability across environments", "🧬 الثبات عبر البيئات"), tr("🧩 Incomplete blocks", "🧩 القطاعات غير الكاملة")])
     with tabs[0], guard():
         _advisor(guided)
     with tabs[1], guard():
@@ -148,6 +153,15 @@ def render_doe():
         _analyse(guided)
     with tabs[3], guard():
         _combined(guided)
+    from analytics import doe2_ui as d2
+    with tabs[4], guard():
+        d2.render_rsm(guided)
+    with tabs[5], guard():
+        d2.render_screening(guided)
+    with tabs[6], guard():
+        d2.render_stability(guided)
+    with tabs[7], guard():
+        d2.render_ibd(guided)
 
 
 # ---------------------------------------------------------- advisor
@@ -508,12 +522,15 @@ def _nonparametric(a, design):
     from analytics import inferential as inf
     if design == "crd":
         T = a.factors["treatment"]
-        res = inf.kruskal_wallis([g[a.y].to_numpy(float) for _, g in a.data.groupby(T)])
+        groups = [g[a.y].to_numpy(float) for _, g in a.data.groupby(T)]
+        if len(groups) < 3 or min(len(x) for x in groups) < 2:
+            return None
+        res = inf.kruskal_wallis(groups)
         return tr(f"Non-parametric alternative (Kruskal-Wallis): H = {res.statistic:.3f}, p = {_fp(res.p)}.",
                   f"البديل اللامعلمي (كروسكال-واليس): H = {res.statistic:.3f}، p = {_fp(res.p)}.")
     if design == "rcbd":
         piv = a.data.pivot_table(index=a.factors["block"], columns=a.factors["treatment"], values=a.y)
-        if piv.isna().any().any():
+        if piv.isna().any().any() or piv.shape[1] < 3 or piv.shape[0] < 2:
             return None
         res = inf.friedman(piv)
         return tr(f"Non-parametric alternative (Friedman): χ² = {res.statistic:.3f}, p = {_fp(res.p)}.",

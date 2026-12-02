@@ -17,7 +17,7 @@ A complete research workflow inside one integrated environment:
 
 ## Current Status
 
-- Version: `1.15.0-alpha`
+- Version: `1.15.1-alpha`
 - Live: https://aetheris-research.streamlit.app
 - Languages: English + Arabic (full RTL support)
 - ✅ Data Hub: file upload, World Bank WDI, FRED, Data Basket (multi-dataset memory + merge)
@@ -43,6 +43,7 @@ A complete research workflow inside one integrated environment:
 - ✅ **v1.14.2 — Data Hub phase 2 (agriculture, climate, electricity):** FAOSTAT for 245+ countries since 1961 — every domain from FAO's public bulk files without an account (downloaded once, kept as a compact Parquet copy, queries in under a second), or through the FAOSTAT API with the researcher's free account; climate for countries, first-level regions (3,776 governorates / provinces / states, with names) and points — World Bank Climate Change Knowledge Portal (ERA5 1950–present, CRU TS since 1901, CMIP6 ensemble median / p10 / p90 under SSP1-2.6 … SSP5-8.5 to 2100), NASA POWER agro-climatology (daily / monthly since 1981), Open-Meteo ERA5 daily weather since 1940 (with FAO-56 ET₀) and CMIP6 HighResMIP daily projections to 2050; Ember electricity generation, capacity, demand and power-sector emissions (yearly / monthly). Parsers checked on real provider snapshots (`tests/fixtures/v114`).
 - ✅ **v1.14.3 — chart legends:** every chart's horizontal legend now sits at the bottom edge of the figure, below the x-axis title and the source note, instead of on the axis labels (where a click on it hid series by accident); applied once to every chart through the platform's plotly wrapper, so exports and reports get it too. Two duplicate widget keys fixed (RICE coalition vs. RD covariates in the Impact lab; structural VAR vs. survival in the Econometrics lab).
 - ✅ **v1.15 — Design & Analysis of Experiments wing:** design advisor; randomized field plans with field books and replicate numbers from power; CRD, RCBD, Latin square, factorials in CRD / RCBD, split plot (CRD and RCBD), split-split plot, strip plot, nested designs and combined analysis over locations / seasons (Bartlett homogeneity, environments random or fixed), each with its error strata; mean separation letters with LSD (and Bonferroni), Tukey-Kramer, Duncan, SNK, Scheffé and Dunnett; thesis two-way tables with letters, simple effects, split-plot standard errors of differences (Gomez & Gomez); orthogonal polynomial and custom contrasts; Shapiro-Wilk, Bartlett, Brown-Forsythe and Tukey non-additivity checks, CVs, transformations, non-parametric alternatives and ANCOVA; methodology, references, interpretation, Excel / Word and R / Python / Stata code. Validated against R (agricolae, aov with Error strata, multcomp) in `tests/test_doe.py`.
+- ✅ **v1.15.1 — response surfaces, screening designs, variety stability and incomplete blocks** (four more tabs in the Experiments wing): central composite and Box-Behnken designs with lack of fit, canonical analysis, contour / 3-D surfaces, steepest ascent and ridge paths, and multi-response optimisation by desirability; fractional factorials 2^(k−p) with generators, resolution and the full alias structure, Plackett-Burman designs, Taguchi arrays (L4–L27) with signal-to-noise ratios, and Lenth effects with half-normal and Pareto plots; BIB, lattice, α (Patterson-Williams) and augmented designs, generated and analysed intra-block with adjusted means, the design's standard errors of a difference and its efficiency factor; and stability across environments — Eberhart-Russell, Finlay-Wilkinson, Shukla, Wricke, AMMI with Gollob degrees of freedom and AMMI1 / AMMI2 biplots, GGE which-won-where and mean-vs-stability biplots, Huehn / Nassar-Huehn / Kang non-parametric measures and a consensus ranking. Validated against R (`rsm`, `agricolae`) in `tests/test_rsm.py`, `tests/test_gxe.py` and `tests/test_ibd.py`.
 
 ## Project Structure
 
@@ -121,6 +122,11 @@ aetheris-research/
 │   ├── assistant_ui.py        # v1.12 AI Research Assistant wing
 │   ├── dashboard.py           # v1.12 KPIs, early-warning signals, KLR signals approach, scenarios
 │   ├── dashboard_ui.py        # v1.12 Decision Dashboard wing
+│   ├── rsm.py                 # v1.15.1 response surface, fractional factorial, Plackett-Burman, Taguchi
+│   ├── gxe.py                 # v1.15.1 stability: Eberhart-Russell, Shukla, Wricke, AMMI, GGE, non-parametric
+│   ├── ibd.py                 # v1.15.1 incomplete blocks: BIB, lattice, α-designs, augmented (Federer)
+│   ├── doe2_report.py         # v1.15.1 methodology, references, interpretation, R / Python / Stata code
+│   ├── doe2_ui.py             # v1.15.1 wing tabs: response surface, screening, stability, incomplete blocks
 │   ├── doe.py                 # v1.15 experimental designs: ANOVA with error strata, mean separation (agricolae), contrasts, planning
 │   ├── doe_report.py          # v1.15 methodology, references, interpretation, R / Python / Stata code
 │   ├── doe_ui.py              # v1.15 Design & Analysis of Experiments wing
