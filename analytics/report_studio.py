@@ -18,6 +18,8 @@ import zipfile
 import numpy as np
 import pandas as pd
 
+from core.utils import is_text
+
 REF_RX = re.compile(r"\((1[89]|20)\d\d[a-z]?\)|\b(1[89]|20)\d\d\.\s")
 NUM_RX = re.compile(r"(?<![\w.])[-−]?\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\w])|(?<![\w.])[-−]?\d*\.?\d+(?:[eE][-+]?\d+)?(?![\w])")
 AR_RX = re.compile(r"[؀-ۿ]")
@@ -39,7 +41,7 @@ def _fmt_df(df: pd.DataFrame, d: int = 4) -> pd.DataFrame:
         out = out.reset_index()
     out.columns = [str(c) for c in out.columns]
     for c in out.columns:                      # numbers that arrive as text (tables pre-formatted for Word) become numbers again
-        if out[c].dtype == object:
+        if is_text(out[c]):
             out[c] = out[c].map(lambda v: np.nan if isinstance(v, str) and v.strip().lower() in ("nan", "none", "nat", "") else v)
             conv = pd.to_numeric(out[c], errors="coerce")
             if conv.notna().sum() == out[c].replace("", np.nan).notna().sum() and conv.notna().any():

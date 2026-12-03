@@ -16,7 +16,7 @@ from analytics import report_studio as rs
 from analytics import ts_ui as tu
 from core import report_store as store
 from core.memory import active_name, get_memory, has_data, set_memory
-from core.utils import guard, tr, is_ar, insight
+from core.utils import guard, insight, is_ar, is_text, tr
 
 PAL = ch.PALETTES["academic"]
 COL = {"green": "#2e7d32", "amber": "#f9a825", "red": "#c62828", "na": "#9e9e9e"}
@@ -111,7 +111,7 @@ def _ews():
     t = c1.selectbox(tr("Time", "الزمن"), times, key="db_t")
     inds = c2.multiselect(tr("Indicators to monitor", "المؤشرات المراد مراقبتها"), num, num[:6], key="db_i", placeholder=tr("Choose…", "اختر…"))
     unit = None
-    cats = [c for c in df.columns if df[c].dtype == object and 1 < df[c].nunique() <= 300]
+    cats = [c for c in df.columns if is_text(df[c]) and 1 < df[c].nunique() <= 300]
     if cats:
         u = c3.selectbox(tr("Unit (optional)", "الوحدة (اختياري)"), [None] + cats, key="db_u", format_func=lambda v: tr("All (mean)", "الكل (متوسط)") if v is None else v)
         if u:

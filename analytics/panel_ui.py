@@ -19,7 +19,7 @@ from analytics import panel_report as pr
 from analytics import reg_report as rp
 from analytics import ts_ui as tu
 from core.memory import active_name
-from core.utils import guard, tr, is_ar, insight, excel_download
+from core.utils import excel_download, guard, insight, is_ar, is_text, tr
 
 PAL = ch.PALETTES["academic"]
 _disp, _chart, _code, _lang = tu._disp, tu._chart, tu._code, tu._lang
@@ -74,7 +74,7 @@ def render_panel(df):
     c1, c2 = st.columns(2)
     with c1:
         ent = st.multiselect(tr("Unit identifier(s)", "معرّف الوحدة"), [c for c in cols if c not in tcols],
-                             default=[c for c in cols if c not in tcols and df[c].dtype == object][:1], key="pn_ent",
+                             default=[c for c in cols if c not in tcols and is_text(df[c])][:1], key="pn_ent",
                              placeholder=tr("Choose…", "اختر…"))
     with c2:
         tvar = st.selectbox(tr("Time variable", "المتغير الزمني"), tcols or cols, key="pn_t")
@@ -88,7 +88,7 @@ def render_panel(df):
     with c3:
         logs = st.multiselect(tr("Take logs of", "أخذ اللوغاريتم لـ"), [y] + x, key="pn_log", placeholder=tr("None", "لا شيء"))
     filters = {}
-    others = [c for c in df.columns if df[c].dtype == object and c not in ent]
+    others = [c for c in df.columns if is_text(df[c]) and c not in ent]
     if others:
         with st.expander(tr("Filters", "المرشحات"), expanded=False):
             fc = st.columns(min(3, len(others)))

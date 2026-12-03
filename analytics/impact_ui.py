@@ -19,7 +19,7 @@ from analytics import reg_report as rp
 from analytics import spatial as sp
 from analytics import ts_ui as tu
 from core.memory import active_name, get_memory, has_data, set_memory
-from core.utils import tr, is_ar, insight, excel_download
+from core.utils import excel_download, insight, is_ar, is_text, tr
 
 PAL = ch.PALETTES["academic"]
 _disp, _code, _lang = tu._disp, tu._code, tu._lang
@@ -138,7 +138,7 @@ def _binary(df):
 
 
 def _cats(df, maxlev=400):
-    return [c for c in df.columns if 1 < df[c].nunique() <= maxlev and (df[c].dtype == object or str(df[c].dtype) == "category" or "id" in c.lower()
+    return [c for c in df.columns if 1 < df[c].nunique() <= maxlev and (is_text(df[c]) or str(df[c].dtype) == "category" or "id" in c.lower()
                                                                          or c.lower() in ("district", "country", "region", "village", "station", "unit"))]
 
 
@@ -438,7 +438,7 @@ def _spatial_auto(df):
                "اعتماد سالب (نمط رقعة الشطرنج)." if m["p (permutation)"] < 0.05 else "لا ارتباط مكاني معنوي.") +
                f" تحليل LISA: {cnt.get('HH', 0)} بؤر ساخنة (مرتفع-مرتفع)، و{cnt.get('LL', 0)} بؤر باردة (منخفض-منخفض)، و{cnt.get('HL', 0) + cnt.get('LH', 0)} قيم شاذة مكانياً."))
     with st.expander(tr("🎯 Policy targeting: priority areas", "🎯 استهداف السياسات: المناطق ذات الأولوية"), expanded=False):
-        idc = next((c for c in d.columns if d[c].dtype == object), None)
+        idc = next((c for c in d.columns if is_text(d[c])), None)
         tgt = d.assign(cluster=L.cluster, Ii=L.Ii, p=L["p (permutation)"])
         st.caption(tr("Cold spots (LL) are spatially concentrated lows — candidates for area-based programmes; hot spots may serve as growth poles.",
                       "البؤر الباردة (منخفض-منخفض) تجمعات للقيم المنخفضة — مرشحة لبرامج موجهة جغرافياً؛ والبؤر الساخنة قد تكون أقطاب نمو."))
@@ -555,7 +555,7 @@ def _spatial_reg(df):
     if "impacts" in f:
         with st.expander(tr("🎯 Policy simulation: a local investment and its spillovers", "🎯 محاكاة السياسة: استثمار محلي وآثاره الانتشارية"), expanded=False):
             a, b, c = st.columns(3)
-            idc = next((cc for cc in d.columns if d[cc].dtype == object), None)
+            idc = next((cc for cc in d.columns if is_text(d[cc])), None)
             labels = d[idc].astype(str).tolist() if idc else [str(i) for i in range(len(d))]
             who = a.selectbox(tr("Location receiving the investment", "الموقع المستفيد من الاستثمار"), range(len(d)), format_func=lambda i: labels[i], key="sr_who")
             v = b.selectbox(tr("Variable increased", "المتغير الذي يزداد"), xs, key="sr_v")
