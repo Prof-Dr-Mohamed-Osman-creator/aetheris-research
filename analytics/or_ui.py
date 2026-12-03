@@ -10,13 +10,20 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from analytics import charts as ch
+from analytics import decision as dcn
+from analytics import descriptive as ds
+from analytics import inventory as ivy
 from analytics import lp as lpm
 from analytics import milp as mim
 from analytics import network as nwk
 from analytics import or_report as orr
+from analytics import queueing as qng
+from analytics import stoch_report as srp
 from analytics import transport as trp
 from analytics import ts_ui as tu
 from analytics.doe_ui import _chart, _lang, _table, PAL
+from core.memory import get_memory, has_data
+from data import samples as smp
 from core.utils import excel_download, guard, insight, is_ar, tr
 
 _code = tu._code
@@ -73,8 +80,8 @@ def _insight(text: str):
     insight(text)
 
 
-def _methodology(kind, **kw):
-    meth, refs = orr.methodology(kind, _lang(), **kw)
+def _methodology(kind, module=orr, **kw):
+    meth, refs = module.methodology(kind, _lang(), **kw)
     with st.expander(tr("📝 Methodology paragraph & references", "📝 فقرة المنهجية والمراجع")):
         st.text_area("m", meth, height=230, key=f"or_meth_{kind}_{kw.get('tag','')}",
                      label_visibility="collapsed")
@@ -136,28 +143,39 @@ def render_operations():
         "transshipment and the Hungarian assignment method; networks — shortest path, spanning tree, "
         "maximum flow with its minimum cut, minimum-cost flow; and project management — the critical path "
         "with every float, PERT with the probability of finishing on time, crashing as a time-cost "
-        "trade-off, resource levelling and a Monte Carlo of the schedule.",
+        "trade-off, resource levelling and a Monte Carlo of the schedule; inventory — the EOQ family, "
+        "reorder points with safety stock and the newsvendor; queues — the Markovian models, M/G/1 and the "
+        "economics of capacity, each checked against a simulation; and decision analysis — the criteria "
+        "for ignorance, expected value and regret, decision trees, the value of information, utility, and "
+        "the risk-efficiency family.",
         "الأمثلية والجدولة: البرمجة الخطية بجداول السمبلكس مكتوبةً خطوةً خطوة، والمسألة الثنائية، وتحليل "
         "الحساسية الكامل؛ والبرمجة الصحيحة والمختلطة بالفرع والحد وشجرته، وقطوع جومري، والعائلات المعتادة "
         "(الحقيبة، والتكلفة الثابتة، وتغطية المجموعات، وتحديد المواقع)؛ والنقل بالركن الشمالي الغربي وأقل "
         "تكلفة وفوجل ثم MODI، مع الشحن العابر والطريقة المجرية للتخصيص؛ والشبكات — أقصر مسار، وأصغر شجرة "
         "ممتدة، وأقصى تدفق بأصغر قطع، والتدفق الأقل تكلفة؛ وإدارة المشروعات — المسار الحرج بكل الفوائض، "
         "وPERT باحتمال الإنجاز في الموعد، وضغط المشروع بالموازنة بين الوقت والتكلفة، وتسوية الموارد، "
-        "ومحاكاة مونت كارلو للجدول."))
+        "ومحاكاة مونت كارلو للجدول؛ والمخزون — عائلة الكمية الاقتصادية، ونقاط إعادة الطلب بمخزون الأمان، "
+        "وأنموذج بائع الصحف؛ وصفوف الانتظار — النماذج الماركوفية وM/G/1 واقتصاديات الطاقة، وكلها مفحوصة "
+        "في مقابل محاكاة؛ وتحليل القرار — محكّات عدم التأكد، والقيمة المتوقعة والندم، وأشجار القرار، "
+        "وقيمة المعلومات، والمنفعة، وعائلة كفاءة المخاطرة."))
     guided = st.radio(tr("Mode", "الوضع"), ["guided", "expert"], horizontal=True, key="or_mode",
                       format_func=lambda m: tr("🧭 Guided (explanations)", "🧭 موجَّه (مع الشرح)")
                       if m == "guided" else tr("🎛️ Expert (all options)", "🎛️ خبير (كل الخيارات)")) == "guided"
-    pages = ["lp", "integer", "transport", "network", "project"]
+    pages = ["lp", "integer", "transport", "network", "project", "inventory", "queue", "decision"]
     labels = {"lp": tr("📐 Linear programming", "📐 البرمجة الخطية"),
               "integer": tr("🔢 Integer programming", "🔢 البرمجة الصحيحة"),
               "transport": tr("🚚 Transportation & assignment", "🚚 النقل والتخصيص"),
               "network": tr("🕸️ Networks", "🕸️ الشبكات"),
-              "project": tr("📅 Project management", "📅 إدارة المشروعات")}
+              "project": tr("📅 Project management", "📅 إدارة المشروعات"),
+              "inventory": tr("📦 Inventory", "📦 المخزون"),
+              "queue": tr("⏳ Queues", "⏳ صفوف الانتظار"),
+              "decision": tr("🎲 Decision & risk", "🎲 القرار والمخاطرة")}
     page = st.radio(tr("Model", "الأنموذج"), pages, horizontal=True, key="or_page",
                     format_func=lambda p: labels[p], label_visibility="collapsed")
     with guard():
         {"lp": _lp_page, "integer": _int_page, "transport": _tr_page,
-         "network": _nw_page, "project": _pj_page}[page](guided)
+         "network": _nw_page, "project": _pj_page, "inventory": _inv_page,
+         "queue": _q_page, "decision": _dec_page}[page](guided)
 
 
 # ==========================================================
@@ -1614,3 +1632,1485 @@ def _pj_res(p, acts, guided):
             "لا تُحرّك التسوية إلا الأنشطة التي لها فائض، فلا يتأخر الموعد النهائي أبداً؛ وإنما تستخدم "
             "السعة التي يتركها المسار الحرج في غيره لتسطيح الذروة. وإذا بقيت الذروة فوق المتاح فلا بد من "
             "تمديد المشروع أو توفير موارد أكثر."))
+
+
+# ==========================================================
+# 6. inventory  (v2.0.1)
+# ==========================================================
+def _inv_page(guided):
+    if guided:
+        st.info(tr(
+            "How much to order, and when. The order quantity balances two costs that pull against each "
+            "other — ordering often is expensive in order costs, ordering rarely in holding — and the "
+            "optimum is where the two are equal. When demand is uncertain a second question arises: how "
+            "much to hold as a buffer, which is a decision about how often you are willing to run out.",
+            "كم تطلب، ومتى. فكمية الطلب توازن بين تكلفتين تتنازعان — فتكرار الطلب مكلف في تكاليف الطلب، "
+            "وتقليله مكلف في التخزين — والحل الأمثل حيث تتساويان. وإذا كان الطلب غير مؤكد نشأ سؤال ثانٍ: "
+            "كم تحتفظ احتياطاً، وهو قرارٌ في عدد المرات التي تقبل أن تنفد فيها."))
+    sub = st.radio(tr("Model", "الأنموذج"), ["eoq", "stochastic", "newsvendor", "abc"],
+                   horizontal=True, key="or_inv_sub",
+                   format_func=lambda s: {"eoq": tr("📏 Order quantity (EOQ family)",
+                                                    "📏 كمية الطلب (عائلة EOQ)"),
+                                          "stochastic": tr("🛡️ Reorder point & safety stock",
+                                                           "🛡️ نقطة إعادة الطلب ومخزون الأمان"),
+                                          "newsvendor": tr("📰 Newsvendor (one period)",
+                                                           "📰 بائع الصحف (فترة واحدة)"),
+                                          "abc": tr("🔤 ABC / VED", "🔤 تصنيف ABC و VED")}[s])
+    {"eoq": _inv_eoq, "stochastic": _inv_stoch, "newsvendor": _inv_news, "abc": _inv_abc}[sub](guided)
+
+
+def _inv_eoq(guided):
+    kind = st.radio(tr("Which case", "أي حالة"), ["basic", "production", "backorder", "discount", "multi"],
+                    horizontal=True, key="or_eoq_kind",
+                    format_func=lambda k: {"basic": tr("plain EOQ", "الكمية الاقتصادية"),
+                                           "production": tr("made in batches (EPQ)", "الإنتاج بدفعات"),
+                                           "backorder": tr("shortages allowed", "يُسمح بالعجز"),
+                                           "discount": tr("quantity discount", "خصم الكمية"),
+                                           "multi": tr("several items, one limit",
+                                                       "عدة أصناف ومورد محدود")}[k])
+    if kind == "multi":
+        _inv_multi(guided)
+        return
+    if kind == "discount":
+        _inv_discount(guided)
+        return
+    c1, c2, c3, c4 = st.columns(4)
+    D = float(c1.number_input(tr("Demand per period", "الطلب في الفترة"), 1.0, value=12000.0,
+                              key="or_eoq_d"))
+    S = float(c2.number_input(tr("Cost per order", "تكلفة الطلب الواحد"), 0.01, value=150.0,
+                              key="or_eoq_s"))
+    H = float(c3.number_input(tr("Holding cost per unit per period", "تكلفة تخزين الوحدة في الفترة"),
+                              0.0001, value=4.5, key="or_eoq_h"))
+    uc = float(c4.number_input(tr("Unit purchase cost (optional)", "تكلفة شراء الوحدة (اختياري)"), 0.0,
+                               value=0.0, key="or_eoq_c"))
+    extra = {}
+    if kind == "production":
+        extra["P"] = float(st.number_input(tr("Production rate per period", "معدل الإنتاج في الفترة"),
+                                           D + 0.01, value=max(20000.0, D * 1.6), key="or_eoq_p"))
+    if kind == "backorder":
+        extra["B"] = float(st.number_input(tr("Shortage cost per unit per period",
+                                              "تكلفة العجز للوحدة في الفترة"), 0.0001, value=12.0,
+                                           key="or_eoq_b"))
+    lead = float(st.number_input(tr("Lead time (same units as the period)",
+                                    "فترة التوريد (بوحدات الفترة نفسها)"), 0.0, value=0.0,
+                                 key="or_eoq_l"))
+    try:
+        if kind == "production":
+            r = ivy.epq(D, S, H, extra["P"], uc)
+        elif kind == "backorder":
+            r = ivy.eoq_backorders(D, S, H, extra["B"], uc)
+        else:
+            r = ivy.eoq(D, S, H, uc, lead_time=lead)
+    except ValueError as ex_:
+        st.error(str(ex_))
+        return
+    cc = st.columns(4)
+    cc[0].metric(tr("Order quantity Q*", "الكمية المثلى"), f"{r.quantity:,.2f}")
+    cc[1].metric(tr("Orders per period", "عدد الطلبات"), f"{r.orders:,.3f}")
+    cc[2].metric(tr("Cycle length", "طول الدورة"), f"{r.cycle:,.4f}")
+    cc[3].metric(tr("Total cost", "التكلفة الكلية"), f"{r.total:,.2f}")
+    _table(_flat(r.table), digits=4)
+    _inv_curve(r)
+    for n in r.note:
+        st.info(n)
+    with st.expander(tr("What if a different quantity is ordered?", "وماذا لو طُلبت كمية أخرى؟"),
+                     expanded=guided):
+        used = float(st.number_input(tr("Quantity actually ordered", "الكمية المطلوبة فعلاً"), 1.0,
+                                     value=float(np.round(r.quantity / 100) * 100 or r.quantity),
+                                     key="or_eoq_used"))
+        sv = ivy.sensitivity(D, S, H, used)
+        st.metric(tr("Extra cost", "التكلفة الإضافية"), f"{sv['extra cost %']:.3f}%")
+        _table(_flat(sv["table"]))
+        st.caption(sv["note"][0])
+    txt = _inv_interpret(r, kind)
+    _insight(txt)
+    meth, refs = _methodology("eoq", module=srp, model={"basic": "EOQ", "production": "EPQ",
+                                                        "backorder": "EOQ with backorders"}[kind],
+                              Q=r.quantity, D=D, S=S, H=H, total=r.total, tag=f"eoq{kind}")
+    _exports({tr("Summary", "الملخص"): r.table, tr("Cost curve", "منحنى التكلفة"): r.curve},
+             "aetheris_eoq", f"or_eoq_{kind}", meth, refs, txt,
+             tr("Inventory: order quantity", "المخزون: كمية الطلب"))
+    _code(srp.code("eoq", D=D, S=S, H=H), f"or_eoq_code_{kind}")
+
+
+def _inv_interpret(r, kind) -> str:
+    if is_ar():
+        s = (f"الكمية المثلى {r.quantity:,.2f} وحدة، أي {r.orders:,.3f} طلبية في الفترة وكل دورة "
+             f"{r.cycle:,.4f}. وتكلفة التخزين {r.holding:,.2f} وتكلفة الطلب {r.ordering:,.2f}")
+        s += (f" وتكلفة العجز {r.shortage:,.2f}" if r.shortage > 1e-9 else "")
+        s += f"، فالإجمالي {r.total:,.2f}. "
+        if abs(r.holding - r.ordering) < 1e-6:
+            s += "وتساوي تكلفتا التخزين والطلب عند الحل الأمثل، وهو أسرع تحقّقٍ من الحساب. "
+        if "maximum shortage" in r.extras:
+            s += (f"والعجز المخطَّط {r.extras['maximum shortage']:,.2f} وحدة، أي "
+                  f"{100 * r.extras['fraction of time out of stock']:.1f}% من الدورة. ")
+        if r.extras.get("reorder point"):
+            s += f"ويُطلب عند انخفاض المخزون إلى {r.extras['reorder point']:,.2f}. "
+        return s
+    s = (f"The optimal quantity is {r.quantity:,.2f} units — {r.orders:,.3f} orders per period, a cycle of "
+         f"{r.cycle:,.4f}. Holding costs {r.holding:,.2f} and ordering {r.ordering:,.2f}")
+    s += (f", shortages {r.shortage:,.2f}" if r.shortage > 1e-9 else "")
+    s += f", for a total of {r.total:,.2f}. "
+    if abs(r.holding - r.ordering) < 1e-6:
+        s += "Holding and ordering cost are equal at the optimum, which is the quickest check. "
+    if "maximum shortage" in r.extras:
+        s += (f"The planned shortage is {r.extras['maximum shortage']:,.2f} units — "
+              f"{100 * r.extras['fraction of time out of stock']:.1f}% of each cycle. ")
+    if r.extras.get("reorder point"):
+        s += f"Reorder when stock falls to {r.extras['reorder point']:,.2f}. "
+    return s
+
+
+def _inv_curve(r):
+    d = r.curve
+    fig = go.Figure()
+    for i, col in enumerate(["holding", "ordering", "shortage"]):
+        if col in d and float(d[col].abs().max()) > 1e-12:
+            fig.add_trace(go.Scatter(x=d["Q"], y=d[col], mode="lines", name=tr(col, col),
+                                     line=dict(color=PAL[(i + 1) % len(PAL)], width=2, dash="dot")))
+    fig.add_trace(go.Scatter(x=d["Q"], y=d["total"], mode="lines", name=tr("total", "الإجمالي"),
+                             line=dict(color=PAL[0], width=3)))
+    fig.add_vline(x=float(r.quantity), line_dash="dash", line_color="#c0392b",
+                  annotation_text=tr("Q*", "الكمية المثلى"))
+    ch.style_academic(fig, tr("Cost against order quantity", "التكلفة في مقابل كمية الطلب"),
+                      x_title=tr("order quantity", "كمية الطلب"), y_title=tr("cost", "التكلفة"),
+                      rtl=is_ar())
+    _chart(fig, "or_inv_curve", "eoq_curve")
+    st.caption(tr(
+        "The total curve is flat near its minimum, which is the most useful practical fact about the "
+        "model: a convenient round quantity close to Q* costs very little more than the exact figure.",
+        "منحنى الإجمالي مسطَّح قرب أدنى نقطته، وهذه أنفع حقيقة عملية في الأنموذج: فالكمية المستديرة "
+        "المريحة القريبة من Q* تكلّف أكثر من الرقم الدقيق بقليل جداً."))
+
+
+def _inv_discount(guided):
+    c1, c2, c3 = st.columns(3)
+    D = float(c1.number_input(tr("Demand per period", "الطلب في الفترة"), 1.0, value=5000.0,
+                              key="or_qd_d"))
+    S = float(c2.number_input(tr("Cost per order", "تكلفة الطلب"), 0.01, value=49.0, key="or_qd_s"))
+    rate = float(c3.number_input(tr("Holding rate (share of unit cost)", "معدل التخزين (نسبة من التكلفة)"),
+                                 0.0001, 2.0, 0.20, key="or_qd_r"))
+    incr = st.checkbox(tr("Incremental discount (the price applies only above each break)",
+                          "خصم تدريجي (السعر يطبَّق على ما فوق كل حد فقط)"), value=False,
+                       key="or_qd_inc")
+    d = _grid(pd.DataFrame({"from quantity": [0.0, 1000.0, 2000.0], "price": [5.00, 4.80, 4.75]}),
+              "or_qd_grid", tr("Each price band: the quantity it starts at, and the price",
+                               "كل نطاق سعري: الكمية التي يبدأ عندها، والسعر"), height=180)
+    if not st.button(tr("▶️ Compare the bands", "▶️ قارن النطاقات"), key="or_qd_run", type="primary"):
+        return
+    try:
+        d = d.dropna(subset=["from quantity", "price"]).sort_values("from quantity")
+        r = ivy.quantity_discount(D, S, d["from quantity"], d["price"], holding_rate=rate,
+                                  incremental=incr)
+    except ValueError as ex_:
+        st.error(str(ex_))
+        return
+    cc = st.columns(3)
+    cc[0].metric(tr("Order", "اطلب"), f"{r['quantity']:,.2f}")
+    cc[1].metric(tr("At a price of", "بسعر"), f"{r['price']:,.4g}")
+    cc[2].metric(tr("Total cost", "التكلفة الكلية"), f"{r['total']:,.2f}")
+    _table(_flat(r["table"]), digits=3)
+    st.info(r["note"][0])
+    if guided:
+        st.caption(tr(
+            "Every band must be tested: the discount makes the total-cost curve jump down at each break, "
+            "so a larger order than the EOQ can be cheaper once the lower price applies to the whole "
+            "order — and a band whose own EOQ lies outside it can never be optimal, which is why those "
+            "rows are marked infeasible rather than simply having a higher cost.",
+            "يجب اختبار كل نطاق: فالخصم يجعل منحنى التكلفة يهبط هبوطاً مفاجئاً عند كل حد، فتصير كميةٌ "
+            "أكبر من الكمية الاقتصادية أرخص متى طُبِّق السعر الأدنى على الطلبية كلها — والنطاق الذي تقع "
+            "كميته الاقتصادية خارجه لا يكون أمثل أبداً، ولهذا تُعلَّم تلك الصفوف بأنها غير ممكنة لا بأن "
+            "تكلفتها أعلى."))
+    meth, refs = _methodology("eoq", module=srp, model="EOQ with quantity discounts",
+                              Q=r["quantity"], D=D, S=S, H=rate * r["price"], total=r["total"],
+                              discount=True, tag="qd")
+    _insight(r["note"][0])
+    _exports({tr("Bands", "النطاقات"): r["table"]}, "aetheris_discount", "or_qd", meth, refs,
+             r["note"][0], tr("Quantity discounts", "خصم الكمية"))
+    _code(srp.code("eoq", D=D, S=S, H=rate * r["price"]), "or_qd_code")
+
+
+def _inv_multi(guided):
+    c1, c2 = st.columns(2)
+    kind = c1.radio(tr("The shared limit is", "المورد المشترك هو"), ["budget", "space"],
+                    horizontal=True, key="or_mi_kind",
+                    format_func=lambda k: tr("money tied up in stock", "رأس المال المرتبط بالمخزون")
+                    if k == "budget" else tr("warehouse space", "مساحة المخزن"))
+    limit = float(c2.number_input(tr("How much is available (0 = no limit)", "المتاح (0 = بلا حد)"), 0.0,
+                                  value=3000.0, key="or_mi_lim"))
+    d = _grid(pd.DataFrame({"item": ["seed", "fertiliser", "feed"],
+                            "demand": [1000.0, 500.0, 2000.0],
+                            "order cost": [50.0, 75.0, 30.0],
+                            "holding cost": [5.0, 8.0, 3.0],
+                            "unit cost or space": [20.0, 40.0, 10.0]}), "or_mi_grid", height=190)
+    if not st.button(tr("▶️ Solve", "▶️ حُلّ"), key="or_mi_run", type="primary"):
+        return
+    try:
+        d = d.dropna(subset=["demand", "order cost", "holding cost"])
+        r = ivy.multi_item(d["demand"], d["order cost"], d["holding cost"],
+                           unit_cost=(d["unit cost or space"] if kind == "budget" else None),
+                           space=(d["unit cost or space"] if kind == "space" else None),
+                           limit=(limit if limit > 0 else None), names=d["item"].astype(str), kind=kind)
+    except ValueError as ex_:
+        st.error(str(ex_))
+        return
+    cc = st.columns(4)
+    cc[0].metric(tr("Total cost", "التكلفة الكلية"), f"{r['total']:,.2f}")
+    cc[1].metric(tr("Without the limit", "بلا قيد"), f"{r['unconstrained total']:,.2f}")
+    cc[2].metric(tr("θ (shadow price)", "θ (السعر الظلي)"), f"{r['theta']:,.6g}")
+    cc[3].metric(tr("Resource used", "المورد المستخدم"), f"{r['resource used']:,.2f}")
+    _table(_flat(r["table"]))
+    for n in r["note"]:
+        st.info(n)
+    if guided and r["theta"] > 0:
+        st.caption(tr(
+            f"Relaxing the limit by one unit would lower the total cost by about {r['theta']:,.6g} — the "
+            "same reading a shadow price has in a linear programme, and the figure to compare against "
+            "what more space or capital would cost.",
+            f"إرخاء القيد بوحدة واحدة يخفّض التكلفة الكلية بنحو {r['theta']:,.6g} — وهو المعنى نفسه "
+            "للسعر الظلي في البرمجة الخطية، والرقم الذي يُقارن بما تكلّفه مساحةٌ أو رأس مالٍ إضافي."))
+    meth, refs = _methodology("eoq", module=srp, model="multi-item EOQ", Q=float(r["table"]["order quantity"].iloc[0]),
+                              D=float(r["table"]["demand"].sum()), S=float(r["table"]["order cost"].mean()),
+                              H=float(r["table"]["holding cost"].mean()), total=r["total"], multi=True,
+                              theta=r["theta"], tag="mi")
+    _insight(r["note"][0])
+    _exports({tr("Items", "الأصناف"): r["table"]}, "aetheris_multi_item", "or_mi", meth, refs,
+             r["note"][0], tr("Multi-item inventory", "المخزون متعدد الأصناف"))
+
+
+def _inv_stoch(guided):
+    c1, c2, c3 = st.columns(3)
+    d = float(c1.number_input(tr("Mean demand per period", "متوسط الطلب في الفترة"), 0.0, value=100.0,
+                              key="or_sb_d"))
+    sd = float(c2.number_input(tr("Std dev of demand", "الانحراف المعياري للطلب"), 0.0, value=15.0,
+                               key="or_sb_sd"))
+    L = float(c3.number_input(tr("Lead time (periods)", "فترة التوريد (فترات)"), 0.0, value=4.0,
+                              key="or_sb_l"))
+    c1, c2, c3 = st.columns(3)
+    sl = float(c1.slider(tr("Cycle service level", "مستوى خدمة الدورة"), 0.50, 0.999, 0.95, 0.005,
+                         key="or_sb_sl"))
+    sdl = float(c2.number_input(tr("Std dev of the lead time (0 if fixed)",
+                                   "الانحراف المعياري لفترة التوريد (0 إذا ثابتة)"), 0.0, value=0.0,
+                                key="or_sb_sdl"))
+    Q = float(c3.number_input(tr("Order quantity (for the fill rate)", "كمية الطلب (لمعدل التلبية)"),
+                              1.0, value=400.0, key="or_sb_q"))
+    try:
+        r = ivy.reorder_point(d, sd, L, sl, sdl)
+        fr = ivy.fill_rate(d, sd, L, Q, service=sl)
+    except ValueError as ex_:
+        st.error(str(ex_))
+        return
+    cc = st.columns(4)
+    cc[0].metric("z", f"{r['z']:.4f}")
+    cc[1].metric(tr("Safety stock", "مخزون الأمان"), f"{r['safety stock']:,.2f}")
+    cc[2].metric(tr("Reorder point", "نقطة إعادة الطلب"), f"{r['reorder point']:,.2f}")
+    cc[3].metric(tr("Fill rate", "معدل التلبية"), f"{100 * fr['fill rate']:.3f}%")
+    _table(_flat(r["table"]))
+    _inv_service_chart(r, sl)
+    for n in r["note"]:
+        st.info(n)
+    st.info(fr["note"][0])
+    with st.expander(tr("Continuous review against periodic review", "المراجعة المستمرة والدورية"),
+                     expanded=guided):
+        c1, c2, c3 = st.columns(3)
+        S_ = float(c1.number_input(tr("Cost per order", "تكلفة الطلب"), 0.01, value=150.0,
+                                   key="or_sb_s"))
+        H_ = float(c2.number_input(tr("Holding cost per unit", "تكلفة تخزين الوحدة"), 0.0001,
+                                   value=4.5, key="or_sb_h"))
+        R_ = float(c3.number_input(tr("Review interval (0 = use the EOQ cycle)",
+                                      "فترة المراجعة (0 = دورة الكمية الاقتصادية)"), 0.0, value=0.0,
+                                   key="or_sb_r"))
+        pc = ivy.policy_compare(d * 1.0, sd, L, S_, H_, service=sl,
+                                review=(R_ if R_ > 0 else None))
+        _table(_flat(pc["table"]))
+        for n in pc["note"]:
+            st.info(n)
+    txt = _sb_interpret(r, fr)
+    _insight(txt)
+    meth, refs = _methodology("stochastic_inv", module=srp, service=sl, z=r["z"],
+                              ss=r["safety stock"], rop=r["reorder point"],
+                              sigma=r["sigma over lead time"], lead_variable=(sdl > 0), tag="sb")
+    _exports({tr("Summary", "الملخص"): r["table"], tr("Service curve", "منحنى الخدمة"): r["curve"]},
+             "aetheris_safety_stock", "or_sb", meth, refs, txt,
+             tr("Reorder point and safety stock", "نقطة إعادة الطلب ومخزون الأمان"))
+    _code(srp.code("stochastic_inv"), "or_sb_code")
+
+
+def _sb_interpret(r, fr) -> str:
+    if is_ar():
+        return (f"مستوى خدمة الدورة {100 * r['service level']:.1f}% يستلزم z = {r['z']:.4f}، فمخزون "
+                f"الأمان {r['safety stock']:,.2f} ونقطة إعادة الطلب {r['reorder point']:,.2f}، على انحراف "
+                f"معياري خلال فترة التوريد قدره {r['sigma over lead time']:,.2f}. ومعدل التلبية الناتج "
+                f"{100 * fr['fill rate']:.2f}%، وهو أعلى من مستوى خدمة الدورة دائماً لأن النفاد في آخر "
+                "الدورة يترك معظم طلب تلك الدورة ملبَّى بالفعل. والعجز المتوقع في الدورة "
+                f"{fr['expected shortage per cycle']:,.3f} وحدة.")
+    return (f"A {100 * r['service level']:.1f}% cycle service level needs z = {r['z']:.4f}, so the safety "
+            f"stock is {r['safety stock']:,.2f} and the reorder point {r['reorder point']:,.2f}, against a "
+            f"standard deviation over the lead time of {r['sigma over lead time']:,.2f}. The resulting "
+            f"fill rate is {100 * fr['fill rate']:.2f}% — always the higher of the two measures, because a "
+            "stockout late in the cycle leaves most of that cycle's demand already served. The expected "
+            f"shortage per cycle is {fr['expected shortage per cycle']:,.3f} units.")
+
+
+def _inv_service_chart(r, sl):
+    d = r["curve"]
+    fig = go.Figure(go.Scatter(x=d["service level"], y=d["safety stock"], mode="lines",
+                               line=dict(color=PAL[0], width=3), name=tr("safety stock", "مخزون الأمان")))
+    fig.add_vline(x=float(sl), line_dash="dash", line_color="#c0392b")
+    fig.add_hline(y=float(r["safety stock"]), line_dash="dot", line_color="#999")
+    fig.update_xaxes(tickformat=".0%")
+    ch.style_academic(fig, tr("What each extra point of availability costs in stock",
+                              "ما تكلّفه كل نقطة توافرٍ إضافية من المخزون"),
+                      x_title=tr("cycle service level", "مستوى خدمة الدورة"),
+                      y_title=tr("safety stock", "مخزون الأمان"), rtl=is_ar())
+    _chart(fig, "or_inv_service", "safety_stock")
+    st.caption(tr(
+        "The curve climbs steeply at the top: going from 95% to 99% costs far more stock than going from "
+        "80% to 90% did. That is the trade-off to put in front of whoever sets the service target.",
+        "يرتفع المنحنى ارتفاعاً حاداً في أعلاه: فالانتقال من 95% إلى 99% يكلّف من المخزون أكثر بكثير مما "
+        "كلّفه الانتقال من 80% إلى 90%. وهذه هي المفاضلة التي تُعرض على من يحدّد مستوى الخدمة."))
+
+
+def _inv_news(guided):
+    if guided:
+        st.info(tr(
+            "One order for a single selling period, with no second chance: a newspaper, a seasonal crop, "
+            "a batch of vaccine. The answer depends on the *ratio* of the two mistakes — one unit too many "
+            "against one too few — and not at all on their size.",
+            "طلبٌ واحد لفترة بيعٍ واحدة بلا فرصة ثانية: صحيفة، أو محصول موسمي، أو دفعة تطعيم. والجواب "
+            "يتوقف على نسبة الخطأين — وحدة زائدة في مقابل وحدة ناقصة — لا على حجمهما قطعاً."))
+    c1, c2, c3, c4 = st.columns(4)
+    c = float(c1.number_input(tr("Cost per unit", "تكلفة الوحدة"), 0.0, value=10.0, key="or_nv_c"))
+    p = float(c2.number_input(tr("Selling price", "سعر البيع"), 0.0, value=25.0, key="or_nv_p"))
+    s = float(c3.number_input(tr("Salvage value", "قيمة التخلص"), 0.0, value=5.0, key="or_nv_s"))
+    pen = float(c4.number_input(tr("Penalty per unit short", "غرامة الوحدة الناقصة"), 0.0, value=0.0,
+                                key="or_nv_pen"))
+    how = st.radio(tr("Demand is", "الطلب"), ["continuous", "discrete"], horizontal=True,
+                   key="or_nv_how",
+                   format_func=lambda h: tr("a distribution (mean and sd)", "توزيع (متوسط وانحراف)")
+                   if h == "continuous" else tr("a list of outcomes with probabilities",
+                                                "قائمة نتائج باحتمالاتها"))
+    try:
+        if how == "continuous":
+            c1, c2, c3 = st.columns(3)
+            mu = float(c1.number_input(tr("Mean demand", "متوسط الطلب"), 0.0, value=200.0,
+                                       key="or_nv_mu"))
+            sg = float(c2.number_input(tr("Std dev", "الانحراف المعياري"), 0.0001, value=40.0,
+                                       key="or_nv_sd"))
+            dist = c3.selectbox(tr("Distribution", "التوزيع"), ["normal", "uniform", "poisson"],
+                                key="or_nv_dist")
+            r = ivy.newsvendor(c, p, s, pen, mean=mu, sd=sg, distribution=dist)
+        else:
+            d = _grid(pd.DataFrame({"demand": [100.0, 150.0, 200.0, 250.0, 300.0],
+                                    "probability": [0.1, 0.2, 0.4, 0.2, 0.1]}), "or_nv_grid",
+                      height=220)
+            d = d.dropna(subset=["demand", "probability"])
+            r = ivy.newsvendor(c, p, s, pen, demand_values=d["demand"],
+                               probabilities=d["probability"])
+    except ValueError as ex_:
+        st.error(str(ex_))
+        return
+    cc = st.columns(4)
+    cc[0].metric(tr("Order", "اطلب"), f"{r['quantity']:,.2f}")
+    cc[1].metric(tr("Critical ratio", "النسبة الحرجة"), f"{r['critical ratio']:.4f}")
+    cc[2].metric(tr("Cost of one too many", "تكلفة وحدة زائدة"), f"{r['overage cost']:,.4g}")
+    cc[3].metric(tr("Cost of one too few", "تكلفة وحدة ناقصة"), f"{r['underage cost']:,.4g}")
+    if "table" in r:
+        _table(_flat(r["table"]))
+    if "curve" in r and r["curve"] is not None:
+        _inv_news_chart(r)
+    for n in r["note"]:
+        st.info(n)
+    txt = " ".join(r["note"])
+    _insight(txt)
+    meth, refs = _methodology("newsvendor", module=srp, Q=r["quantity"], co=r["overage cost"],
+                              cu=r["underage cost"], ratio=r["critical ratio"],
+                              discrete=(how == "discrete"), tag="nv")
+    sheets = {tr("Summary", "الملخص"): pd.DataFrame(
+        {"Quantity": [tr("Order", "الكمية"), tr("Critical ratio", "النسبة الحرجة"),
+                      tr("Overage cost", "تكلفة الزيادة"), tr("Underage cost", "تكلفة النقص")],
+         "Value": [r["quantity"], r["critical ratio"], r["overage cost"], r["underage cost"]]})}
+    if "table" in r:
+        sheets[tr("Demand", "الطلب")] = r["table"]
+    _exports(sheets, "aetheris_newsvendor", "or_nv", meth, refs, txt,
+             tr("Newsvendor model", "أنموذج بائع الصحف"))
+    _code(srp.code("newsvendor"), "or_nv_code")
+
+
+def _inv_news_chart(r):
+    d = r["curve"]
+    fig = go.Figure(go.Scatter(x=d["Q"], y=d["expected profit"], mode="lines",
+                               line=dict(color=PAL[0], width=3), name=tr("expected profit", "الربح المتوقع")))
+    fig.add_vline(x=float(r["quantity"]), line_dash="dash", line_color="#c0392b",
+                  annotation_text=tr("Q*", "الكمية المثلى"))
+    ch.style_academic(fig, tr("Expected profit against the order quantity",
+                              "الربح المتوقع في مقابل كمية الطلب"),
+                      x_title=tr("order quantity", "كمية الطلب"),
+                      y_title=tr("expected profit", "الربح المتوقع"), rtl=is_ar())
+    _chart(fig, "or_nv_curve", "newsvendor")
+
+
+def _inv_abc(guided):
+    how = st.radio(tr("The value of each item is", "قيمة كل صنف"), ["direct", "usage"],
+                   horizontal=True, key="or_abc_how",
+                   format_func=lambda h: tr("entered as annual value", "مُدخلة كقيمة سنوية") if h == "direct"
+                   else tr("annual usage × unit cost", "الاستخدام السنوي × تكلفة الوحدة"))
+    if how == "usage":
+        base = smp.stock_items_demo().rename(columns={"criticality": "criticality (V/E/D)"})
+        d = _grid(st.session_state.get("or_abc_udata", base).copy(), "or_abc_ugrid", height=420)
+        try:
+            d = d.dropna(subset=["annual usage", "unit cost"])
+            d = pd.DataFrame({"item": d["item"].astype(str),
+                              "annual value": d["annual usage"].to_numpy(float)
+                              * d["unit cost"].to_numpy(float),
+                              "criticality (V/E/D)": d.get("criticality (V/E/D)")})
+        except (KeyError, ValueError) as ex_:
+            st.error(tr(f"The columns 'annual usage' and 'unit cost' are needed: {ex_}",
+                        f"يلزم العمودان 'annual usage' و'unit cost': {ex_}"))
+            return
+        st.caption(tr("Annual value is usage × cost, which is what the classification ranks on — not the "
+                      "unit price. A cheap item used constantly outranks an expensive one bought once.",
+                      "القيمة السنوية هي الاستخدام × التكلفة، وهي ما يُرتَّب عليه التصنيف — لا سعر "
+                      "الوحدة. فالصنف الرخيص الدائم الاستخدام يتقدّم على الغالي الذي يُشترى مرة."))
+    else:
+        d = _grid(pd.DataFrame({"item": [f"P{i + 1}" for i in range(10)],
+                                "annual value": [48000.0, 43000, 15000, 9000, 8500, 4000, 2500, 1500, 900,
+                                                 500],
+                                "criticality (V/E/D)": ["V", "E", "D", "V", "E", "D", "D", "V", "E",
+                                                        "D"]}), "or_abc_grid", height=380)
+    c1, c2 = st.columns(2)
+    a_cut = float(c1.slider(tr("Class A up to this share of value", "الفئة A حتى هذه النسبة من القيمة"),
+                            0.5, 0.95, 0.80, 0.01, key="or_abc_a"))
+    b_cut = float(c2.slider(tr("Class B up to", "الفئة B حتى"), a_cut + 0.01, 0.99, 0.95, 0.01,
+                            key="or_abc_b"))
+    try:
+        d = d.dropna(subset=["annual value"])
+        crit = d["criticality (V/E/D)"] if d["criticality (V/E/D)"].notna().any() else None
+        r = ivy.abc_analysis(d["annual value"], names=d["item"].astype(str),
+                             cuts=(a_cut, b_cut), criticality=crit)
+    except (ValueError, KeyError) as ex_:
+        st.error(str(ex_))
+        return
+    _table(_flat(r["summary"]))
+    _abc_chart(r)
+    _table(_flat(r["table"]))
+    if "matrix" in r:
+        st.markdown("##### " + tr("ABC against criticality", "ABC في مقابل الأهمية"))
+        _table(_flat(r["matrix"]))
+    for n in r["note"]:
+        st.info(n)
+    txt = " ".join(r["note"])
+    _insight(txt)
+    a_rows = r["summary"][r["summary"]["class"] == "A"]
+    meth, refs = _methodology("abc", module=srp, n_items=len(r["table"]),
+                              a_items=int(a_rows["items"].sum()),
+                              a_value=float(a_rows["share of value"].sum()),
+                              ved=("matrix" in r), tag="abc")
+    _exports({tr("Items", "الأصناف"): r["table"], tr("Summary", "الملخص"): r["summary"]},
+             "aetheris_abc", "or_abc", meth, refs, txt, tr("ABC analysis", "تحليل ABC"))
+    _code(srp.code("abc"), "or_abc_code")
+
+
+def _abc_chart(r):
+    t = r["table"]
+    from plotly.subplots import make_subplots
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+    colour = {"A": PAL[0], "B": PAL[2], "C": "#bbb"}
+    fig.add_trace(go.Bar(x=t["item"].astype(str), y=t["annual value"],
+                         marker_color=[colour.get(c, PAL[1]) for c in t["class"]],
+                         name=tr("annual value", "القيمة السنوية")), secondary_y=False)
+    fig.add_trace(go.Scatter(x=t["item"].astype(str), y=t["cumulative share"], mode="lines+markers",
+                             line=dict(color="#c0392b", width=3),
+                             name=tr("cumulative share", "النسبة التراكمية")), secondary_y=True)
+    fig.update_yaxes(tickformat=".0%", secondary_y=True,
+                     title_text=tr("cumulative share of value", "النسبة التراكمية من القيمة"))
+    ch.style_academic(fig, tr("The Pareto curve: a few items carry most of the value",
+                              "منحنى باريتو: قليل من الأصناف يحمل معظم القيمة"),
+                      x_title="", y_title=tr("annual value", "القيمة السنوية"), rtl=is_ar())
+    _chart(fig, "or_abc_chart", "abc_pareto")
+
+
+# ==========================================================
+# 7. queues  (v2.0.1)
+# ==========================================================
+def _q_page(guided):
+    if guided:
+        st.info(tr(
+            "A queue forms whenever arrivals and service are both irregular — even when there is enough "
+            "capacity on average. That is the whole subject: a system busy 90% of the time holds roughly "
+            "twice the queue of one busy 80% of the time, and will deteriorate sharply if demand rises a "
+            "little, so capacity should be read off that curve rather than from a target utilisation.",
+            "يتكوّن الصف كلما كان الوصول والخدمة غير منتظمين — حتى إذا كانت الطاقة كافية في المتوسط. "
+            "وهذا هو الموضوع كله: فالنظام المشغول 90% من الوقت يحمل نحو ضعف صفِّ النظام المشغول 80%، "
+            "ويتدهور تدهوراً حاداً إذا زاد الطلب قليلاً، فينبغي أن تُقرأ الطاقة من هذا المنحنى لا من "
+            "نسبة استخدام مستهدفة."))
+    model = st.selectbox(tr("Model", "الأنموذج"),
+                         ["mm1", "mmc", "mm1k", "mmck", "finite", "mg1", "priority"],
+                         key="or_q_model",
+                         format_func=lambda m: {
+                             "mm1": "M/M/1 — " + tr("one server, unlimited queue",
+                                                    "منفذ واحد وصف غير محدود"),
+                             "mmc": "M/M/c — " + tr("c servers sharing one queue",
+                                                    "c منافذ تتقاسم صفاً واحداً"),
+                             "mm1k": "M/M/1/K — " + tr("one server, limited room",
+                                                       "منفذ واحد ومكان محدود"),
+                             "mmck": "M/M/c/K — " + tr("c servers, limited room",
+                                                       "c منافذ ومكان محدود"),
+                             "finite": tr("Finite source — machine repair",
+                                          "مجتمع محدود — إصلاح الآلات"),
+                             "mg1": "M/G/1 — " + tr("any service distribution", "أي توزيع للخدمة"),
+                             "priority": tr("Priority classes", "أصناف بأولويات")}[m])
+    if model == "priority":
+        _q_priority(guided)
+        return
+    c1, c2, c3, c4 = st.columns(4)
+    if model == "finite":
+        M = int(c1.number_input(tr("Units in the population", "عدد الوحدات"), 1, 500, 10, key="or_q_M"))
+        lam = float(c2.number_input(tr("Failure rate per running unit", "معدل تعطل الوحدة العاملة"),
+                                    0.0001, value=0.05, key="or_q_lf"))
+        mu = float(c3.number_input(tr("Repair rate per channel", "معدل الإصلاح للمنفذ"), 0.0001,
+                                   value=0.5, key="or_q_mr"))
+        c = int(c4.number_input(tr("Repair channels", "عدد منافذ الإصلاح"), 1, max(M, 1), 2,
+                                key="or_q_cr"))
+        try:
+            q = qng.finite_source(M, lam, mu, c)
+        except ValueError as ex_:
+            st.error(str(ex_))
+            return
+    elif model == "mg1":
+        lam = float(c1.number_input(tr("Arrival rate λ", "معدل الوصول λ"), 0.0001, value=0.8,
+                                    key="or_q_lg"))
+        es = float(c2.number_input(tr("Mean service time", "متوسط زمن الخدمة"), 0.0001, value=1.0,
+                                   key="or_q_es"))
+        sd = float(c3.number_input(tr("Std dev of service time", "الانحراف المعياري لزمن الخدمة"), 0.0,
+                                   value=1.0, key="or_q_sg"))
+        c4.metric(tr("Coefficient of variation", "معامل الاختلاف"), f"{sd / max(es, 1e-9):.4f}")
+        try:
+            q = qng.mg1(lam, es, sd)
+        except ValueError as ex_:
+            st.error(str(ex_))
+            return
+        mu, c = 1 / es, 1
+    else:
+        lam = float(c1.number_input(tr("Arrival rate λ", "معدل الوصول λ"), 0.0001, value=8.0,
+                                    key="or_q_l"))
+        mu = float(c2.number_input(tr("Service rate μ per server", "معدل الخدمة μ للمنفذ"), 0.0001,
+                                   value=10.0, key="or_q_m"))
+        c = int(c3.number_input(tr("Servers c", "عدد المنافذ c"), 1, 60,
+                                1 if model in ("mm1", "mm1k") else 3, key="or_q_c",
+                                disabled=model in ("mm1", "mm1k")))
+        c = 1 if model in ("mm1", "mm1k") else c
+        K = int(c4.number_input(tr("Room in the system K", "سعة النظام K"), 1, 500, max(5, c + 3),
+                                key="or_q_k", disabled=model in ("mm1", "mmc")))
+        try:
+            q = {"mm1": lambda: qng.mm1(lam, mu),
+                 "mmc": lambda: qng.mmc(lam, mu, c),
+                 "mm1k": lambda: qng.mm1k(lam, mu, K),
+                 "mmck": lambda: qng.mmck(lam, mu, c, K)}[model]()
+        except ValueError as ex_:
+            st.error(str(ex_))
+            return
+    if not q.stable:
+        st.error(q.note[0])
+        st.info(tr("Raise the service rate or add servers, then try again.",
+                   "ارفع معدل الخدمة أو أضف منافذ ثم أعد المحاولة."))
+        return
+    cc = st.columns(5)
+    cc[0].metric("ρ", f"{q.rho:.4f}")
+    cc[1].metric("L", f"{q.L:,.4f}")
+    cc[2].metric("Lq", f"{q.Lq:,.4f}")
+    cc[3].metric("W", f"{q.W:,.4f}")
+    cc[4].metric("Wq", f"{q.Wq:,.4f}")
+    _table(_flat(q.summary()))
+    if q.distribution is not None and len(q.distribution):
+        _q_dist_chart(q)
+    for n in q.note:
+        st.info(n)
+    if guided:
+        st.caption(tr(
+            "Little's law — L = λW and Lq = λWq — holds for any stable queue whatever the distributions, "
+            "so it is the quickest check that a set of figures is consistent.",
+            "قانون ليتل — L = λW وLq = λWq — يصحّ لأي صفٍّ مستقر أيّاً كانت التوزيعات، فهو أسرع تحقّقٍ "
+            "من تماسك الأرقام."))
+    _q_load_chart(q, lam, mu, c, model)
+    if model in ("mm1", "mmc", "mm1k", "mmck"):
+        with st.expander(tr("Check against a simulation", "الفحص في مقابل محاكاة"), expanded=guided):
+            n = int(st.number_input(tr("Customers to simulate", "عدد العملاء في المحاكاة"), 2000,
+                                    400000, 60000, step=10000, key="or_q_n"))
+            cap = q.extras.get("capacity K") if model in ("mm1k", "mmck") else None
+            cmp = qng.compare_with_formula(lam, mu, c, int(cap) if cap else None, n=n, seed=20250)
+            _table(_flat(cmp))
+            sim = qng.simulate(lam, mu, c, int(cap) if cap else None, n=n, seed=20250)
+            _q_wait_chart(sim)
+            _table(_flat(pd.DataFrame({tr("percentile", "المئين"): list(sim["percentiles of Wq"]),
+                                       tr("waiting time", "زمن الانتظار"):
+                                       list(sim["percentiles of Wq"].values())})))
+            for nt in sim["note"]:
+                st.info(nt)
+    with st.expander(tr("How many servers should there be?", "كم ينبغي أن يكون عدد المنافذ؟"),
+                     expanded=False):
+        c1, c2, c3 = st.columns(3)
+        cw = float(c1.number_input(tr("Cost of one customer waiting, per period",
+                                      "تكلفة انتظار عميل في الفترة"), 0.0, value=25.0, key="or_q_cw"))
+        cs = float(c2.number_input(tr("Cost of one server, per period", "تكلفة المنفذ في الفترة"), 0.0,
+                                   value=18.0, key="or_q_cs"))
+        which = c3.radio(tr("Charge waiting on", "تُحسب تكلفة الانتظار على"), ["L", "Lq"],
+                         horizontal=True, key="or_q_which",
+                         format_func=lambda w: tr("everyone in the system", "كل من في النظام")
+                         if w == "L" else tr("only those queueing", "المنتظرين فقط"))
+        o = qng.optimal_servers(lam, mu, cw, cs, in_system=(which == "L"))
+        _table(_flat(o["table"]))
+        _q_cost_chart(o)
+        for nt in o["note"]:
+            st.info(nt)
+    txt = _q_interpret(q)
+    _insight(txt)
+    meth, refs = _methodology("queue", module=srp, model=q.model, lam=q.arrival, mu=q.service,
+                              c=q.servers, rho=q.rho, L=q.L, Lq=q.Lq, W=q.W, Wq=q.Wq,
+                              simulated=model in ("mm1", "mmc", "mm1k", "mmck"),
+                              loss=q.extras.get("loss fraction"),
+                              cv=q.extras.get("coefficient of variation C"), tag=model)
+    _exports({tr("Measures", "المقاييس"): q.summary(),
+              tr("Distribution", "التوزيع"): (q.distribution if q.distribution is not None
+                                              else pd.DataFrame())},
+             "aetheris_queue", f"or_q_{model}", meth, refs, txt, tr("Queueing model", "أنموذج صفوف الانتظار"))
+    _code(srp.code("queue", lam=lam, mu=mu, c=c), f"or_q_code_{model}")
+
+
+def _q_interpret(q) -> str:
+    if is_ar():
+        s = (f"نسبة استخدام النظام {100 * q.rho:.2f}%، وفيه {q.L:,.4f} عميلاً منهم {q.Lq:,.4f} في "
+             f"الانتظار. ويمضي العميل {q.W:,.4f} في النظام منها {q.Wq:,.4f} انتظاراً. ")
+        if "Erlang C: P(wait)" in q.extras:
+            s += f"واحتمال الانتظار أصلاً {q.extras['Erlang C: P(wait)']:.4f}. "
+        if "loss fraction" in q.extras:
+            s += (f"ويُردّ {100 * q.extras['loss fraction']:.3f}% من الوافدين لامتلاء النظام، فالإنتاجية "
+                  f"{q.extras['effective arrival rate']:,.4f} لا {q.arrival:,.4f}. ")
+        if "availability" in q.extras:
+            s += f"ونسبة التوافر {100 * q.extras['availability']:.2f}%. "
+        return s
+    s = (f"The system is {100 * q.rho:.2f}% utilised and holds {q.L:,.4f} customers, of whom {q.Lq:,.4f} "
+         f"are waiting. A customer spends {q.W:,.4f} in the system, {q.Wq:,.4f} of it waiting. ")
+    if "Erlang C: P(wait)" in q.extras:
+        s += f"The chance of having to wait at all is {q.extras['Erlang C: P(wait)']:.4f}. "
+    if "loss fraction" in q.extras:
+        s += (f"{100 * q.extras['loss fraction']:.3f}% of arrivals are turned away because the system is "
+              f"full, so throughput is {q.extras['effective arrival rate']:,.4f} rather than "
+              f"{q.arrival:,.4f}. ")
+    if "availability" in q.extras:
+        s += f"Availability is {100 * q.extras['availability']:.2f}%. "
+    return s
+
+
+def _q_dist_chart(q):
+    d = q.distribution
+    keep = d[d["P(n)"] > 1e-5].head(40)
+    fig = go.Figure(go.Bar(x=keep["n"], y=keep["P(n)"], marker_color=PAL[0],
+                           name=tr("P(n)", "احتمال n")))
+    fig.add_vline(x=float(q.L), line_dash="dash", line_color="#c0392b",
+                  annotation_text=tr("L (average)", "المتوسط L"))
+    ch.style_academic(fig, tr("How many are in the system at a random moment",
+                              "عدد من في النظام في لحظة عشوائية"),
+                      x_title=tr("customers in the system", "العملاء في النظام"),
+                      y_title=tr("probability", "الاحتمال"), rtl=is_ar())
+    _chart(fig, "or_q_dist", "queue_distribution")
+    shown = float(keep["P(n)"].sum())
+    if shown < 0.995:
+        st.caption(tr(
+            f"The bars cover {100 * shown:.1f}% of the probability; the rest is a long thin tail of busier "
+            "states, which is what a heavily loaded queue looks like. The averages above are computed "
+            "from the whole distribution, not from the bars.",
+            f"تغطي الأعمدة {100 * shown:.1f}% من الاحتمال، والباقي ذيلٌ طويل رقيق من حالات أكثر "
+            "ازدحاماً، وهذه صورة الصف المحمَّل بشدة. والمتوسطات أعلاه محسوبة من التوزيع كله لا من "
+            "الأعمدة."))
+
+
+def _q_load_chart(q, lam, mu, c, model):
+    """How the queue grows as the load rises — the non-linearity that governs capacity planning."""
+    rows = []
+    hi = c * mu * 0.995
+    for x in np.linspace(max(lam * 0.2, 1e-6), hi, 80):
+        try:
+            qq = (qng.mm1(x, mu) if c == 1 and model not in ("mm1k", "mmck") else
+                  qng.mmc(x, mu, c) if model not in ("mm1k", "mmck") else
+                  (qng.mm1k(x, mu, int(q.extras.get("capacity K", 5))) if c == 1
+                   else qng.mmck(x, mu, c, int(q.extras.get("capacity K", c + 3)))))
+        except ValueError:
+            continue
+        if qq.stable and np.isfinite(qq.Lq):
+            rows.append({"λ": x, "ρ": qq.rho, "Lq": qq.Lq, "Wq": qq.Wq})
+    d = pd.DataFrame(rows)
+    if not len(d):
+        return
+    fig = go.Figure(go.Scatter(x=d["ρ"], y=d["Lq"], mode="lines", line=dict(color=PAL[0], width=3),
+                               name="Lq"))
+    fig.add_vline(x=float(q.rho), line_dash="dash", line_color="#c0392b",
+                  annotation_text=tr("now", "الآن"))
+    fig.update_xaxes(tickformat=".0%")
+    ch.style_academic(fig, tr("The queue against utilisation — why 90% busy is not 'nearly full'",
+                              "الصف في مقابل نسبة الاستخدام — لماذا 90% ليست «شبه ممتلئ»"),
+                      x_title=tr("utilisation ρ", "نسبة الاستخدام ρ"),
+                      y_title=tr("customers waiting", "عدد المنتظرين"), rtl=is_ar())
+    _chart(fig, "or_q_load", "queue_load")
+    st.caption(tr(
+        "The curve is a hyperbola, not a line: the last few percentage points of capacity carry most of "
+        "the waiting. A system planned at the knee of this curve has no room for a bad week.",
+        "المنحنى قطع زائد لا خط مستقيم: فالنقاط المئوية الأخيرة من الطاقة تحمل معظم الانتظار. والنظام "
+        "المخطَّط عند منعطف هذا المنحنى لا يحتمل أسبوعاً سيئاً."))
+
+
+def _q_wait_chart(sim):
+    w = sim["waits"]
+    fig = go.Figure(go.Histogram(x=w, nbinsx=60, marker_color=PAL[0],
+                                 name=tr("waiting time", "زمن الانتظار")))
+    fig.add_vline(x=float(np.mean(w)), line_dash="dash", line_color="#c0392b",
+                  annotation_text=tr("mean", "المتوسط"))
+    fig.add_vline(x=float(sim["percentiles of Wq"]["P50"]), line_dash="dot", line_color="#2e8b57",
+                  annotation_text=tr("median", "الوسيط"))
+    ch.style_academic(fig, tr("The distribution of the wait, not just its average",
+                              "توزيع زمن الانتظار لا متوسطه فقط"),
+                      x_title=tr("time waiting", "زمن الانتظار"), y_title=tr("customers", "العملاء"),
+                      rtl=is_ar())
+    _chart(fig, "or_q_wait", "wait_distribution")
+
+
+def _q_cost_chart(o):
+    d = o["table"][o["table"]["stable"]]
+    if not len(d):
+        return
+    fig = go.Figure()
+    for i, col in enumerate(["waiting cost", "service cost"]):
+        fig.add_trace(go.Scatter(x=d["servers"], y=d[col], mode="lines+markers",
+                                 line=dict(color=PAL[(i + 1) % len(PAL)], width=2, dash="dot"),
+                                 name=tr(col, col)))
+    fig.add_trace(go.Scatter(x=d["servers"], y=d["total cost"], mode="lines+markers",
+                             line=dict(color=PAL[0], width=3), name=tr("total", "الإجمالي")))
+    fig.add_vline(x=int(o["servers"]), line_dash="dash", line_color="#c0392b")
+    ch.style_academic(fig, tr("The cost of waiting against the cost of capacity",
+                              "تكلفة الانتظار في مقابل تكلفة الطاقة"),
+                      x_title=tr("servers", "عدد المنافذ"), y_title=tr("cost per period", "التكلفة"),
+                      rtl=is_ar())
+    _chart(fig, "or_q_cost", "server_cost")
+
+
+def _q_priority(guided):
+    st.caption(tr("Class 1 is served first. Give each class its arrival and service rate.",
+                  "يُخدم الصنف 1 أولاً. أعطِ كل صنف معدل وصوله وخدمته."))
+    d = _grid(pd.DataFrame({"class": [1, 2, 3], "arrival rate": [0.3, 0.5, 0.4],
+                            "service rate": [2.0, 2.0, 2.0]}), "or_qp_grid", height=180)
+    c = int(st.number_input(tr("Servers", "عدد المنافذ"), 1, 20, 1, key="or_qp_c"))
+    try:
+        d = d.dropna(subset=["arrival rate", "service rate"])
+        r = qng.priority(d["arrival rate"], d["service rate"], servers=c)
+    except ValueError as ex_:
+        st.error(str(ex_))
+        return
+    st.metric(tr("Total utilisation", "نسبة الاستخدام الكلية"), f"{100 * r['total utilisation']:.2f}%")
+    _table(_flat(r["table"]))
+    fig = go.Figure()
+    t = r["table"]
+    fig.add_trace(go.Bar(x=t["class"].astype(str), y=t["Wq"], marker_color=PAL[0],
+                         name=tr("with priority", "بالأولوية")))
+    fig.add_trace(go.Scatter(x=t["class"].astype(str), y=t["Wq without priority"], mode="lines+markers",
+                             line=dict(color="#c0392b", width=3, dash="dash"),
+                             name=tr("if all classes were alike", "لو تساوت الأصناف")))
+    ch.style_academic(fig, tr("What priority does to each class's wait",
+                              "ما تفعله الأولوية بانتظار كل صنف"),
+                      x_title=tr("class", "الصنف"), y_title=tr("time waiting", "زمن الانتظار"),
+                      rtl=is_ar())
+    _chart(fig, "or_qp_chart", "priority")
+    for n in r["note"]:
+        st.info(n)
+    if guided:
+        lam = t["λ"].to_numpy(float)
+        wq = t["Wq"].to_numpy(float)
+        st.caption(tr(
+            f"The weighted average wait is {float((lam * wq).sum() / lam.sum()):.4f}, the same as without "
+            f"priority ({r['pooled'].Wq:.4f}). Priority moves waiting between classes; it never reduces "
+            "the total, which is why it is worth having only when one class's time is genuinely worth "
+            "more than another's.",
+            f"المتوسط الموزون للانتظار {float((lam * wq).sum() / lam.sum()):.4f}، وهو نفسه بلا أولوية "
+            f"({r['pooled'].Wq:.4f}). فالأولوية تنقل الانتظار بين الأصناف ولا تقلّل مجموعه أبداً، ولهذا "
+            "لا تستحق إلا إذا كان وقت صنفٍ أغلى فعلاً من وقت آخر."))
+    txt = " ".join(r["note"])
+    _insight(txt)
+    meth, refs = _methodology("queue", module=srp, model="M/M/c with priority classes",
+                              lam=float(t["λ"].sum()), mu=float(t["μ"].mean()), c=c,
+                              rho=r["total utilisation"], L=float(t["L"].sum()),
+                              Lq=float(t["Lq"].sum()),
+                              W=float((t["λ"] * t["W"]).sum() / t["λ"].sum()),
+                              Wq=float((t["λ"] * t["Wq"]).sum() / t["λ"].sum()), tag="prio")
+    _exports({tr("Classes", "الأصناف"): r["table"]}, "aetheris_priority", "or_qp", meth, refs, txt,
+             tr("Priority queue", "صف بأولويات"))
+
+
+# ==========================================================
+# 8. decision & risk  (v2.0.1)
+# ==========================================================
+_DEC_EXAMPLE = smp.payoff_demo().rename(columns={"plan": "action"})
+
+
+def _dec_page(guided):
+    sub = st.radio(tr("Analysis", "التحليل"), ["table", "tree", "utility", "efficiency", "simulate"],
+                   horizontal=True, key="or_dec_sub",
+                   format_func=lambda s: {"table": tr("📊 Payoff table", "📊 جدول العوائد"),
+                                          "tree": tr("🌳 Decision tree", "🌳 شجرة القرار"),
+                                          "utility": tr("📈 Utility & risk premium",
+                                                        "📈 المنفعة وعلاوة المخاطرة"),
+                                          "efficiency": tr("🎯 Risk efficiency", "🎯 كفاءة المخاطرة"),
+                                          "simulate": tr("🎲 Monte Carlo", "🎲 مونت كارلو")}[s])
+    {"table": _dec_table, "tree": _dec_tree, "utility": _dec_utility,
+     "efficiency": _dec_eff, "simulate": _dec_sim}[sub](guided)
+
+
+def _dec_table(guided):
+    if guided:
+        st.info(tr(
+            "One row per action, one column per state of nature. Whether the states carry probabilities "
+            "decides which half of the subject applies: without them the problem is decision under "
+            "*uncertainty* and several criteria apply, each encoding an attitude; with them it is decision "
+            "under *risk*, and expected value plus the value of information are the tools.",
+            "صفٌّ لكل بديل وعمودٌ لكل حالة طبيعة. ووجود احتمالات للحالات يحدّد أي شطرٍ من الموضوع ينطبق: "
+            "فبدونها تكون المسألة قراراً في ظل عدم التأكد وتنطبق عليها عدة محكّات، كلٌّ يجسّد موقفاً؛ "
+            "وبوجودها تكون قراراً في ظل المخاطرة، وأدواتها القيمة المتوقعة وقيمة المعلومات."))
+    if st.button(tr("↩️ Load the example", "↩️ تحميل المثال"), key="or_dt_load"):
+        st.session_state["or_dt_grid_data"] = _DEC_EXAMPLE.copy()
+    d = _grid(st.session_state.get("or_dt_grid_data", _DEC_EXAMPLE).copy(), "or_dt_grid", height=200)
+    c1, c2 = st.columns([2, 1])
+    with c2:
+        sense = st.radio(tr("Payoffs are", "العوائد"), ["max", "min"], horizontal=True, key="or_dt_sense",
+                         format_func=lambda s: tr("profits (maximise)", "أرباح (تعظيم)") if s == "max"
+                         else tr("costs (minimise)", "تكاليف (تصغير)"))
+        alpha = float(st.slider(tr("Hurwicz α (optimism)", "معامل هورويتز α (التفاؤل)"), 0.0, 1.0, 0.5,
+                                0.05, key="or_dt_alpha"))
+    try:
+        d = d.dropna(subset=[d.columns[0]])
+        states = [c for c in d.columns if c != d.columns[0]]
+        probs = None
+        with c1:
+            use_p = st.checkbox(tr("The states have probabilities", "للحالات احتمالات"), value=True,
+                                key="or_dt_usep")
+            if use_p:
+                eq = [round(1 / len(states), 4)] * len(states)
+                eq[-1] = round(1.0 - sum(eq[:-1]), 10)   # so the column sums to exactly 1
+                pr = _grid(pd.DataFrame({"state": states,
+                                         "probability": st.session_state.get("or_dt_probs", eq)
+                                         [:len(states)]}), "or_dt_pgrid", height=150)
+                probs = pr["probability"].to_numpy(float)
+                tot = float(np.nansum(probs))
+                if abs(tot - 1) > 1e-9:
+                    st.caption(tr(f"They sum to {tot:,.6g}; the analysis needs 1. "
+                                  "Dividing each by the total would give "
+                                  + ", ".join(f"{v / tot:.4f}" for v in probs) + ".",
+                                  f"مجموعها {tot:,.6g} والتحليل يلزمه 1. وقسمة كلٍّ على المجموع تعطي "
+                                  + "، ".join(f"{v / tot:.4f}" for v in probs) + "."))
+                    if st.checkbox(tr("Rescale them to sum to 1", "أعِد قياسها ليكون المجموع 1"),
+                                   value=True, key="or_dt_rescale") and tot > 0:
+                        probs = probs / tot
+        p = dcn.payoff(d[states].to_numpy(float), actions=d[d.columns[0]].astype(str).tolist(),
+                       states=states, probabilities=probs, maximise=(sense == "max"))
+    except (ValueError, KeyError) as ex_:
+        st.error(str(ex_))
+        return
+    st.markdown("##### " + tr("The payoff table and its regrets", "جدول العوائد والندم"))
+    c1, c2 = st.columns(2)
+    with c1:
+        _table(_flat(p.matrix))
+    with c2:
+        _table(_flat(p.regret))
+    dom = dcn.dominance(p)
+    if dom["dominated"]:
+        st.warning(dom["note"][0])
+    st.markdown("##### " + tr("Without probabilities: the criteria for uncertainty",
+                              "بلا احتمالات: محكّات عدم التأكد"))
+    u = dcn.under_uncertainty(p, alpha)
+    _table(_flat(u["summary"]))
+    _table(_flat(u["detail"]))
+    _dec_hurwicz_chart(u, p)
+    for n in u["note"]:
+        st.info(n)
+    if probs is not None:
+        st.markdown("##### " + tr("With probabilities: expected value and the value of information",
+                                  "بالاحتمالات: القيمة المتوقعة وقيمة المعلومات"))
+        try:
+            r = dcn.under_risk(p)
+        except ValueError as ex_:
+            st.error(str(ex_))
+            return
+        cc = st.columns(4)
+        cc[0].metric(tr("Best action", "أفضل بديل"), str(r["chooses"]))
+        cc[1].metric(tr("Expected value", "القيمة المتوقعة"), f"{r['expected value']:,.4f}")
+        cc[2].metric(tr("With perfect information", "بمعلومات كاملة"),
+                     f"{r['expected value with perfect information']:,.4f}")
+        cc[3].metric("EVPI", f"{r['EVPI']:,.4f}")
+        _table(_flat(r["table"]))
+        _dec_ev_chart(r)
+        for n in r["note"]:
+            st.info(n)
+        with st.expander(tr("An imperfect forecast: what is it worth?", "تنبؤ ناقص: ما قيمته؟"),
+                         expanded=guided):
+            st.caption(tr(
+                "Give P(reading | state): one row per state, one column per reading the forecast can give. "
+                "Each row must sum to 1.",
+                "أعطِ الاحتمال الشرطي P(القراءة | الحالة): صفٌّ لكل حالة وعمودٌ لكل قراءة ممكنة للتنبؤ. "
+                "ومجموع كل صف يجب أن يكون 1."))
+            k = len(p.states)
+            base = np.full((k, k), 0.2 / max(k - 1, 1))
+            np.fill_diagonal(base, 0.8)
+            L = _grid(pd.DataFrame(base, index=p.states,
+                                   columns=[f"says {s}" for s in p.states]).reset_index(names="state"),
+                      "or_dt_lik", height=180)
+            cost = float(st.number_input(tr("What the forecast costs", "تكلفة التنبؤ"), 0.0, value=8.0,
+                                         key="or_dt_cost"))
+            try:
+                Lm = L[[c for c in L.columns if c != "state"]].to_numpy(float)
+                v = dcn.information_value(p, Lm, indicators=[c for c in L.columns if c != "state"],
+                                          cost=cost)
+            except ValueError as ex_:
+                st.warning(str(ex_))
+            else:
+                cc = st.columns(4)
+                cc[0].metric("EVSI", f"{v['EVSI']:,.4f}")
+                cc[1].metric("EVPI", f"{v['EVPI']:,.4f}")
+                cc[2].metric(tr("Efficiency", "الكفاءة"), f"{100 * v['efficiency']:.1f}%")
+                cc[3].metric(tr("Worth buying", "يستحق الشراء"),
+                             tr("yes", "نعم") if v["worth buying"] else tr("no", "لا"))
+                _table(_flat(v["table"]))
+                st.markdown("**" + tr("Revised probabilities", "الاحتمالات المنقّحة") + "**")
+                _table(_flat(v["revision"]["posterior"]))
+                for n in v["note"]:
+                    st.info(n)
+        txt = " ".join(r["note"])
+        meth, refs = _methodology("risk", module=srp, chooses=r["chooses"], ev=r["expected value"],
+                                  evpi=r["EVPI"],
+                                  ev_pi=r["expected value with perfect information"], tag="risk")
+        sheets = {tr("Payoffs", "العوائد"): p.matrix, tr("Regret", "الندم"): p.regret,
+                  tr("Under risk", "في ظل المخاطرة"): r["table"],
+                  tr("Criteria", "المحكّات"): u["summary"]}
+    else:
+        txt = " ".join(u["note"])
+        picks = list(dict.fromkeys(u["summary"]["chooses"]))
+        meth, refs = _methodology("uncertainty", module=srp, n_actions=len(p.actions),
+                                  n_states=len(p.states), picks=picks, agree=(len(picks) == 1),
+                                  alpha=alpha, dominated=dom["dominated"], tag="unc")
+        sheets = {tr("Payoffs", "العوائد"): p.matrix, tr("Regret", "الندم"): p.regret,
+                  tr("Criteria", "المحكّات"): u["summary"], tr("Detail", "التفصيل"): u["detail"]}
+    _insight(txt)
+    _exports(sheets, "aetheris_decision", "or_dt", meth, refs, txt,
+             tr("Decision analysis", "تحليل القرار"))
+    _code(srp.code("risk", matrix=p.matrix.to_numpy().tolist(),
+                   probabilities=(list(probs) if probs is not None else [1 / len(p.states)] * len(p.states))),
+          "or_dt_code")
+
+
+def _dec_hurwicz_chart(u, p):
+    d = u["hurwicz curve"]
+    fig = go.Figure()
+    for i, a in enumerate(p.actions):
+        fig.add_trace(go.Scatter(x=d["α"], y=d[a], mode="lines", name=str(a),
+                                 line=dict(color=PAL[i % len(PAL)], width=3)))
+    for _, r in u["switch points"].iterrows():
+        fig.add_vline(x=float(r["α"]), line_dash="dash", line_color="#c0392b",
+                      annotation_text=f"{r['from']} → {r['to']}")
+    ch.style_academic(fig, tr("Hurwicz: from total pessimism (α = 0) to total optimism (α = 1)",
+                              "هورويتز: من التشاؤم التام (α = 0) إلى التفاؤل التام (α = 1)"),
+                      x_title="α", y_title=tr("criterion value", "قيمة المحك"), rtl=is_ar())
+    _chart(fig, "or_dt_hurwicz", "hurwicz")
+    if len(u["switch points"]):
+        st.caption(tr(
+            "The dashed line is where the recommendation changes. If it falls well outside any plausible "
+            "range for α the choice is firm; if it falls in the middle, the decision rests on the "
+            "decision maker's outlook and should be presented that way.",
+            "الخط المتقطع حيث تتغيّر التوصية. فإذا وقع بعيداً عن أي نطاق معقول لـα كان الاختيار راسخاً؛ "
+            "وإذا وقع في الوسط فالقرار قائم على نظرة متخذه وينبغي أن يُعرض كذلك."))
+    else:
+        st.caption(tr("The recommendation never changes across the whole range of α, which is a strong "
+                      "result: the choice does not depend on how optimistic the decision maker is.",
+                      "لا تتغيّر التوصية على مدى α كله، وهذه نتيجة قوية: فالاختيار لا يتوقف على مدى "
+                      "تفاؤل متخذ القرار."))
+
+
+def _dec_ev_chart(r):
+    t = r["table"]
+    fig = go.Figure()
+    fig.add_trace(go.Bar(x=t["action"].astype(str), y=t["expected value"], marker_color=PAL[0],
+                         name=tr("expected value", "القيمة المتوقعة"),
+                         error_y=dict(type="data", array=t["std dev"], visible=True)))
+    ch.style_academic(fig, tr("Expected value, with the spread of each action's payoffs",
+                              "القيمة المتوقعة مع تشتت عوائد كل بديل"),
+                      x_title="", y_title=tr("payoff", "العائد"), rtl=is_ar())
+    _chart(fig, "or_dt_ev", "expected_value")
+    st.caption(tr(
+        "The bars rank the actions on expected value; the whiskers are one standard deviation of the "
+        "payoff. Expected value alone is the right criterion only for someone indifferent to risk, or for "
+        "a decision small and repeated enough that the average is what gets experienced.",
+        "ترتّب الأعمدة البدائل بالقيمة المتوقعة؛ والخطوط انحرافٌ معياري واحد للعائد. والقيمة المتوقعة "
+        "وحدها محكٌّ صحيح فقط لمن كان محايداً تجاه المخاطرة، أو لقرارٍ صغيرٍ متكررٍ بما يكفي ليكون "
+        "المتوسط هو ما يُعاش."))
+
+
+def _dec_tree(guided):
+    if guided:
+        st.info(tr(
+            "A tree is the right form whenever information arrives between decisions — the value of "
+            "waiting to see before committing is exactly what it computes and what a single expected-value "
+            "calculation cannot. Rows are indented by depth; a row with probabilities under it is a chance "
+            "node, one with choices a decision node.",
+            "الشجرة هي الصورة الصحيحة كلما وصلت معلومات بين القرارات — فقيمة الانتظار للرؤية قبل الالتزام "
+            "هي بالضبط ما تحسبه، وما لا يحسبه حسابُ قيمةٍ متوقعةٍ واحد. والصفوف مرتَّبة بالعمق؛ فالصف "
+            "الذي تحته احتمالات عقدةُ احتمال، والذي تحته خيارات عقدةُ قرار."))
+    default = pd.DataFrame({
+        "node": ["start", "build large", "high demand", "low demand", "advertise", "works", "fails",
+                 "accept", "build small", "high demand ", "low demand ", "do nothing"],
+        "parent": ["", "start", "build large", "build large", "low demand", "advertise", "advertise",
+                   "low demand", "start", "build small", "build small", "start"],
+        "kind": ["decision", "chance", "terminal", "decision", "chance", "terminal", "terminal",
+                 "terminal", "chance", "terminal", "terminal", "terminal"],
+        "probability": [np.nan, np.nan, 0.55, 0.45, np.nan, 0.4, 0.6, np.nan, np.nan, 0.55, 0.45, np.nan],
+        "payoff": [0.0, -180, 400, 100, -30, 180, 20, 0, -70, 180, 120, 0]})
+    if st.button(tr("↩️ Load the example tree", "↩️ تحميل الشجرة المثال"), key="or_tr2_load"):
+        st.session_state["or_tr2_data"] = default.copy()
+    d = _grid(st.session_state.get("or_tr2_data", default).copy(), "or_tr2_grid", height=420)
+    sense = st.radio(tr("Values are", "القيم"), ["max", "min"], horizontal=True, key="or_tr2_sense",
+                     format_func=lambda s: tr("payoffs (maximise)", "عوائد (تعظيم)") if s == "max"
+                     else tr("costs (minimise)", "تكاليف (تصغير)"))
+    if not st.button(tr("▶️ Roll the tree back", "▶️ حُلّ الشجرة بالاستقراء العكسي"), key="or_tr2_run",
+                     type="primary"):
+        return
+    try:
+        d = d.dropna(subset=["node"])
+        spec = _tree_from_table(d)
+        t = dcn.roll_back(dcn.tree(spec), maximise=(sense == "max"))
+    except (ValueError, KeyError, RecursionError) as ex_:
+        st.error(tr(f"The tree could not be built: {ex_}", f"لم يتسنَّ بناء الشجرة: {ex_}"))
+        return
+    cc = st.columns(3)
+    cc[0].metric(tr("Value of the tree", "قيمة الشجرة"), f"{t.value:,.4f}")
+    cc[1].metric(tr("First choice", "القرار الأول"), str(t.chosen))
+    tt = dcn.tree_table(t)
+    cc[2].metric(tr("Nodes", "عدد العقد"), len(tt))
+    show = tt.copy()
+    show["node"] = ["   " * int(r["depth"]) + str(r["node"]) for _, r in show.iterrows()]
+    _table(_flat(show[["node", "kind", "probability", "payoff", "value", "chosen branch",
+                       "on the optimal path"]]))
+    st.success(tr("The optimal path: ", "المسار الأمثل: ")
+               + " → ".join(tt.loc[tt["on the optimal path"], "node"].astype(str)))
+    with st.expander(tr("Every pure strategy, as a check", "كل استراتيجية صريحة، للتحقق"),
+                     expanded=guided):
+        en = dcn.enumerate_strategies(t, maximise=(sense == "max"))
+        _table(_flat(en))
+        st.caption(tr(
+            f"The best strategy by enumeration is worth {en['expected value'].max():,.4f}, the same as "
+            "the rolled-back value. Enumeration grows exponentially with the number of decisions and is "
+            "no way to solve a real tree, which is exactly why backward induction exists.",
+            f"أفضل استراتيجية بالحصر تساوي {en['expected value'].max():,.4f}، وهي قيمة الاستقراء العكسي "
+            "نفسها. والحصر ينمو نمواً أُسّياً بعدد القرارات ولا يصلح لحل شجرةٍ حقيقية، وهذا بالضبط سبب "
+            "وجود الاستقراء العكسي."))
+    txt = _tree_interpret(t, tt)
+    _insight(txt)
+    meth, refs = _methodology("tree", module=srp, value=t.value, first=t.chosen, nodes=len(tt),
+                              enumerated=True, tag="tree")
+    _exports({tr("Tree", "الشجرة"): tt}, "aetheris_tree", "or_tr2", meth, refs, txt,
+             tr("Decision tree", "شجرة القرار"))
+    _code(srp.code("tree"), "or_tr2_code")
+
+
+def _tree_from_table(d: pd.DataFrame) -> dict:
+    """Turn a parent/child table into the nested form the engine takes."""
+    rows = d.to_dict("records")
+    by_parent = {}
+    for r in rows:
+        by_parent.setdefault(str(r.get("parent", "") or ""), []).append(r)
+    roots = by_parent.get("", [])
+    if len(roots) != 1:
+        raise ValueError(f"Exactly one row must have an empty parent (the root); {len(roots)} do.")
+
+    def build(r, seen):
+        nm = str(r["node"])
+        if nm in seen:
+            raise ValueError(f"The node {nm!r} appears more than once in the chain, so the table is not "
+                             "a tree.")
+        node = {"name": nm, "kind": str(r.get("kind", "terminal") or "terminal"),
+                "payoff": float(r.get("payoff", 0.0) or 0.0)}
+        if r.get("probability") is not None and not pd.isna(r.get("probability")):
+            node["probability"] = float(r["probability"])
+        kids = by_parent.get(nm, [])
+        if kids:
+            node["children"] = [build(k, seen | {nm}) for k in kids]
+        return node
+    return build(roots[0], set())
+
+
+def _tree_interpret(t, tt) -> str:
+    path = " → ".join(tt.loc[tt["on the optimal path"], "node"].astype(str))
+    chance = int((tt["kind"] == "chance").sum())
+    dec = int((tt["kind"] == "decision").sum())
+    if is_ar():
+        return (f"قيمة الشجرة {t.value:,.4f}، والقرار الأول {t.chosen}. وتضمّ {dec} عقدة قرار و{chance} "
+                f"عقدة احتمال. والمسار الأمثل: {path}. وحُلّت بالاستقراء العكسي، فكل عقدة احتمال تأخذ "
+                "القيمة المتوقعة لفروعها وكل عقدة قرار تأخذ أفضلها — والعمل رجوعاً ضروري لأن الاختيار "
+                "الصحيح في قرارٍ مبكر يتوقف على ما سيُختار بعده.")
+    return (f"The tree is worth {t.value:,.4f} and the first choice is {t.chosen}. It has {dec} decision "
+            f"node(s) and {chance} chance node(s). The optimal path is {path}. It was solved by backward "
+            "induction: a chance node takes the expected value of its branches and a decision node the "
+            "best of them — working backwards is necessary because the right choice at an early decision "
+            "depends on what will be chosen after it.")
+
+
+def _dec_utility(guided):
+    if guided:
+        st.info(tr(
+            "Expected value treats a gamble worth 100 on average as equal to 100 for certain, which no one "
+            "does. A concave utility function makes the certain sum worth more, and the gap — the risk "
+            "premium — is what the decision maker would pay to be rid of the risk. It is the number that "
+            "justifies insurance, forward contracts and diversification.",
+            "تعدّ القيمة المتوقعة مقامرةً تساوي 100 في المتوسط مساويةً لـ100 مؤكدة، وهذا لا يفعله أحد. "
+            "ودالة المنفعة المقعَّرة تجعل المبلغ المؤكد أعلى قيمة، والفرق — علاوة المخاطرة — هو ما يدفعه "
+            "متخذ القرار للتخلص من المخاطرة. وهو الرقم الذي يبرّر التأمين والعقود الآجلة والتنويع."))
+    d = _grid(pd.DataFrame({"payoff": [1000.0, 400.0, 0.0], "probability": [0.3, 0.5, 0.2]}),
+              "or_ut_grid", height=170)
+    c1, c2, c3 = st.columns(3)
+    kind = c1.selectbox(tr("Utility function", "دالة المنفعة"),
+                        ["exponential", "log", "power", "quadratic", "linear"], key="or_ut_kind",
+                        format_func=lambda k: {"exponential": tr("exponential (constant absolute)",
+                                                                 "أُسّية (تحفّز مطلق ثابت)"),
+                                               "log": tr("logarithmic", "لوغاريتمية"),
+                                               "power": tr("power (constant relative)",
+                                                           "قوّة (تحفّز نسبي ثابت)"),
+                                               "quadratic": tr("quadratic (mean-variance)",
+                                                               "تربيعية (متوسط-تباين)"),
+                                               "linear": tr("linear (risk-neutral)",
+                                                            "خطية (محايدة)")}[k])
+    par = c2.number_input(tr("Parameter (blank for a default)", "المعلمة (اتركها للقيمة الافتراضية)"),
+                          value=0.001, format="%.6f", key="or_ut_par")
+    wealth = float(c3.number_input(tr("Starting wealth", "الثروة الابتدائية"), 0.0, value=1000.0,
+                                   key="or_ut_w"))
+    try:
+        d = d.dropna(subset=["payoff", "probability"])
+        r = dcn.utility(d["payoff"], d["probability"], kind, float(par), wealth)
+    except ValueError as ex_:
+        st.error(str(ex_))
+        return
+    cc = st.columns(4)
+    cc[0].metric(tr("Expected value", "القيمة المتوقعة"), f"{r['expected value']:,.4f}")
+    cc[1].metric(tr("Certainty equivalent", "المكافئ المؤكد"), f"{r['certainty equivalent']:,.4f}")
+    cc[2].metric(tr("Risk premium", "علاوة المخاطرة"), f"{r['risk premium']:,.4f}")
+    cc[3].metric(tr("Attitude", "الموقف"),
+                 {"risk-averse": tr("risk-averse", "متحفّظ"),
+                  "risk-neutral": tr("neutral", "محايد"),
+                  "risk-seeking": tr("risk-seeking", "مُقبل")}[r["attitude"]])
+    st.caption(r["function"])
+    _table(_flat(r["table"]))
+    if kind == "exponential":
+        curve = dcn.risk_attitude_curve(d["payoff"], d["probability"], kind)
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(x=curve["risk aversion"], y=curve["certainty equivalent"], mode="lines",
+                                 line=dict(color=PAL[0], width=3),
+                                 name=tr("certainty equivalent", "المكافئ المؤكد")))
+        fig.add_hline(y=float(r["expected value"]), line_dash="dash", line_color="#c0392b",
+                      annotation_text=tr("expected value", "القيمة المتوقعة"))
+        fig.add_vline(x=float(par), line_dash="dot", line_color="#333")
+        ch.style_academic(fig, tr("How the certainty equivalent falls as risk aversion rises",
+                                  "كيف ينخفض المكافئ المؤكد بزيادة التحفّز تجاه المخاطرة"),
+                          x_title=tr("coefficient of absolute risk aversion",
+                                     "معامل التحفّز المطلق"),
+                          y_title=tr("certainty equivalent", "المكافئ المؤكد"), rtl=is_ar())
+        _chart(fig, "or_ut_curve", "risk_aversion")
+        st.caption(tr(
+            "The utility function is an assumption, not an estimate from these data, so the honest way to "
+            "present a result that depends on it is to show how it moves across the plausible range.",
+            "دالة المنفعة افتراض لا تقديرٌ من هذه البيانات، فالعرض الصادق لنتيجةٍ تتوقف عليها أن يُبيَّن "
+            "كيف تتحرك على المدى المعقول."))
+    for n in r["note"]:
+        st.info(n)
+    txt = " ".join(r["note"])
+    _insight(txt)
+    meth, refs = _methodology("utility", module=srp, ev=r["expected value"],
+                              ce=r["certainty equivalent"], premium=r["risk premium"],
+                              attitude=r["attitude"], function=r["function"], tag="util")
+    _exports({tr("Outcomes", "النتائج"): r["table"]}, "aetheris_utility", "or_ut", meth, refs, txt,
+             tr("Utility and risk attitude", "المنفعة والموقف من المخاطرة"))
+    _code(srp.code("utility"), "or_ut_code")
+
+
+def _dec_eff(guided):
+    if guided:
+        st.info(tr(
+            "Several activities, each with a record of returns over past years. Which mixes are efficient "
+            "— no other mix gives more return at the same risk — and which measure of risk should decide? "
+            "Variance is the classic answer, absolute deviation keeps the problem linear, and safety-first "
+            "asks only about the chance of falling below a level you cannot survive.",
+            "عدة أنشطة، لكلٍّ سجلٌّ من العوائد في سنواتٍ ماضية. فأي التأليفات كفؤة — لا يعطي غيرها عائداً "
+            "أعلى بالمخاطرة نفسها — وأي مقياسٍ للمخاطرة يقرّر؟ التباين هو الجواب التقليدي، والانحراف "
+            "المطلق يُبقي المسألة خطية، والأمان أولاً لا يسأل إلا عن احتمال الهبوط دون مستوى لا تنجو "
+            "تحته."))
+    df = get_memory() if has_data() else None
+    use_own = False
+    if df is not None and len(ds.analysis_columns(df)) >= 2:
+        use_own = st.checkbox(tr("Use the loaded dataset", "استخدم البيانات المحمَّلة"), value=False,
+                              key="or_eff_own")
+    if use_own:
+        cols = st.multiselect(tr("Activities (one column each)", "الأنشطة (عمود لكل نشاط)"),
+                              ds.analysis_columns(df), default=ds.analysis_columns(df)[:4],
+                              key="or_eff_cols")
+        if len(cols) < 2:
+            st.info(tr("Pick at least two activities.", "اختر نشاطين على الأقل."))
+            return
+        R = df[cols].dropna().to_numpy(float)
+        nm = list(cols)
+    else:
+        demo = smp.farm_returns_demo().set_index("year")
+        d = _grid(st.session_state.get("or_eff_data", demo.reset_index()).copy(), "or_eff_grid",
+                  height=360)
+        d = d.drop(columns=[c for c in ("year",) if c in d.columns]).dropna()
+        if len(d) < 3:
+            st.info(tr("At least three years of returns are needed.", "تلزم ثلاث سنوات من العوائد على الأقل."))
+            return
+        R, nm = d.to_numpy(float), list(d.columns)
+    method = st.radio(tr("Risk measure", "مقياس المخاطرة"),
+                      ["mean-variance", "motad", "safety-first", "dominance"], horizontal=True,
+                      key="or_eff_m",
+                      format_func=lambda m: {"mean-variance": tr("variance (E-V)", "التباين (E-V)"),
+                                             "motad": tr("absolute deviation (MOTAD)",
+                                                         "الانحراف المطلق (MOTAD)"),
+                                             "safety-first": tr("safety first", "الأمان أولاً"),
+                                             "dominance": tr("stochastic dominance",
+                                                             "الهيمنة العشوائية")}[m])
+    try:
+        if method == "mean-variance":
+            r = dcn.mean_variance(R, names=nm, targets=20)
+            f = r["frontier"]
+            _eff_frontier_chart(f, "std dev", nm, tr("Standard deviation of income",
+                                                     "الانحراف المعياري للدخل"))
+            _table(_flat(f))
+            st.markdown("##### " + tr("Means and covariances", "المتوسطات والتغايرات"))
+            c1, c2 = st.columns([1, 2])
+            with c1:
+                _table(_flat(r["means"].to_frame("mean")))
+            with c2:
+                _table(_flat(r["covariance"]))
+            sheets = {tr("Frontier", "الحدود"): f, tr("Covariance", "التغاير"): r["covariance"]}
+        elif method == "motad":
+            tgt = float(st.number_input(tr("Target income for Target MOTAD (0 = skip)",
+                                           "الدخل المستهدف لـTarget MOTAD (0 = تخطَّ)"), 0.0,
+                                        value=float(np.round(R.mean() * 0.8)), key="or_eff_tgt"))
+            r = dcn.motad(R, names=nm, targets=15, target_income=(tgt if tgt > 0 else None))
+            f = r["frontier"]
+            _eff_frontier_chart(f, "mean absolute deviation", nm,
+                                tr("Mean absolute deviation of income",
+                                   "متوسط الانحراف المطلق للدخل"))
+            _table(_flat(f))
+            sheets = {tr("MOTAD frontier", "حدود MOTAD"): f}
+            if "target motad" in r:
+                st.markdown("##### " + tr("Target MOTAD — only shortfalls are penalised",
+                                          "Target MOTAD — لا يُعاقب إلا النقص"))
+                _table(_flat(r["target motad"]))
+                sheets[tr("Target MOTAD", "Target MOTAD")] = r["target motad"]
+        elif method == "safety-first":
+            dis = float(st.number_input(tr("Disaster level of income", "مستوى الدخل الكارثي"),
+                                        value=float(np.round(R.mean(axis=0).min() * 0.9)),
+                                        key="or_eff_dis"))
+            r = dcn.safety_first(R, names=nm, disaster=dis)
+            cc = st.columns(4)
+            cc[0].metric(tr("Expected income", "الدخل المتوقع"), f"{r['expected income']:,.4f}")
+            cc[1].metric(tr("Std dev", "الانحراف المعياري"), f"{r['std dev']:,.4f}")
+            cc[2].metric(tr("Cover (z)", "التغطية (z)"), f"{r['z']:.4f}")
+            cc[3].metric(tr("P(below)", "احتمال الهبوط"),
+                         f"{100 * r['P(below disaster), normal']:.2f}%")
+            _table(_flat(pd.DataFrame({tr("activity", "النشاط"): list(r["weights"].index),
+                                       tr("safety-first plan", "خطة الأمان أولاً"):
+                                       r["weights"].to_numpy(),
+                                       tr("max-income plan", "خطة أقصى دخل"):
+                                       r["expected-income plan"].to_numpy()})))
+            sheets = {tr("Plans", "الخطط"): pd.DataFrame({"activity": list(r["weights"].index),
+                                                          "safety first": r["weights"].to_numpy()})}
+        else:
+            c1, c2 = st.columns(2)
+            a = c1.selectbox(tr("Prospect A", "البديل A"), nm, key="or_eff_a")
+            b = c2.selectbox(tr("Prospect B", "البديل B"), nm,
+                             index=min(1, len(nm) - 1), key="or_eff_b")
+            ia, ib = nm.index(a), nm.index(b)
+            r = dcn.stochastic_dominance(R[:, ia], R[:, ib], names=(a, b))
+            st.success(r["verdict"])
+            cc = st.columns(4)
+            cc[0].metric(tr(f"mean {a}", f"متوسط {a}"), f"{r['means'][0]:,.4f}")
+            cc[1].metric(tr(f"mean {b}", f"متوسط {b}"), f"{r['means'][1]:,.4f}")
+            cc[2].metric(tr(f"sd {a}", f"انحراف {a}"), f"{r['std devs'][0]:,.4f}")
+            cc[3].metric(tr(f"sd {b}", f"انحراف {b}"), f"{r['std devs'][1]:,.4f}")
+            _dominance_chart(r, a, b)
+            _table(_flat(r["grid"]))
+            sheets = {tr("Dominance", "الهيمنة"): r["grid"]}
+    except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    for n in r["note"]:
+        st.info(n)
+    txt = " ".join(r["note"])
+    _insight(txt)
+    meth, refs = _methodology("efficiency", module=srp, method=method, k=len(nm), n_obs=len(R),
+                              dominance=(r.get("verdict") if method == "dominance" else None),
+                              tag=method)
+    _exports(sheets, f"aetheris_{method}", f"or_eff_{method}", meth, refs, txt,
+             tr("Risk efficiency", "كفاءة المخاطرة"))
+    _code(srp.code("efficiency"), f"or_eff_code_{method}")
+
+
+def _eff_frontier_chart(f, risk_col, names, risk_label):
+    y = f["expected return"] if "expected return" in f else f["expected income"]
+    fig = go.Figure()
+    if "efficient" in f and bool((~f["efficient"]).any()):
+        lo = f[~f["efficient"]]
+        fig.add_trace(go.Scatter(x=lo[risk_col], y=y[~f["efficient"]], mode="lines+markers",
+                                 line=dict(color="#aaa", width=2, dash="dot"),
+                                 marker=dict(size=5),
+                                 name=tr("dominated branch", "الفرع المهيمَن عليه")))
+        hi = f[f["efficient"]]
+        yy = y[f["efficient"]]
+    else:
+        hi, yy = f, y
+    fig.add_trace(go.Scatter(x=hi[risk_col], y=yy, mode="lines+markers",
+                             line=dict(color=PAL[0], width=3),
+                             name=tr("efficient frontier", "حدود الكفاءة")))
+    ch.style_academic(fig, tr("The efficient frontier: no mix below it is worth considering",
+                              "حدود الكفاءة: لا يستحق النظر تأليفٌ تحتها"),
+                      x_title=risk_label, y_title=tr("expected income", "الدخل المتوقع"), rtl=is_ar())
+    _chart(fig, "or_eff_frontier", "frontier")
+    fig2 = go.Figure()
+    for i, nm in enumerate(names):
+        if nm in f:
+            fig2.add_trace(go.Scatter(x=y, y=f[nm], mode="lines", stackgroup="one",
+                                      name=str(nm), line=dict(color=PAL[i % len(PAL)])))
+    ch.style_academic(fig2, tr("How the efficient mix changes along the frontier",
+                               "كيف يتغيّر التأليف الكفؤ على الحدود"),
+                      x_title=tr("expected income", "الدخل المتوقع"),
+                      y_title=tr("share of the plan", "نصيب الخطة"), rtl=is_ar())
+    _chart(fig2, "or_eff_mix", "frontier_mix")
+    st.caption(tr(
+        "Reading up the frontier, the plan shifts out of the steady activities and into the volatile ones. "
+        "Nothing on the frontier dominates anything else on it — where to sit is the decision maker's "
+        "attitude to risk, and the frontier's work is to rule out everything beneath it.",
+        "بالصعود على الحدود تنتقل الخطة من الأنشطة المستقرة إلى المتقلبة. ولا يهيمن شيءٌ على الحدود على "
+        "شيءٍ آخر عليها — فموضع الجلوس هو موقف متخذ القرار من المخاطرة، وعمل الحدود أن تستبعد كل ما "
+        "تحتها."))
+
+
+def _dominance_chart(r, a, b):
+    g = r["grid"]
+    from plotly.subplots import make_subplots
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+    fig.add_trace(go.Scatter(x=g["value"], y=g[f"F({a})"], mode="lines", name=f"F({a})",
+                             line=dict(color=PAL[0], width=3, shape="hv")), secondary_y=False)
+    fig.add_trace(go.Scatter(x=g["value"], y=g[f"F({b})"], mode="lines", name=f"F({b})",
+                             line=dict(color=PAL[2], width=3, shape="hv")), secondary_y=False)
+    fig.add_trace(go.Scatter(x=g["value"], y=g["integral of the difference"], mode="lines",
+                             name=tr("integral of the difference", "تكامل الفرق"),
+                             line=dict(color="#c0392b", width=2, dash="dot")), secondary_y=True)
+    fig.add_hline(y=0, line_color="#999", line_width=1)
+    ch.style_academic(fig, tr("Cumulative distributions: dominance is about which curve lies left",
+                              "الدوال التراكمية: الهيمنة في أي منحنى يقع إلى اليسار"),
+                      x_title=tr("income", "الدخل"), y_title=tr("cumulative probability", "الاحتمال التراكمي"),
+                      rtl=is_ar())
+    fig.update_yaxes(title_text=tr("integral", "التكامل"), secondary_y=True)
+    _chart(fig, "or_eff_dom", "dominance")
+    st.caption(tr(
+        "First-degree dominance means one curve never lies above the other — every decision maker who "
+        "prefers more to less agrees. Second-degree means the dotted integral never turns negative — "
+        "every risk-averse one agrees. Where neither holds, the choice genuinely needs a utility function.",
+        "الهيمنة من الدرجة الأولى تعني أن منحنى لا يعلو الآخر أبداً — فيوافق كل من يفضّل الأكثر على "
+        "الأقل. والثانية تعني أن التكامل المنقَّط لا يصير سالباً — فيوافق كل متحفّظ تجاه المخاطرة. وحيث "
+        "لا تتحقق أيٌّ منهما يحتاج الاختيار فعلاً إلى دالة منفعة."))
+
+
+def _dec_sim(guided):
+    if guided:
+        st.info(tr(
+            "Give each uncertain input a distribution and a formula that combines them; the simulation "
+            "answers what a point estimate cannot — not what happens on average, but how often the result "
+            "is unacceptable.",
+            "أعطِ كل مدخلٍ غير مؤكد توزيعاً، وصيغةً تجمعها؛ فتجيب المحاكاة عما لا يجيبه التقدير النقطي — "
+            "لا ما يحدث في المتوسط، بل كم مرةً تكون النتيجة غير مقبولة."))
+    d = _grid(pd.DataFrame({"input": ["yield_t", "price", "cost", "area"],
+                            "distribution": ["triangular", "normal", "uniform", "fixed"],
+                            "p1": [2.0, 320.0, 450.0, 50.0],
+                            "p2": [3.2, 45.0, 620.0, np.nan],
+                            "p3": [4.1, np.nan, np.nan, np.nan]}), "or_sim_grid", height=220)
+    st.caption(tr(
+        "normal: p1 = mean, p2 = sd · triangular: p1 = low, p2 = most likely, p3 = high · "
+        "uniform: p1 = low, p2 = high · lognormal: p1 = mean, p2 = sd · fixed: p1 = the value",
+        "اعتدالي: p1 المتوسط وp2 الانحراف · مثلثي: p1 الأدنى وp2 الأكثر احتمالاً وp3 الأعلى · "
+        "منتظم: p1 الأدنى وp2 الأعلى · لوغاريتمي اعتدالي: p1 المتوسط وp2 الانحراف · ثابت: p1 القيمة"))
+    formula = st.text_input(tr("Formula in terms of the input names",
+                               "الصيغة بأسماء المدخلات"),
+                            value="area * (yield_t * price - cost)", key="or_sim_f")
+    c1, c2, c3 = st.columns(3)
+    n = int(c1.number_input(tr("Draws", "عدد السحبات"), 500, 200000, 10000, step=500, key="or_sim_n"))
+    seed = int(c2.number_input(tr("Seed", "البذرة"), 1, 10**6, 20250, key="or_sim_seed"))
+    thr = float(c3.number_input(tr("Unacceptable below", "غير مقبول دون"), value=20000.0,
+                                key="or_sim_thr"))
+    if not st.button(tr("🎲 Run", "🎲 نفّذ"), key="or_sim_run", type="primary"):
+        return
+    try:
+        d = d.dropna(subset=["input", "distribution"])
+        draws = {}
+        for _, r in d.iterrows():
+            kind = str(r["distribution"]).strip().lower()
+            ps = [r.get("p1"), r.get("p2"), r.get("p3")]
+            ps = [float(x) for x in ps if x is not None and not pd.isna(x)]
+            draws[str(r["input"]).strip()] = tuple([kind] + ps)
+        names = list(draws)
+        expr = str(formula)
+        bad = [t for t in __import__("re").findall(r"[A-Za-z_][A-Za-z0-9_]*", expr)
+               if t not in names and t not in ("min", "max", "abs", "exp", "log", "sqrt")]
+        if bad:
+            raise ValueError(tr(f"The formula refers to {', '.join(bad)}, which is not an input.",
+                                f"تشير الصيغة إلى {'، '.join(bad)} وليست من المدخلات."))
+
+        def fn(**kw):
+            safe = {"min": min, "max": max, "abs": abs, "exp": np.exp, "log": np.log, "sqrt": np.sqrt}
+            return float(eval(expr, {"__builtins__": {}}, {**safe, **kw}))
+        with st.spinner(tr("Simulating…", "جارٍ المحاكاة…")):
+            r = dcn.monte_carlo(fn, draws, n=n, seed=seed, threshold=thr)
+    except (ValueError, KeyError, SyntaxError, NameError, TypeError, ZeroDivisionError) as ex_:
+        st.error(tr(f"The simulation could not run: {ex_}", f"لم يتسنَّ تنفيذ المحاكاة: {ex_}"))
+        return
+    cc = st.columns(4)
+    cc[0].metric(tr("Mean", "المتوسط"), f"{r['mean']:,.2f}")
+    cc[1].metric(tr("Std dev", "الانحراف المعياري"), f"{r['std dev']:,.2f}")
+    cc[2].metric(tr("P5 – P95", "المئين 5 – 95"),
+                 f"{r['percentiles']['P5']:,.0f} – {r['percentiles']['P95']:,.0f}")
+    cc[3].metric(tr(f"P(below {thr:,.0f})", f"احتمال الهبوط دون {thr:,.0f}"),
+                 f"{100 * r['P(below threshold)']:.2f}%")
+    fig = go.Figure(go.Histogram(x=r["draws"], nbinsx=60, marker_color=PAL[0],
+                                 name=tr("outcome", "النتيجة")))
+    fig.add_vline(x=float(thr), line_dash="dash", line_color="#c0392b",
+                  annotation_text=tr("threshold", "الحد"))
+    fig.add_vline(x=float(r["mean"]), line_dash="dot", line_color="#333",
+                  annotation_text=tr("mean", "المتوسط"))
+    ch.style_academic(fig, tr("The distribution of the outcome", "توزيع النتيجة"),
+                      x_title=tr("outcome", "النتيجة"), y_title=tr("draws", "السحبات"), rtl=is_ar())
+    _chart(fig, "or_sim_hist", "monte_carlo")
+    _table(_flat(pd.DataFrame({tr("percentile", "المئين"): list(r["percentiles"]),
+                               tr("outcome", "النتيجة"): list(r["percentiles"].values())})))
+    st.markdown("##### " + tr("What drives the outcome", "ما يحرّك النتيجة"))
+    t = r["tornado"]
+    fig2 = go.Figure(go.Bar(x=t["rank correlation with the outcome"], y=t["input"].astype(str),
+                            orientation="h",
+                            marker_color=[PAL[0] if v > 0 else "#c0392b"
+                                          for v in t["rank correlation with the outcome"]]))
+    ch.style_academic(fig2, tr("Rank correlation of each input with the outcome",
+                               "ارتباط رتب كل مدخل بالنتيجة"),
+                      x_title=tr("rank correlation", "ارتباط الرتب"), y_title="", rtl=is_ar())
+    _chart(fig2, "or_sim_tornado", "tornado")
+    _table(_flat(t))
+    for n_ in r["note"]:
+        st.info(n_)
+    txt = " ".join(r["note"])
+    _insight(txt)
+    meth, refs = _methodology("simulation", module=srp, n=n, mean=r["mean"], sd=r["std dev"],
+                              driver=(t["input"].iloc[0] if len(t) else None), threshold=thr,
+                              prob=r["P(below threshold)"], tag="sim")
+    _exports({tr("Percentiles", "المئينات"): pd.DataFrame(
+        {"percentile": list(r["percentiles"]), "outcome": list(r["percentiles"].values())}),
+        tr("Drivers", "المحرّكات"): t}, "aetheris_monte_carlo", "or_sim", meth, refs, txt,
+        tr("Monte Carlo risk analysis", "تحليل المخاطرة بمونت كارلو"))
+    _code(srp.code("simulation"), "or_sim_code")
