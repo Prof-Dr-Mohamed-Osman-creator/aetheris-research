@@ -1473,3 +1473,85 @@ def network_demo() -> pd.DataFrame:
         "distance": [4.0, 2.0, 5.0, 10.0, 3.0, 8.0, 4.0, 11.0, 9.0],
         "capacity": [4.0, 2.0, 5.0, 10.0, 3.0, 8.0, 4.0, 11.0, 9.0],
     })
+
+
+def stock_items_demo() -> pd.DataFrame:
+    """Twelve stores items with annual usage, unit cost and a criticality rating, for the ABC/VED page.
+
+    The classification is worth teaching on because the two rankings disagree where it matters. Diesel and
+    urea are 2 of the 12 items and carry 79% of the annual value, which is the Pareto result; but the pump
+    impeller and the pump bearing come out class C and vital, cheap enough for a value-only analysis to
+    leave on a simple reorder rule and the first things whose absence stops a season. That disagreement is
+    the argument for crossing the two classifications rather than running ABC alone, and the demo is built
+    so the cross-tabulation shows it rather than merely allowing for it.
+    """
+    return pd.DataFrame({
+        "item": ["diesel", "urea", "hybrid seed", "pump impeller", "drip emitters", "lube oil",
+                 "filters", "valve seals", "gloves", "shade net", "pump bearing", "fuses"],
+        "annual usage": [48000.0, 36000.0, 1200.0, 6.0, 90000.0, 900.0, 400.0, 150.0, 1800.0, 60.0,
+                         4.0, 240.0],
+        "unit cost": [14.5, 9.8, 160.0, 820.0, 0.35, 22.0, 18.0, 12.0, 3.2, 95.0, 640.0, 1.1],
+        "criticality": ["vital", "essential", "vital", "vital", "essential", "desirable", "essential",
+                        "essential", "desirable", "desirable", "vital", "essential"],
+    })
+
+
+def queue_demo() -> pd.DataFrame:
+    """Three priority classes at a cooperative's grain intake, for the priority-discipline page.
+
+    Together they load the single weighbridge to exactly ρ = 0.9, which is the region where priority
+    matters. Kleinrock's conservation law fixes the work-weighted mean wait Σ ρᵢ·Wqᵢ whatever order the
+    classes are served in, so a priority rule can only move waiting about: the refrigerated loads, served
+    first, wait about a ninth of what they would under first-come-first-served, and the bagged grain at
+    the back waits nearly three times as long. The page reports that cost rather than hiding it, because
+    a priority rule is a decision about whose time matters, not a free improvement.
+
+    The three classes are deliberately served at different rates, which exposes a distinction usually
+    glossed over: it is the ρ-weighted mean wait that the law preserves, not the plain average wait per
+    customer, and here the two differ.
+    """
+    return pd.DataFrame({
+        "class": [1, 2, 3],
+        "description": ["refrigerated", "bulk grain", "bagged grain"],
+        "arrival rate": [0.9, 2.3, 1.5],
+        "service rate": [12.0, 4.0, 6.0],
+    })
+
+
+def payoff_demo() -> pd.DataFrame:
+    """Four planting plans against three rainfall seasons, for the decision pages.
+
+    All four criteria disagree on purpose, which is the point of the page: maximin picks the drought-proof
+    barley, maximax the rainfed wheat that wins in a wet year, minimax regret the mixed rotation, and
+    expected value the irrigated maize once rainfall probabilities of 0.30 / 0.45 / 0.25 are attached. No
+    plan dominates another, so the table cannot be reduced, and the Hurwicz switch points fall inside
+    (0, 1) — the recommendation genuinely turns on how optimistic the farmer is, which is the honest
+    finding to report rather than a single answer.
+    """
+    return pd.DataFrame({
+        "plan": ["irrigated maize", "rainfed wheat", "barley + fallow", "mixed rotation"],
+        "dry season": [120.0, -90.0, 135.0, 60.0],
+        "normal season": [200.0, 210.0, 128.0, 195.0],
+        "wet season": [205.0, 420.0, 140.0, 300.0],
+    })
+
+
+def farm_returns_demo() -> pd.DataFrame:
+    """Ten years of gross margin per hectare for four activities, for the risk-efficiency page.
+
+    The set is built so that diversification pays and can be seen to pay: cotton earns the most and swings
+    the most, barley earns least and barely moves, and berseem moves against cotton, so the efficient
+    frontier bulges well to the left of any single activity. A variance analysis and an absolute-deviation
+    (MOTAD) analysis then rank the middle of the frontier slightly differently, which is the comparison the
+    page is for. Cotton and berseem correlate at about −0.99, so the least risky efficient plan is steadier
+    than the steadiest single activity — the result that makes the whole subject worth teaching. The
+    dominance test is inconclusive between cotton and barley, which is the case where a utility function
+    really is needed, while wheat dominates berseem in the second degree but not the first.
+    """
+    return pd.DataFrame({
+        "year": list(range(2016, 2026)),
+        "wheat": [118.0, 132.0, 126.0, 141.0, 109.0, 137.0, 122.0, 148.0, 131.0, 124.0],
+        "cotton": [210.0, 95.0, 268.0, 142.0, 60.0, 305.0, 180.0, 118.0, 240.0, 155.0],
+        "barley": [88.0, 94.0, 91.0, 97.0, 85.0, 96.0, 90.0, 99.0, 93.0, 89.0],
+        "berseem": [96.0, 158.0, 74.0, 132.0, 176.0, 68.0, 112.0, 149.0, 85.0, 128.0],
+    })
