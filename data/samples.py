@@ -1375,3 +1375,101 @@ def manova_trial_demo(seed: int = 1703, n_per: int = 45) -> pd.DataFrame:
     d = pd.DataFrame(rows)
     d["block"] = rng.choice(["I", "II", "III"], len(d))
     return d
+# ==========================================================================  v2.0 operations research
+def farm_plan_demo() -> pd.DataFrame:
+    """The coefficient table of a farm-planning linear programme, as a thesis appendix would print it.
+
+    Four crops on 100 feddan with limits on land, water, capital, labour and the area of two of them. The
+    optimum (40,950) leaves maize out of the plan, with water and labour left slack. The optimal vertex is
+    degenerate, so none of the binding constraints has a single shadow price: relaxing land by a feddan is
+    worth 147.5 while losing one costs 205 — which is exactly the case the one-sided columns exist for, and
+    the reason maize sits at zero with a reduced cost of zero, on the point of entering.
+    """
+    return pd.DataFrame({
+        "activity": ["wheat", "barley", "maize", "cotton"],
+        "gross margin": [420.0, 530.0, 310.0, 275.0],
+        "land": [1.0, 1.0, 1.0, 1.0],
+        "water": [3.0, 5.0, 2.0, 1.0],
+        "capital": [120.0, 180.0, 90.0, 60.0],
+        "labour": [8.0, 11.0, 6.0, 14.0],
+    })
+
+
+def farm_plan_limits() -> pd.DataFrame:
+    """The right-hand sides that go with `farm_plan_demo`."""
+    return pd.DataFrame({
+        "constraint": ["land", "water", "capital", "labour", "wheat cap", "barley cap"],
+        "relation": ["<=", "<=", "<=", "<=", "<=", "<="],
+        "available": [100.0, 320.0, 12000.0, 1400.0, 40.0, 30.0],
+    })
+
+
+def transport_demo() -> pd.DataFrame:
+    """A transportation problem with three silos and four mills, laid out as a cost table with the supply
+    in the last column and the demand in the last row — the way it appears in a textbook.
+
+    Supply (50) exceeds demand (50) exactly, so it is balanced; Vogel's rule reaches the optimum in one
+    MODI iteration while the north-west corner rule needs three, which is the comparison worth showing.
+    """
+    d = pd.DataFrame([[10.0, 2.0, 20.0, 11.0], [12.0, 7.0, 9.0, 20.0], [4.0, 14.0, 16.0, 18.0]],
+                     index=["Silo A", "Silo B", "Silo C"],
+                     columns=["Mill 1", "Mill 2", "Mill 3", "Mill 4"])
+    d["supply"] = [15.0, 25.0, 10.0]
+    d.loc["demand"] = [5.0, 15.0, 15.0, 15.0, 50.0]
+    return d.reset_index(names="source")
+
+
+def assignment_demo() -> pd.DataFrame:
+    """Four extension officers and four districts, with the cost (in days of travel) of each posting.
+
+    The optimum is unique at a total of 11, and the Hungarian method needs one covering adjustment to get
+    there, so the worked steps show the interesting case rather than the trivial one.
+    """
+    return pd.DataFrame([[13.0, 4.0, 7.0, 6.0], [1.0, 11.0, 5.0, 4.0],
+                         [6.0, 7.0, 2.0, 8.0], [1.0, 3.0, 5.0, 9.0]],
+                        index=["Ali", "Badr", "Cem", "Dina"],
+                        columns=["North", "South", "East", "West"]).reset_index(names="officer")
+
+
+def project_demo() -> pd.DataFrame:
+    """A seven-activity irrigation project with everything the project page needs: predecessors, three-point
+    estimates, normal and crash costs, and a resource requirement.
+
+    Two paths are critical at once — A→B→D→G and A→C→F→G, both 24 periods — which is what makes this a
+    teaching case: PERT puts the chance of finishing in 24 at exactly a half, because it looks at one path
+    and the estimates are symmetric, while the Monte Carlo puts it near a quarter, because the project is
+    late if *either* path overruns. The gap between the two figures is the merge bias.
+
+    The three estimates are symmetric, so (a + 4m + b)/6 equals the stated duration and the two halves of
+    the page agree. Crashing is cheapest on D, which is on a critical path and the least expensive period
+    to buy.
+    """
+    return pd.DataFrame({
+        "activity": ["A", "B", "C", "D", "E", "F", "G"],
+        "description": ["survey", "main canal", "pump house", "lining", "wiring", "testing",
+                        "commissioning"],
+        "duration": [4.0, 8.0, 9.0, 9.0, 4.0, 8.0, 3.0],
+        "predecessors": ["", "A", "A", "B", "C", "C", "D,E,F"],
+        "optimistic": [2.0, 5.0, 6.0, 6.0, 2.0, 5.0, 2.0],
+        "most likely": [4.0, 8.0, 9.0, 9.0, 4.0, 8.0, 3.0],
+        "pessimistic": [6.0, 11.0, 12.0, 12.0, 6.0, 11.0, 4.0],
+        "cost": [2100.0, 5000.0, 3600.0, 3200.0, 1800.0, 2400.0, 900.0],
+        "crash duration": [3.0, 6.0, 7.0, 7.0, 2.0, 7.0, 2.0],
+        "crash cost": [2600.0, 6400.0, 4800.0, 3900.0, 2400.0, 3000.0, 1300.0],
+        "resource": [4.0, 6.0, 3.0, 5.0, 2.0, 4.0, 3.0],
+    })
+
+
+def network_demo() -> pd.DataFrame:
+    """A six-node distribution network as an edge list, with a distance and a capacity on every arc.
+
+    The shortest route from node 1 to node 6 is 1→3→4→6 at 16, which is not the route a greedy first step
+    would take — the arc 1→2 is shorter than 1→3 but leads nowhere useful. The maximum flow from 1 to 6 is
+    limited by the two arcs leaving node 1, which the minimum cut names.
+    """
+    return pd.DataFrame({
+        "from": ["1", "1", "2", "2", "3", "3", "4", "4", "5"],
+        "to": ["2", "3", "3", "4", "4", "5", "5", "6", "6"],
+        "distance": [4.0, 2.0, 5.0, 10.0, 3.0, 8.0, 4.0, 11.0, 9.0],
+        "capacity": [4.0, 2.0, 5.0, 10.0, 3.0, 8.0, 4.0, 11.0, 9.0],
+    })

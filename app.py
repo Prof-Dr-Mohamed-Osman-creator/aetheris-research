@@ -43,7 +43,7 @@ def _on_lang_change():
 
 
 WINGS = ["home", "data_hub", "descriptive", "inferential", "experiments", "psychometrics", "econometrics", "forecasting", "applied", "impact",
-         "reports", "assistant", "dashboard", "operations", "academy", "community"]
+         "operations", "reports", "assistant", "dashboard", "academy", "community"]
 WING_ICONS = {"home": "🏠", "data_hub": "📥", "descriptive": "📋", "inferential": "🧪", "experiments": "🔬",
               "psychometrics": "🧠",
               "econometrics": "📐", "forecasting": "🔮", "applied": "🌾", "impact": "🧭", "assistant": "🤖", "dashboard": "🏛️", "operations": "⚙️", "reports": "📄", "academy": "🎓", "community": "💬"}
@@ -264,8 +264,8 @@ elif page == "impact":
 
 elif page == "operations":
     st.header(t("operations"))
-    _coming_soon("Linear & integer programming, transportation/assignment, DEA efficiency — in development.",
-                 "البرمجة الخطية والصحيحة، ومسائل النقل والتخصيص، وتحليل كفاءة DEA — قيد التطوير.")
+    from analytics.or_ui import render_operations
+    render_operations()
 
 elif page == "reports":
     st.header(t("reports"))
