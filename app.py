@@ -42,9 +42,10 @@ def _on_lang_change():
     set_language(st.session_state["lang_select"])
 
 
-WINGS = ["home", "data_hub", "descriptive", "inferential", "experiments", "econometrics", "forecasting", "applied", "impact",
+WINGS = ["home", "data_hub", "descriptive", "inferential", "experiments", "psychometrics", "econometrics", "forecasting", "applied", "impact",
          "reports", "assistant", "dashboard", "operations", "academy", "community"]
 WING_ICONS = {"home": "🏠", "data_hub": "📥", "descriptive": "📋", "inferential": "🧪", "experiments": "🔬",
+              "psychometrics": "🧠",
               "econometrics": "📐", "forecasting": "🔮", "applied": "🌾", "impact": "🧭", "assistant": "🤖", "dashboard": "🏛️", "operations": "⚙️", "reports": "📄", "academy": "🎓", "community": "💬"}
 
 # ------------------------------------------
@@ -235,6 +236,11 @@ elif page == "experiments":
     st.header(t("experiments"))
     from analytics.doe_ui import render_doe
     render_doe()
+
+elif page == "psychometrics":
+    st.header(t("psychometrics"))
+    from analytics.psy_ui import render_psychometrics
+    render_psychometrics()
 
 elif page == "econometrics":
     st.header(t("econometrics"))

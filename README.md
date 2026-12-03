@@ -17,7 +17,7 @@ A complete research workflow inside one integrated environment:
 
 ## Current Status
 
-- Version: `1.15.1-alpha`
+- Version: `1.16-alpha`
 - Live: https://aetheris-research.streamlit.app
 - Languages: English + Arabic (full RTL support)
 - ✅ Data Hub: file upload, World Bank WDI, FRED, Data Basket (multi-dataset memory + merge)
@@ -44,6 +44,7 @@ A complete research workflow inside one integrated environment:
 - ✅ **v1.14.3 — chart legends:** every chart's horizontal legend now sits at the bottom edge of the figure, below the x-axis title and the source note, instead of on the axis labels (where a click on it hid series by accident); applied once to every chart through the platform's plotly wrapper, so exports and reports get it too. Two duplicate widget keys fixed (RICE coalition vs. RD covariates in the Impact lab; structural VAR vs. survival in the Econometrics lab).
 - ✅ **v1.15 — Design & Analysis of Experiments wing:** design advisor; randomized field plans with field books and replicate numbers from power; CRD, RCBD, Latin square, factorials in CRD / RCBD, split plot (CRD and RCBD), split-split plot, strip plot, nested designs and combined analysis over locations / seasons (Bartlett homogeneity, environments random or fixed), each with its error strata; mean separation letters with LSD (and Bonferroni), Tukey-Kramer, Duncan, SNK, Scheffé and Dunnett; thesis two-way tables with letters, simple effects, split-plot standard errors of differences (Gomez & Gomez); orthogonal polynomial and custom contrasts; Shapiro-Wilk, Bartlett, Brown-Forsythe and Tukey non-additivity checks, CVs, transformations, non-parametric alternatives and ANCOVA; methodology, references, interpretation, Excel / Word and R / Python / Stata code. Validated against R (agricolae, aov with Error strata, multcomp) in `tests/test_doe.py`.
 - ✅ **v1.15.1 — response surfaces, screening designs, variety stability and incomplete blocks** (four more tabs in the Experiments wing): central composite and Box-Behnken designs with lack of fit, canonical analysis, contour / 3-D surfaces, steepest ascent and ridge paths, and multi-response optimisation by desirability; fractional factorials 2^(k−p) with generators, resolution and the full alias structure, Plackett-Burman designs, Taguchi arrays (L4–L27) with signal-to-noise ratios, and Lenth effects with half-normal and Pareto plots; BIB, lattice, α (Patterson-Williams) and augmented designs, generated and analysed intra-block with adjusted means, the design's standard errors of a difference and its efficiency factor; and stability across environments — Eberhart-Russell, Finlay-Wilkinson, Shukla, Wricke, AMMI with Gollob degrees of freedom and AMMI1 / AMMI2 biplots, GGE which-won-where and mean-vs-stability biplots, Huehn / Nassar-Huehn / Kang non-parametric measures and a consensus ranking. Validated against R (`rsm`, `agricolae`) in `tests/test_rsm.py`, `tests/test_gxe.py` and `tests/test_ibd.py`.
+- ✅ **v1.16 — Social & Psychological Statistics wing:** reliability (Cronbach's alpha with its standard error, Feldt confidence interval and alpha-if-item-deleted table, McDonald's omega, Guttman's λ1–λ6 and the split-half family with Spearman-Brown, KR-20/21, test-retest, the intraclass correlation in all six Shrout-Fleiss forms with confidence limits, the standard error of measurement and the minimal detectable change, and reliability per dimension); agreement among judges (percent agreement, Cohen's kappa unweighted and with linear or quadratic weights, Fleiss' kappa with per-category kappas, Krippendorff's alpha at all four levels of measurement with missing judgements allowed, and Kendall's W); content validity (Lawshe's CVR against the exact binomial critical values of Ayre & Scally, I-CVI, S-CVI/Ave, S-CVI/UA, the modified kappa and Aiken's V with its score interval); construct and criterion validity (corrected item-dimension and item-total correlations, the extreme-groups 27% test with Cohen's d, concurrent and predictive correlations with the correction for attenuation, and AVE, CR, Fornell-Larcker and HTMT); item analysis (difficulty and discrimination, the point-biserial and biserial correlations, the guessing correction, Ebel-Frisbie verdicts and distractor analysis); item response theory (Rasch, 2PL and 3PL by marginal maximum likelihood over Gauss-Hermite quadrature, EAP and ML ability estimates, item characteristic curves, item and test information, infit/outfit and person separation); and norms (z, T, percentile, stanine, decile, normalised and IQ-type scores, a conversion table for every raw score, and cut scores by standard deviations or percentiles). Validated against R (`psych`, `irr`, `ltm`), the published Ayre & Scally critical-value table and Krippendorff's own worked example in `tests/test_psychometrics.py`.
 
 ## Project Structure
 
@@ -122,6 +123,10 @@ aetheris-research/
 │   ├── assistant_ui.py        # v1.12 AI Research Assistant wing
 │   ├── dashboard.py           # v1.12 KPIs, early-warning signals, KLR signals approach, scenarios
 │   ├── dashboard_ui.py        # v1.12 Decision Dashboard wing
+│   ├── psychometrics.py       # v1.16 reliability, judges' agreement, content / construct / criterion validity
+│   ├── items.py               # v1.16 item analysis, distractors, IRT (Rasch/2PL/3PL), norms and cut scores
+│   ├── psy_report.py          # v1.16 methodology, references, interpretation, R / Python / Stata code
+│   ├── psy_ui.py              # v1.16 Social & Psychological Statistics wing
 │   ├── rsm.py                 # v1.15.1 response surface, fractional factorial, Plackett-Burman, Taguchi
 │   ├── gxe.py                 # v1.15.1 stability: Eberhart-Russell, Shukla, Wricke, AMMI, GGE, non-parametric
 │   ├── ibd.py                 # v1.15.1 incomplete blocks: BIB, lattice, α-designs, augmented (Federer)
@@ -168,6 +173,7 @@ python -m pytest -q
 2. ✅ Data Hub (Upload + World Bank + FRED + Data Basket)
 3. ✅ Descriptive Statistics
 4. ✅ Inferential Statistics + Test Advisor
+4b. ✅ Design & Analysis of Experiments (v1.15, v1.15.1) + Social & Psychological Statistics (v1.16)
 5. ⏳ Econometrics Lab (OLS diagnostics, ARDL, panel, VAR, SFA…)
 6. ⏳ Operations Research (LP, DEA, transportation…)
 7. ⏳ Report Studio + grounded AI assistant
