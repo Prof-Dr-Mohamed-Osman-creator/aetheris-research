@@ -1284,3 +1284,94 @@ def process_demo(seed: int = 1613, n: int = 280) -> pd.DataFrame:
     })
     d["sex"] = rng.choice(["female", "male"], n)
     return d
+
+
+# ==========================================================================  v1.17 SEM, PLS-SEM, MANOVA
+def sem_adoption_demo(seed: int = 1701, n: int = 420) -> pd.DataFrame:
+    """A latent mediation model with three constructs of four indicators each: extension support raises
+    self-efficacy, self-efficacy raises knowledge, and both raise the adoption of a new practice.
+
+    Built so that the full model fits well, both indirect effects are real, and one pair of indicators shares
+    wording (their residuals correlate) — the misspecification a modification index should find. Observed
+    copies of the three constructs are included as well, so the same data serve a path analysis.
+    """
+    rng = np.random.default_rng(seed)
+    support = rng.normal(size=n)                                            # exogenous latent
+    efficacy = 0.55 * support + np.sqrt(1 - 0.55 ** 2) * rng.normal(size=n)
+    knowledge = 0.30 * support + 0.45 * efficacy + 0.78 * rng.normal(size=n)
+    adoption = 0.18 * support + 0.34 * efficacy + 0.40 * knowledge + 0.72 * rng.normal(size=n)
+    load = [.86, .82, .78, .74]
+    out = {}
+    for name, f in (("sup", support), ("eff", efficacy), ("kno", knowledge), ("ado", adoption)):
+        for j, l in enumerate(load, start=1):
+            out[f"{name}{j}"] = l * f + np.sqrt(max(1 - l ** 2, 1e-6)) * rng.normal(size=n)
+    shared = rng.normal(size=n)                                             # two items worded alike
+    out["kno3"] = out["kno3"] + 0.42 * shared
+    out["kno4"] = out["kno4"] + 0.42 * shared
+    d = pd.DataFrame({k: np.round(v, 5) for k, v in out.items()})
+    d["support_score"] = np.round(support + rng.normal(0, 0.28, n), 5)      # observed, for a path model
+    d["efficacy_score"] = np.round(efficacy + rng.normal(0, 0.28, n), 5)
+    d["knowledge_score"] = np.round(knowledge + rng.normal(0, 0.28, n), 5)
+    d["adoption_score"] = np.round(adoption + rng.normal(0, 0.28, n), 5)
+    d["region"] = rng.choice(["Delta", "Upper Egypt", "New Lands"], n)
+    return d
+
+
+def pls_service_demo(seed: int = 1702, n: int = 260) -> pd.DataFrame:
+    """A service-quality model for PLS-SEM, on seven-point items: reputation and perceived quality feed
+    satisfaction, and satisfaction feeds loyalty, with a direct path from quality to loyalty as well.
+
+    One construct (reputation) is built from facets that do not correlate strongly with one another, so it is
+    the natural candidate for formative (Mode B) measurement — which is the case PLS-SEM exists to handle.
+    """
+    rng = np.random.default_rng(seed)
+    rep = rng.normal(size=n)
+    qual = 0.42 * rep + np.sqrt(1 - 0.42 ** 2) * rng.normal(size=n)
+    sat = 0.33 * rep + 0.49 * qual + 0.72 * rng.normal(size=n)
+    loy = 0.21 * qual + 0.52 * sat + 0.70 * rng.normal(size=n)
+    out = {}
+    for pre, f, loads in (("REP", rep, [.62, .58, .55]),                    # a weakly coherent block
+                          ("QUAL", qual, [.85, .82, .79, .75]),
+                          ("SAT", sat, [.88, .85, .81]),
+                          ("LOY", loy, [.87, .83, .60])):
+        for j, l in enumerate(loads, start=1):
+            z = l * f + np.sqrt(max(1 - l ** 2, 1e-6)) * rng.normal(size=n)
+            out[f"{pre}{j}"] = np.clip(np.round(4 + 1.35 * z), 1, 7).astype(int)
+    d = pd.DataFrame(out)
+    d["tenure_years"] = np.round(np.clip(rng.gamma(2.2, 2.6, n), 0.2, 40), 1)
+    d["segment"] = rng.choice(["household", "commercial"], n, p=[0.68, 0.32])
+    return d
+
+
+def manova_trial_demo(seed: int = 1703, n_per: int = 45) -> pd.DataFrame:
+    """A three-arm trial with two crossed factors and four correlated outcomes, plus a pre-test covariate.
+
+    The treatment moves three of the four outcomes and leaves the fourth alone; sex moves one outcome only;
+    their interaction is real but small. The outcomes correlate, so the multivariate test has more power than
+    four separate analyses of variance — and the fourth outcome shows why the univariate follow-up matters.
+    """
+    rng = np.random.default_rng(seed)
+    arms = ["control", "standard", "intensive"]
+    sexes = ["female", "male"]
+    rows = []
+    gain = dict(zip(arms, [0.0, 0.62, 1.28]))
+    for arm in arms:
+        for sx in sexes:
+            for _ in range(n_per // 2):
+                pre = rng.normal(52, 9)
+                base = 2.1 * gain[arm] + (0.30 if sx == "male" else 0.0)
+                inter = 0.42 if (arm == "intensive" and sx == "male") else 0.0
+                shared = rng.normal(0, 0.55)
+                rows.append({
+                    "yield_t_ha": round(3.2 + 0.52 * base + 0.52 * inter + 0.012 * (pre - 52) + shared
+                                        + rng.normal(0, 0.42), 4),
+                    "protein_pct": round(11.4 + 0.41 * base + 0.41 * inter + 0.6 * shared
+                                         + rng.normal(0, 0.55), 4),
+                    "water_use_eff": round(1.35 + 0.22 * base + 0.3 * shared + rng.normal(0, 0.21), 4),
+                    "plant_height_cm": round(88 + 0.0 * base + (2.4 if sx == "male" else 0.0)
+                                             + rng.normal(0, 6.5), 3),
+                    "treatment": arm, "sex": sx, "pretest": round(pre, 3),
+                })
+    d = pd.DataFrame(rows)
+    d["block"] = rng.choice(["I", "II", "III"], len(d))
+    return d
