@@ -17,7 +17,7 @@ from analytics import regression as rg
 from analytics import ts
 from analytics import ts_report as tsr
 from core.memory import active_name
-from core.utils import guard, tr, is_ar, insight, excel_download
+from core.utils import excel_download, guard, insight, is_ar, is_text, tr
 
 PAL = ch.PALETTES["academic"]
 
@@ -45,7 +45,7 @@ def _disp(df: pd.DataFrame) -> pd.DataFrame:
     if not is_ar():
         return out
     for c in out.columns:
-        if out[c].dtype == object:
+        if is_text(out[c]):
             out[c] = out[c].map(lambda v: _AR_VALS.get(v, v) if isinstance(v, str) else v)
     return out.rename(columns=_AR_COLS)
 
@@ -88,7 +88,7 @@ def _time_cols(df):
             out.append(c)
         elif pd.api.types.is_numeric_dtype(df[c]) and df[c].dropna().between(1000, 3000).all() and df[c].nunique() > 5:
             out.append(c)
-        elif df[c].dtype == object and pd.to_datetime(df[c].head(20), errors="coerce").notna().mean() > 0.9:
+        elif is_text(df[c]) and pd.to_datetime(df[c].head(20), errors="coerce").notna().mean() > 0.9:
             out.append(c)
     return out
 

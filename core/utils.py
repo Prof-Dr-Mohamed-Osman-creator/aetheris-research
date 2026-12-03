@@ -17,6 +17,18 @@ def set_language(lang_code: str):
     st.session_state[LANGUAGE_KEY] = lang_code
 
 
+def is_text(series) -> bool:
+    """True for a column of text, whatever pandas calls the dtype.
+
+    pandas 2 stores strings as `object`; pandas 3 gives them a dedicated `str` dtype, so a test against
+    `object` alone silently stops finding the categorical columns of a dataset.
+    """
+    import pandas as pd
+    dt = getattr(series, "dtype", series)
+    return bool(pd.api.types.is_object_dtype(dt) or pd.api.types.is_string_dtype(dt)
+                or isinstance(dt, pd.CategoricalDtype))
+
+
 def is_ar() -> bool:
     return get_current_language() == "ar"
 

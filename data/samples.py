@@ -1185,3 +1185,102 @@ def content_validity_demo(seed: int = 1605, n_items: int = 25, n_judges: int = 9
     d.insert(0, "item", [f"Item {i + 1:02d}" for i in range(n_items)])
     d.insert(1, "dimension", np.repeat(["knowledge", "skills", "attitudes"], [9, 8, 8])[:n_items])
     return d
+
+
+# ==========================================================================  v1.16.1 factor, cluster, process
+def factor_structure_demo(seed: int = 1611, n: int = 320) -> pd.DataFrame:
+    """An 18-item questionnaire with three correlated factors of six items each, one item that loads on two
+    factors and one that loads on none, plus a pair of items whose wording overlaps so that their residuals
+    correlate — the case a modification index is meant to find.
+
+    Built so the number of factors is unambiguous (parallel analysis, the scree plot and the minimum average
+    partial all point to three) while the solution still has something to discuss.
+    """
+    rng = np.random.default_rng(seed)
+    g = rng.normal(size=n)
+    dims = ["TEACH", "CONT", "ASSESS"]                                      # teaching, content, assessment
+    f = {dim: 0.62 * g + np.sqrt(1 - 0.62 ** 2) * rng.normal(size=n) for dim in dims}
+    load = [.84, .80, .76, .72, .68, .64]
+    data = {}
+    for dim in dims:
+        for j, l in enumerate(load, start=1):
+            e = rng.normal(size=n)
+            data[f"{dim}{j}"] = l * f[dim] + np.sqrt(max(1 - l ** 2, 1e-6)) * e
+    shared = rng.normal(size=n)                                             # a residual the two items share
+    data["TEACH5"] = data["TEACH5"] + 0.45 * shared
+    data["TEACH6"] = data["TEACH6"] + 0.45 * shared
+    data["CONT6"] = 0.45 * f["CONT"] + 0.42 * f["ASSESS"] + 0.70 * rng.normal(size=n)   # cross-loading
+    data["ASSESS6"] = 0.12 * f["ASSESS"] + 0.99 * rng.normal(size=n)                    # loads on nothing
+    d = pd.DataFrame({k: np.clip(np.round(3 + 1.05 * (v / np.std(v))), 1, 5).astype(int)
+                      for k, v in data.items()})
+    tot = d.sum(axis=1)
+    d["satisfaction"] = np.clip(np.round(0.5 * (tot - tot.mean()) / tot.std(ddof=1) * 1.2 + 4
+                                         + rng.normal(0, 0.7, n)), 1, 7).astype(int)
+    d["faculty"] = rng.choice(["science", "arts", "engineering"], n)
+    d["year"] = rng.choice([1, 2, 3, 4], n)
+    return d
+
+
+def segmentation_demo(seed: int = 1612, n: int = 260) -> pd.DataFrame:
+    """Farm-household segmentation: four groups that differ on size, inputs, yield, mechanisation and
+    off-farm income, with a known label to check the recovered clusters against, and a handful of cases that
+    sit between groups so that some silhouettes come out small.
+
+    Groups: smallholder, intensive, mechanised-extensive, and part-time.
+    """
+    rng = np.random.default_rng(seed)
+    profile = {
+        "smallholder":          dict(area=1.3, fertilizer=110, yield_=2.4, machinery=0.6, offfarm=22, age=56),
+        "intensive":            dict(area=3.4, fertilizer=360, yield_=6.8, machinery=2.9, offfarm=10, age=43),
+        "mechanised-extensive": dict(area=21.0, fertilizer=185, yield_=4.2, machinery=7.0, offfarm=8, age=47),
+        "part-time":            dict(area=1.9, fertilizer=90, yield_=2.7, machinery=1.0, offfarm=78, age=37),
+    }
+    share = [0.34, 0.26, 0.17, 0.23]
+    groups = rng.choice(list(profile), n, p=share)
+    rows = []
+    for g in groups:
+        p = profile[g]
+        rows.append({"farm_area_ha": max(rng.normal(p["area"], p["area"] * 0.22), 0.2),
+                     "fertilizer_kg_ha": max(rng.normal(p["fertilizer"], 32), 10),
+                     "yield_t_ha": max(rng.normal(p["yield_"], 0.52), 0.3),
+                     "machinery_index": max(rng.normal(p["machinery"], 0.52), 0.0),
+                     "offfarm_income_pct": float(np.clip(rng.normal(p["offfarm"], 9), 0, 100)),
+                     "operator_age": float(np.clip(rng.normal(p["age"], 8), 20, 80)),
+                     "segment": g})
+    d = pd.DataFrame(rows)
+    blur = rng.choice(len(d), max(int(0.06 * len(d)), 4), replace=False)     # cases between two groups
+    num = [c for c in d.columns if c != "segment"]
+    d.loc[blur, num] = (d.loc[blur, num].to_numpy() * 0.5 + d[num].mean().to_numpy() * 0.5)
+    d[num] = d[num].round(3)
+    d["governorate"] = rng.choice(["Beheira", "Minya", "Sharqia", "New Valley"], len(d))
+    return d
+
+
+def process_demo(seed: int = 1613, n: int = 280) -> pd.DataFrame:
+    """Data for a conditional process model: training raises self-efficacy and knowledge, which in turn raise
+    adoption, and the effect of training on adoption is stronger where extension contact is higher.
+
+    X = training hours, M1 = self-efficacy, M2 = knowledge, W = extension contact, Y = adoption score,
+    with education and farm size as covariates. The true indirect effects are both positive and the
+    interaction is real, so the whole PROCESS family has something to find.
+    """
+    rng = np.random.default_rng(seed)
+    edu = rng.normal(0, 1, n)
+    size = rng.normal(0, 1, n)
+    x = 0.30 * edu + rng.normal(0, 1, n)                                    # training hours (standardised)
+    w = 0.20 * edu + rng.normal(0, 1, n)                                    # extension contact
+    m1 = 0.55 * x + 0.18 * edu + rng.normal(0, 0.80, n)                     # self-efficacy
+    m2 = 0.42 * x + 0.22 * m1 + 0.10 * size + rng.normal(0, 0.85, n)        # knowledge
+    y = (0.22 * x + 0.46 * m1 + 0.28 * m2 + 0.34 * x * w + 0.15 * edu + 0.12 * size
+         + rng.normal(0, 0.85, n))
+    d = pd.DataFrame({
+        "training_hours": np.round(18 + 6 * x, 2),
+        "self_efficacy": np.round(3.5 + 0.7 * m1, 3),
+        "knowledge_score": np.round(60 + 12 * m2, 2),
+        "extension_contact": np.round(4 + 1.5 * w, 3),
+        "adoption_score": np.round(50 + 10 * y, 2),
+        "education_years": np.round(np.clip(11 + 3 * edu, 0, 22), 1),
+        "farm_area_ha": np.round(np.clip(3 + 1.2 * size, 0.2, None), 2),
+    })
+    d["sex"] = rng.choice(["female", "male"], n)
+    return d

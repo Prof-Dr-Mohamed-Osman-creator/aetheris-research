@@ -17,7 +17,7 @@ from analytics import production as pr
 from analytics import reg_report as rp
 from analytics import ts_ui as tu
 from core.memory import active_name, get_memory, has_data, set_memory
-from core.utils import tr, is_ar, insight, excel_download
+from core.utils import excel_download, insight, is_ar, is_text, tr
 
 PAL = ch.PALETTES["academic"]
 _disp, _code, _lang = tu._disp, tu._code, tu._lang
@@ -435,7 +435,7 @@ def _efficiency(df):
                         [c for c in pos if c != y], [c for c in pos if c != y][:3], key="ae_x", placeholder=tr("Choose…", "اختر…"))
     if not xs:
         return
-    cats = [c for c in df.columns if df[c].dtype == object]
+    cats = [c for c in df.columns if is_text(df[c])]
     tcols = tu._time_cols(df)
     if mode == "sfa":
         c1, c2, c3 = st.columns(3)
@@ -573,7 +573,7 @@ def _efficiency(df):
 # ---------------------------------------------------------- TFP
 def _tfp(df):
     num = _num(df)
-    cats = [c for c in df.columns if df[c].dtype == object]
+    cats = [c for c in df.columns if is_text(df[c])]
     tcols = tu._time_cols(df)
     st.markdown("#### " + tr("Production function by control-function methods", "دالة الإنتاج بطرق الدالة الضابطة"))
     if not cats or not tcols:
@@ -775,7 +775,7 @@ def _systems(df):
     lx = np.log(df[tot].dropna())
     a0 = c[1].number_input("α₀", value=float(round(lx.min() - 0.1, 2)), key="sy_a0", disabled=mdl in ("laaids", "les", "rotterdam"),
                            help=tr("Fixed constant of the translog price index (Banks et al.: just below min ln x).", "ثابت مؤشر الأسعار ترانسلوج (بانكس وآخرون: أقل قليلاً من أدنى ln x)."))
-    cats = [v for v in df.columns if df[v].dtype == object]
+    cats = [v for v in df.columns if is_text(df[v])]
     tcols = [v for v in df.columns if v in tu._time_cols(df) or v.lower() in ("round", "year", "quarter", "period")]
     if mdl == "rotterdam":
         if not tcols:

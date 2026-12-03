@@ -9,14 +9,19 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from analytics import cfa as cfa_mod
 from analytics import charts as ch
+from analytics import cluster as clu
+from analytics import factor as fct
+from analytics import fa_report as far
 from analytics import items as itm
+from analytics import mediation as medi
 from analytics import psy_report as pyr
 from analytics import psychometrics as ps
 from analytics import ts_ui as tu
 from analytics.doe_ui import _chart, _fp, _lang, _table, PAL
 from core.memory import get_memory, has_data, set_memory
-from core.utils import csv_download, excel_download, guard, insight, is_ar, tr
+from core.utils import csv_download, excel_download, guard, insight, is_ar, is_text, tr
 
 _code = tu._code
 tu._AR_COLS.update({
@@ -53,6 +58,31 @@ tu._AR_COLS.update({
     "decile": "العشير", "IQ scale (100, 15)": "مقياس الذكاء (100، 15)", "standard (500, 100)": "معياري (500، 100)",
     "frequency": "التكرار", "cumulative %": "التكراري %", "Level": "المستوى", "from": "من", "to": "إلى", "%": "%",
     "test information": "معلومات الاختبار", "SE": "الخطأ المعياري", "reliability": "الثبات",
+    "Variable": "المتغيّر", "KMO": "مؤشر كايزر-ماير-أولكِن", "adequacy": "درجة الملاءمة",
+    "Component": "المكوّن", "eigenvalue (PC)": "الجذر الكامن (مكوّنات)", "eigenvalue (FA)": "الجذر الكامن (عوامل)",
+    "proportion": "النسبة", "cumulative": "التراكمي", "Rule": "المحك", "Suggests": "يقترح",
+    "communality": "الاشتراك", "uniqueness": "التفرّد", "complexity": "التعقيد", "primary": "العامل الأول",
+    "SS loadings": "مجموع مربعات التشبّعات", "Proportion Var": "نسبة التباين", "Cumulative Var": "التباين التراكمي",
+    "Proportion Explained": "نسبة المفسَّر", "Cumulative Proportion": "النسبة التراكمية",
+    "secondary": "العامل الثاني", "loading": "التشبّع", "second loading": "التشبّع الثاني", "issue": "الإشكال",
+    "Index": "المؤشر", "Criterion": "المحك", "Verdict": "الحكم", "lhs": "الطرف الأيسر", "op": "العلاقة",
+    "rhs": "الطرف الأيمن", "est": "التقدير", "std.all": "المعياري", "mi": "مؤشر التعديل",
+    "epc": "التغيّر المتوقع", "std.epc": "التغيّر المتوقع المعياري", "R²": "معامل التحديد",
+    "Factor": "العامل", "indicators": "عدد المؤشرات", "min loading": "أدنى تشبّع", "max loading": "أعلى تشبّع",
+    "Cluster": "العنقود", "within SS": "مجموع المربعات داخل العنقود", "average silhouette": "متوسط السيلويت",
+    "silhouette": "عرض السيلويت", "neighbour": "أقرب عنقود", "quality": "الجودة", "Case": "الحالة",
+    "k": "عدد العناقيد", "between / total": "بين العناقيد / الكلي", "Calinski-Harabasz": "تشالينسكي-هارباز",
+    "Davies-Bouldin": "ديفيز-بولدِن", "change in within SS": "التغيّر في مجموع المربعات",
+    "η²": "مربع إيتا", "step": "الخطوة", "height": "ارتفاع الاندماج", "cluster size": "حجم العنقود",
+    "change in height": "التغيّر في الارتفاع", "clusters": "عدد العناقيد",
+    "gap to the next merge": "الفجوة إلى الاندماج التالي", "Predictor": "المتنبِّئ", "b": "المعامل",
+    "Outcome": "المتغيّر التابع", "Mediator": "الوسيط", "a": "المسار a",
+    "indirect (a·b)": "الأثر غير المباشر (a·b)", "boot SE": "الخطأ المعياري بإعادة المعاينة",
+    "BC lower": "الحد الأدنى المصحَّح", "BC upper": "الحد الأعلى المصحَّح", "significant": "دالّ",
+    "Sobel z": "z لسوبل", "Sobel p": "p لسوبل", "proportion mediated": "نسبة الأثر الممرَّر",
+    "Contrast": "المقارنة", "estimate": "التقدير", "Path": "المسار", "indirect": "الأثر غير المباشر",
+    "Moderator": "المعدِّل", "slope": "الميل", "conditional indirect": "الأثر غير المباشر الشرطي",
+    "Segment": "القطاع", "Model": "الأنموذج", "npar": "عدد المعالم",
 })
 tu._AR_VALS.update({
     "keep": "مقبولة", "review": "للمراجعة", "revise": "تحتاج تعديلاً", "drop": "تُحذف",
@@ -67,6 +97,10 @@ tu._AR_VALS.update({
     "Guttman λ6 (smc)": "λ6 لجتمان", "Average split half": "متوسط التجزئة النصفية",
     "Minimum split half (β)": "أدنى تجزئة نصفية (β)", "very low": "منخفض جداً", "low": "منخفض",
     "average": "متوسط", "high": "مرتفع", "very high": "مرتفع جداً",
+    "marvellous": "ممتاز جداً", "meritorious": "ممتاز", "middling": "متوسط", "mediocre": "ضعيف",
+    "miserable": "ضعيف جداً", "unacceptable": "غير مقبول", "cross-loads": "تشبّع مزدوج",
+    "loads on no factor": "لا يتشبّع بأي عامل", "strong": "قوية", "reasonable": "معقولة",
+    "weak": "ضعيفة", "no structure": "غير متمايزة", "acceptable": "مقبول",
 })
 
 
@@ -196,28 +230,41 @@ def render_psychometrics():
         "W), content validity (Lawshe's CVR with its exact critical values, the CVI family, Aiken's V), construct "
         "and criterion validity (item-dimension correlations, the extreme-groups test, AVE, CR, Fornell-Larcker, "
         "HTMT, concurrent and predictive correlations corrected for attenuation), item analysis with distractors, "
-        "item response theory (Rasch, 2PL, 3PL with item and test information) and norm tables.",
+        "item response theory (Rasch, 2PL, 3PL with item and test information), norm tables, factor analysis "
+        "(principal components, exploratory analysis with KMO, Bartlett, parallel analysis and every standard "
+        "rotation, and confirmatory analysis with the fit indices a journal expects), cluster analysis (k-means, "
+        "k-medoids, seven hierarchical linkages, silhouettes and validity indices), and the PROCESS family: "
+        "mediation with bootstrap intervals, moderation with simple slopes and Johnson-Neyman, and moderated "
+        "mediation.",
         "ابنِ استبانتك أو اختبارك وتحقَّق منهما: الثبات (ألفا كرونباخ مع «ألفا إذا حُذفت الفقرة»، وأوميجا ماكدونالد، "
         "والتجزئة النصفية، ومعاملات لامبدا لجتمان، وKR-20 وKR-21، وإعادة الاختبار، ومعامل الارتباط داخل الفئة، "
         "والخطأ المعياري للقياس)، واتفاق المحكّمين (كابا كوهين وفليس، وألفا كريبندورف، ومعامل كندال)، وصدق المحتوى "
         "(نسبة لوشي بقيمها الحرجة الدقيقة، ومؤشرات CVI، ومعامل أيكن V)، وصدق البناء والمحك (ارتباط الفقرة بالبُعد، "
         "والمقارنة الطرفية، وAVE وCR وفورنل-لاركر وHTMT، والصدق التلازمي والتنبؤي مع تصحيح التخفيف)، وتحليل الفقرات "
-        "والبدائل، ونظرية الاستجابة للفقرة (راش و2PL و3PL مع دالّات المعلومات)، وجداول المعايير."))
+        "والبدائل، ونظرية الاستجابة للفقرة (راش و2PL و3PL مع دالّات المعلومات)، وجداول المعايير، والتحليل "
+        "العاملي (المكونات الرئيسية، والاستكشافي بمؤشر كايزر واختبار بارتلت والتحليل الموازي وكل التدويرات "
+        "المعتادة، والتوكيدي بمؤشرات المطابقة التي تطلبها الدوريات)، والتحليل العنقودي (المتوسطات k والأوساط "
+        "والطرق الهرمية السبع والسيلويت ومؤشرات الصدق)، وعائلة PROCESS: الوساطة بفترات إعادة المعاينة، "
+        "والتعديل بالميول البسيطة وطريقة جونسون-نيومان، والوساطة المعدَّلة."))
     guided = st.radio(tr("Mode", "الوضع"), ["guided", "expert"], horizontal=True, key="psy_mode",
                       format_func=lambda m: tr("🧭 Guided (explanations)", "🧭 موجَّه (مع الشرح)") if m == "guided"
                       else tr("🎛️ Expert (all options)", "🎛️ خبير (كل الخيارات)")) == "guided"
-    pages = ["reliability", "judges", "validity", "items", "irt", "norms"]
+    pages = ["reliability", "judges", "validity", "items", "irt", "norms", "factor", "cluster", "process"]
     labels = {"reliability": tr("🔁 Reliability", "🔁 الثبات"),
               "judges": tr("👥 Judges & agreement", "👥 المحكّمون والاتفاق"),
               "validity": tr("🎯 Validity", "🎯 الصدق"),
               "items": tr("📋 Item analysis", "📋 تحليل الفقرات"),
               "irt": tr("📈 Item response theory", "📈 نظرية الاستجابة للفقرة"),
-              "norms": tr("📐 Norms & cut scores", "📐 المعايير ودرجات القطع")}
+              "norms": tr("📐 Norms & cut scores", "📐 المعايير ودرجات القطع"),
+              "factor": tr("🧩 Factor analysis", "🧩 التحليل العاملي"),
+              "cluster": tr("🧬 Cluster analysis", "🧬 التحليل العنقودي"),
+              "process": tr("🔀 Mediation & moderation", "🔀 الوساطة والتعديل")}
     page = st.radio(tr("Analysis", "التحليل"), pages, horizontal=True, key="psy_page",
                     format_func=lambda p: labels[p], label_visibility="collapsed")
     with guard():
         {"reliability": _reliability, "judges": _judges, "validity": _validity,
-         "items": _items, "irt": _irt, "norms": _norms}[page](guided)
+         "items": _items, "irt": _irt, "norms": _norms,
+         "factor": _factor, "cluster": _cluster, "process": _process}[page](guided)
 
 
 # ---------------------------------------------------------- reliability
@@ -793,7 +840,7 @@ def _items(guided):
                          tr("🔤 Multiple-choice answers (20 items, A–D)", "🔤 إجابات اختيار من متعدد (20 فقرة، أ–د)")),
                         ("attitude_scale_demo", "Attitude scale (demo)", "psy_i3",
                          tr("📋 Attitude scale (graded items)", "📋 مقياس اتجاهات (فقرات متدرّجة)"))])
-    letters = [c for c in df.columns if df[c].dtype == object and df[c].dropna().astype(str).str.len().le(3).all()
+    letters = [c for c in df.columns if is_text(df[c]) and df[c].dropna().astype(str).str.len().le(3).all()
                and 2 <= df[c].nunique() <= 8]
     mode = st.radio(tr("The responses are", "الاستجابات"), ["scored", "options"], horizontal=True, key="ia_mode",
                     format_func=lambda m: tr("already scored (0/1 or graded)", "مصحَّحة بالفعل (0/1 أو متدرّجة)")
@@ -1115,3 +1162,852 @@ def _norms(guided):
               tr("Cases", "الحالات"): nrm.reset_index(drop=True).head(200)}, "aetheris_norms", "nm", meth, refs,
              _LAST[0], tr("Norms and cut scores", "المعايير ودرجات القطع"))
     _code(pyr.code("norms", items=list(cols)), "nm_code")
+
+
+# ==========================================================================  v1.16.1 factor analysis
+def _factor(guided):
+    df = _data_or_demo([("factor_structure_demo", "Questionnaire structure (demo)", "psy_f1",
+                         tr("🧩 18 items, 3 factors", "🧩 18 فقرة، 3 عوامل")),
+                        ("attitude_scale_demo", "Attitude scale (demo)", "psy_f2",
+                         tr("📋 Attitude scale (30 items)", "📋 مقياس اتجاهات (30 فقرة)")),
+                        ("segmentation_demo", "Farm segmentation (demo)", "psy_f3",
+                         tr("🚜 Farm variables (6 numeric)", "🚜 متغيّرات حيازات (6 رقمية)"))])
+    step = st.selectbox(tr("Step", "الخطوة"), ["check", "pca", "efa", "cfa"],
+                        format_func=lambda k: {"check": tr("1 · Is the data factorable, and how many factors?",
+                                                           "١ · هل البيانات قابلة للتحليل العاملي، وكم عدد العوامل؟"),
+                                               "pca": tr("2a · Principal components", "٢أ · المكونات الرئيسية"),
+                                               "efa": tr("2b · Exploratory factor analysis",
+                                                         "٢ب · التحليل العاملي الاستكشافي"),
+                                               "cfa": tr("3 · Confirmatory factor analysis",
+                                                         "٣ · التحليل العاملي التوكيدي")}[k], key="fa_step")
+    cand = _likert_cols(df, 15) or _num_any(df)
+    groups = _prefix_groups(cand)
+    default = [c for v in groups.values() for c in v] if groups else cand
+    cols = st.multiselect(tr("Variables", "المتغيّرات"), cand, default=default[:40], key="fa_cols")
+    if len(cols) < 3:
+        _need("Factor analysis needs at least three variables.", "يحتاج التحليل العاملي إلى ثلاثة متغيّرات على الأقل.")
+    if step == "check":
+        _fa_check(df, cols, guided)
+    elif step in ("pca", "efa"):
+        _fa_extract(df, cols, guided, step)
+    else:
+        _fa_confirm(df, cols, guided, groups)
+
+
+def _fa_check(df, cols, guided):
+    k = fct.kmo(df, cols)
+    b = fct.bartlett_sphericity(df, cols)
+    m = st.columns(4)
+    m[0].metric(tr("KMO", "مؤشر كايزر-ماير-أولكِن"), f"{k['KMO']:.3f}", help=tr(k["adequacy"], ""))
+    m[1].metric(tr("Bartlett χ²", "مربع كاي لبارتلت"), f"{b['chi2']:.1f}", help=f"df = {int(b['df'])}")
+    m[2].metric(tr("p-value", "القيمة الاحتمالية"), _fp(b["p"]))
+    m[3].metric(tr("Cases", "عدد الحالات"), k["n"])
+    ok_kmo, ok_b = k["KMO"] >= 0.60, b["p"] < 0.05
+    if ok_kmo and ok_b:
+        st.success(tr(f"The data are factorable: the sampling adequacy is {tr(k['adequacy'], '')} ("
+                      f"{k['KMO']:.3f}) and the correlation matrix differs from an identity matrix.",
+                      f"البيانات قابلة للتحليل العاملي: ملاءمة العيّنة {tu._AR_VALS.get(k['adequacy'], k['adequacy'])} "
+                      f"({k['KMO']:.3f})، ومصفوفة الارتباطات تختلف عن مصفوفة الوحدة."))
+    else:
+        st.warning(tr("The data are not well suited to factoring: "
+                      + ("the Kaiser-Meyer-Olkin measure is below 0.60. " if not ok_kmo else "")
+                      + ("Bartlett's test is not significant, so the correlations may be no stronger than "
+                         "chance. " if not ok_b else "")
+                      + "Consider dropping the items with the lowest individual measures, or collecting more cases.",
+                      "البيانات غير ملائمة للتحليل العاملي: "
+                      + ("مؤشر كايزر-ماير-أولكِن أقل من 0.60. " if not ok_kmo else "")
+                      + ("واختبار بارتلت غير دالّ، فقد لا تزيد الارتباطات على ما تحدثه المصادفة. " if not ok_b else "")
+                      + "ويمكن حذف الفقرات الأدنى في مؤشرها الفردي أو زيادة عدد الحالات."))
+    st.markdown("##### " + tr("Sampling adequacy item by item", "ملاءمة العيّنة فقرةً فقرة"))
+    _table(k["items"])
+    low = k["items"].loc[k["items"]["KMO"] < 0.50, "Variable"].tolist()
+    if low:
+        st.warning(tr(f"Below 0.50, so candidates for removal: {', '.join(map(str, low))}.",
+                      f"أقل من 0.50، فهي مرشَّحة للحذف: {'، '.join(map(str, low))}."))
+    _bar(k["items"], "Variable", "KMO", tr("Sampling adequacy of each variable", "ملاءمة العيّنة لكل متغيّر"),
+         "kmo_items", "fa_kmo", hline=0.50, hlabel="0.50")
+
+    st.markdown("##### " + tr("How many factors?", "كم عدد العوامل؟"))
+    n_iter = st.slider(tr("Parallel-analysis replications", "عدد تكرارات التحليل الموازي"), 50, 1000, 200,
+                       step=50, key="fa_iter")
+    hm = _how_many(df[cols], int(n_iter))
+    _table(hm)
+    st.caption(tr(f"Most of the rules point to {hm.attrs['modal']} factors. Parallel analysis and the minimum "
+                  "average partial are the most accurate of these rules; the eigenvalue-greater-than-one rule "
+                  "is known to overestimate, and the scree plot is read by eye.",
+                  f"تتفق أغلب المحكّات على {hm.attrs['modal']} عوامل. والتحليل الموازي ومحك أدنى متوسط للارتباط "
+                  "الجزئي أدقّ هذه المحكّات؛ أما محك الجذر الكامن الأكبر من واحد فمعروف بمبالغته، ومنحنى الحدّ "
+                  "الفاصل يُقرأ بالعين."))
+    pa = hm.attrs["parallel"]["table"]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=pa["Component"], y=pa["eigenvalue (PC)"], mode="lines+markers",
+                             name=tr("Observed (components)", "الملاحظ (مكوّنات)"),
+                             line=dict(color=PAL[0], width=3)))
+    fig.add_trace(go.Scatter(x=pa["Component"], y=pa["eigenvalue (FA)"], mode="lines+markers",
+                             name=tr("Observed (factors)", "الملاحظ (عوامل)"),
+                             line=dict(color=PAL[1 % len(PAL)], width=2, dash="dot")))
+    for c, lab, colour in (("simulated PC (q95)", tr("Random data (95th percentile)", "بيانات عشوائية (المئين 95)"), "#b00"),
+                           ("resampled PC (q95)", tr("Resampled data (95th percentile)", "بيانات معاد معاينتها (المئين 95)"), "#777")):
+        if c in pa:
+            fig.add_trace(go.Scatter(x=pa["Component"], y=pa[c], mode="lines", name=lab,
+                                     line=dict(color=colour, width=2, dash="dash")))
+    fig.add_hline(y=1.0, line_dash="dot", line_color="#999", annotation_text=tr("eigenvalue = 1", "جذر كامن = 1"))
+    ch.style_academic(fig, tr("Scree plot with parallel analysis", "منحنى الحدّ الفاصل مع التحليل الموازي"),
+                      x_title=tr("Component", "المكوّن"), y_title=tr("Eigenvalue", "الجذر الكامن"), rtl=is_ar())
+    _chart(fig, "fa_scree", "scree_parallel")
+    with st.expander(tr("Eigenvalues and Velicer's minimum average partial", "الجذور الكامنة ومحك فيليسر")):
+        _table(pa)
+        _table(hm.attrs["map"]["table"])
+    bp = "< 0.001" if b["p"] < 0.001 else f"= {b['p']:.3f}"
+    txt = tr(f"The Kaiser-Meyer-Olkin measure is {k['KMO']:.3f} ({k['adequacy']}) and Bartlett's test of "
+             f"sphericity gives χ²({int(b['df'])}) = {b['chi2']:.1f}, p {bp}"
+             f", so the {len(cols)} variables share enough variance to be factored. The rules for the number of "
+             f"factors mostly point to {hm.attrs['modal']}: parallel analysis gives "
+             f"{hm.attrs['parallel']['n_factors']} factors and {hm.attrs['parallel']['n_components']} components, "
+             f"the minimum average partial {hm.attrs['map']['n_factors']}, and the eigenvalue rule "
+             f"{hm.attrs['scree']['kaiser']}.",
+             f"بلغ مؤشر كايزر-ماير-أولكِن {k['KMO']:.3f} "
+             f"({tu._AR_VALS.get(k['adequacy'], k['adequacy'])})، واختبار بارتلت للكُرَوية "
+             f"مربع كاي({int(b['df'])}) = {b['chi2']:.1f}، وp {bp}"
+             f"، فالمتغيّرات الـ{len(cols)} تتقاسم تبايناً يكفي للتحليل العاملي. وتتفق أغلب محكّات عدد العوامل "
+             f"على {hm.attrs['modal']}: فالتحليل الموازي يعطي {hm.attrs['parallel']['n_factors']} عوامل و"
+             f"{hm.attrs['parallel']['n_components']} مكوّنات، ومحك أدنى متوسط للارتباط الجزئي "
+             f"{hm.attrs['map']['n_factors']}، ومحك الجذر الكامن {hm.attrs['scree']['kaiser']}.")
+    _insight(txt)
+    meth, refs = _methodology2("efa", n=k["n"], p=len(cols), k=hm.attrs["modal"], kmo_v=k["KMO"],
+                               bart_p=b["p"], variance=0.0, method="minimum residual", rotation="oblimin")
+    _exports({tr("Sampling adequacy", "ملاءمة العيّنة"): k["items"],
+              tr("Eigenvalues", "الجذور الكامنة"): pa, tr("How many factors", "عدد العوامل"): hm},
+             "aetheris_factorability", "fac", meth, refs, txt,
+             tr("Factorability and the number of factors", "قابلية التحليل العاملي وعدد العوامل"))
+    _code(far.code("efa", items=cols, k=hm.attrs["modal"]), "fa_code")
+
+
+@st.cache_data(show_spinner=False)
+def _how_many(d: pd.DataFrame, n_iter: int):
+    return fct.how_many_factors(d, n_iter=n_iter)
+
+
+def _methodology2(kind, **kw):
+    """The same expander as the reliability pages, but drawing on the v1.16.1 reference list."""
+    text, refs = far.methodology(kind, _lang(), **kw)
+    with st.expander(tr("📝 Methodology paragraph & references", "📝 فقرة المنهجية والمراجع")):
+        st.text_area("m", text, height=200, key=f"fa_meth_{kind}", label_visibility="collapsed")
+        st.markdown("**" + tr("References", "المراجع") + "**")
+        for r in refs:
+            st.markdown(f"- {r}")
+    return text, refs
+
+
+def _fa_extract(df, cols, guided, kind):
+    c1, c2, c3, c4 = st.columns(4)
+    k = int(c1.number_input(tr("Number of factors", "عدد العوامل"), 1, max(len(cols) - 1, 1),
+                            min(3, max(len(cols) - 1, 1)), key="fa_k"))
+    if kind == "efa":
+        method = c2.selectbox(tr("Extraction", "الاستخلاص"), ["minres", "ml", "pa"], key="fa_fm",
+                              format_func=lambda m: {"minres": tr("Minimum residuals", "أدنى البواقي"),
+                                                     "ml": tr("Maximum likelihood", "الإمكان الأعظم"),
+                                                     "pa": tr("Principal axis", "المحاور الرئيسية")}[m])
+        rots = ["oblimin", "promax", "varimax", "quartimax", "geomin", "bentler", "equamax", "none"]
+    else:
+        method = "pca"
+        rots = ["varimax", "promax", "oblimin", "quartimax", "equamax", "none"]
+    rotation = c3.selectbox(tr("Rotation", "التدوير"), rots, key="fa_rot")
+    cutoff = c4.slider(tr("Hide loadings below", "إخفاء التشبّعات دون"), 0.0, 0.6, 0.30, 0.05, key="fa_cut")
+    try:
+        f = _fit_factor(df[cols], k, kind, method, rotation)
+    except ValueError as ex:
+        _need(str(ex), str(ex))
+        return
+    var = float(f.variance.loc["Cumulative Var"].iloc[-1])
+    m = st.columns(5)
+    m[0].metric(tr("Factors", "العوامل"), f.n_factors)
+    m[1].metric(tr("Variance explained", "التباين المفسَّر"), f"{100 * var:.1f}%")
+    m[2].metric(tr("Mean communality", "متوسط الاشتراك"), f"{f.communality.mean():.3f}")
+    m[3].metric("RMSR", f"{f.fit['rms']:.4f}")
+    if np.isfinite(f.fit.get("TLI", np.nan)):
+        m[4].metric("TLI", f"{f.fit['TLI']:.3f}", help=f"RMSEA = {f.fit.get('RMSEA', float('nan')):.3f}")
+    else:
+        m[4].metric(tr("Cases", "الحالات"), f.n)
+    st.markdown("##### " + tr("Rotated loading matrix", "مصفوفة التشبّعات المدوَّرة"))
+    lt = fct.loading_table(f, cutoff)
+    _table(lt, height=min(60 + 32 * len(lt), 620))
+    st.caption(tr(f"Loadings below {cutoff:.2f} are blank; the items are grouped by the factor they load on "
+                  "most. 'Complexity' is how many factors an item effectively belongs to — one is ideal.",
+                  f"حُجبت التشبّعات دون {cutoff:.2f}، ورُتِّبت الفقرات حسب العامل الذي تتشبّع به أكثر. "
+                  "و«التعقيد» هو عدد العوامل التي تنتمي إليها الفقرة فعلياً، والمثالي أن يكون واحداً."))
+    _table(f.variance.reset_index().rename(columns={"index": tr("Statistic", "الإحصاءة")}))
+    cross = fct.cross_loadings(f, cutoff)
+    if len(cross):
+        st.warning(tr(f"{len(cross)} items load on more than one factor or on none.",
+                      f"{len(cross)} فقرة تتشبّع بأكثر من عامل أو لا تتشبّع بأيٍّ منها."))
+        _table(cross)
+    fig = go.Figure(go.Heatmap(z=f.loadings.to_numpy(float), x=list(f.loadings.columns),
+                               y=[str(i) for i in f.loadings.index], colorscale="RdBu", zmid=0, zmin=-1, zmax=1,
+                               text=np.round(f.loadings.to_numpy(float), 2), texttemplate="%{text}",
+                               colorbar=dict(title=tr("loading", "التشبّع"))))
+    fig.update_layout(height=max(320, 26 * len(f.loadings)))
+    ch.style_academic(fig, tr("Loading matrix", "مصفوفة التشبّعات"), legend="none", rtl=is_ar())
+    _chart(fig, "fa_heat", "loading_matrix")
+    if f.n_factors >= 2:
+        fig2 = go.Figure(go.Scatter(x=f.loadings.iloc[:, 0], y=f.loadings.iloc[:, 1], mode="markers+text",
+                                    text=[str(i) for i in f.loadings.index], textposition="top center",
+                                    marker=dict(size=10, color=PAL[0])))
+        fig2.add_hline(y=0, line_color="#999", line_width=1)
+        fig2.add_vline(x=0, line_color="#999", line_width=1)
+        ch.style_academic(fig2, tr("Loading plot of the first two factors", "مخطط تشبّعات العاملين الأولين"),
+                          x_title=str(f.loadings.columns[0]), y_title=str(f.loadings.columns[1]),
+                          legend="none", rtl=is_ar())
+        _chart(fig2, "fa_load2", "loading_plot")
+    if f.phi is not None:
+        st.markdown("##### " + tr("Factor correlations", "ارتباطات العوامل"))
+        _table(f.phi.reset_index().rename(columns={"index": tr("Factor", "العامل")}))
+    with st.expander(tr("Communalities, uniqueness and the residual matrix", "الاشتراكات والتفرّد ومصفوفة البواقي")):
+        _table(pd.DataFrame({"Variable": f.communality.index, "communality": f.communality.to_numpy(),
+                             "uniqueness": f.uniqueness.to_numpy(), "complexity": f.complexity.to_numpy()}))
+        res = f.residual.to_numpy(float)
+        off = res[np.tril_indices(len(res), -1)]
+        st.caption(tr(f"{int((np.abs(off) > 0.05).sum())} of {len(off)} residual correlations exceed 0.05 in "
+                      f"absolute value ({100 * float((np.abs(off) > 0.05).mean()):.1f}%); below about 50% is "
+                      "usually taken as adequate.",
+                      f"{int((np.abs(off) > 0.05).sum())} من {len(off)} ارتباطاً بقياً يتجاوز 0.05 بالقيمة "
+                      f"المطلقة ({100 * float((np.abs(off) > 0.05).mean()):.1f}%)، وما دون 50% يُعدّ مقبولاً عادةً."))
+        _table(f.residual.round(3).reset_index().rename(columns={"index": ""}))
+    if f.scores is not None:
+        with st.expander(tr("Factor scores", "درجات العوامل")):
+            _table(f.scores.head(50).round(4).reset_index(drop=True))
+            csv_download(f.scores.round(6), "aetheris_factor_scores.csv", key="fa_scores")
+    txt = far.interpret_factors(f, cross, _lang(), kind)
+    _insight(txt)
+    kmo_v = fct.kmo(df, cols)["KMO"]
+    bart = fct.bartlett_sphericity(df, cols)["p"]
+    phi_max = float(np.abs(f.phi.to_numpy(float)[np.triu_indices(f.n_factors, 1)]).max()) if f.phi is not None else np.nan
+    meth, refs = _methodology2(kind, n=f.n, p=len(cols), k=f.n_factors, method=f.method, rotation=rotation,
+                               kmo_v=kmo_v, bart_p=bart, variance=var, cutoff=cutoff, phi_max=phi_max,
+                               dropped=list(cross["Item"]) if len(cross) else ())
+    sheets = {tr("Loadings", "التشبّعات"): lt.reset_index().rename(columns={"index": "Item"}),
+              tr("Variance", "التباين"): f.variance.reset_index(),
+              tr("Communalities", "الاشتراكات"): pd.DataFrame({"Variable": f.communality.index,
+                                                               "communality": f.communality.to_numpy(),
+                                                               "uniqueness": f.uniqueness.to_numpy()})}
+    if f.phi is not None:
+        sheets[tr("Factor correlations", "ارتباطات العوامل")] = f.phi.reset_index()
+    _exports(sheets, f"aetheris_{kind}", f"fa_{kind}", meth, refs, txt,
+             tr("Principal components", "المكونات الرئيسية") if kind == "pca"
+             else tr("Exploratory factor analysis", "التحليل العاملي الاستكشافي"))
+    _code(far.code(kind, items=cols, k=f.n_factors, rotation=rotation, method=f.method), f"fa_code_{kind}")
+
+
+@st.cache_data(show_spinner=False)
+def _fit_factor(d: pd.DataFrame, k: int, kind: str, method: str, rotation: str):
+    if kind == "pca":
+        return fct.pca(d, n_factors=k, rotation=rotation)
+    return fct.efa(d, n_factors=k, method=method, rotation=rotation)
+
+
+def _fa_confirm(df, cols, guided, groups):
+    if guided:
+        st.info(tr("Write the model the way lavaan writes it: one line per factor, `Factor =~ item1 + item2 + "
+                   "item3`. Add `item1 ~~ item2` on its own line to let two residuals correlate.",
+                   "اكتب الأنموذج كما تكتبه حزمة lavaan: سطر لكل عامل، `العامل =~ فقرة1 + فقرة2 + فقرة3`. "
+                   "وأضف `فقرة1 ~~ فقرة2` في سطر مستقل للسماح بترابط بواقي فقرتين."))
+    groups = {k: [c for c in v if c in cols] for k, v in groups.items()}
+    groups = {k: v for k, v in groups.items() if len(v) >= 2}
+    default = cfa_mod.model_from_dimensions(groups) if groups else \
+        f"F1 =~ {' + '.join(map(str, cols[:max(len(cols) // 2, 2)]))}\n" \
+        f"F2 =~ {' + '.join(map(str, cols[max(len(cols) // 2, 2):]))}"
+    model = st.text_area(tr("Measurement model", "أنموذج القياس"), default, height=140, key="cfa_model")
+    c1, c2 = st.columns(2)
+    std_lv = c1.checkbox(tr("Fix the factor variances to one (instead of the first loading)",
+                            "تثبيت تباينات العوامل عند واحد (بدلاً من أول تشبّع)"), value=False, key="cfa_std")
+    show_mi = c2.checkbox(tr("Show modification indices", "عرض مؤشرات التعديل"), value=True, key="cfa_mi")
+    if not st.button(tr("▶️ Fit the model", "▶️ قدِّر الأنموذج"), key="cfa_run", width="stretch", type="primary"):
+        st.caption(tr("Fitting maximises the likelihood over the covariance structure, so it is started by the "
+                      "button.", "يعظّم التقدير دالة الإمكان على بنية التغاير، فيُبدأ بالزر."))
+        st.stop()
+    try:
+        with st.spinner(tr("Estimating…", "جارٍ التقدير…")):
+            c = _fit_cfa(df, model, std_lv)
+    except ValueError as ex:
+        st.error(str(ex))
+        st.stop()
+    for nt in c.note:
+        st.warning(nt)
+    m = c.measures
+    g = st.columns(6)
+    g[0].metric("χ²/df", f"{m['chisq/df']:.2f}", help=f"χ² = {m['chisq']:.2f}, df = {int(m['df'])}")
+    g[1].metric("CFI", f"{m['cfi']:.3f}")
+    g[2].metric("TLI", f"{m['tli']:.3f}")
+    g[3].metric("RMSEA", f"{m['rmsea']:.3f}", help=f"90% CI {m['rmsea.ci.lower']:.3f}–{m['rmsea.ci.upper']:.3f}")
+    g[4].metric("SRMR", f"{m['srmr']:.3f}")
+    g[5].metric(tr("Cases", "الحالات"), c.n)
+    st.markdown("##### " + tr("Fit indices", "مؤشرات المطابقة"))
+    _table(c.fit)
+    poor = c.fit.loc[c.fit["Verdict"] == "poor", "Index"].tolist()
+    if poor:
+        st.warning(tr(f"Below the conventional thresholds: {', '.join(poor)}.",
+                      f"دون الحدود المتعارف عليها: {'، '.join(poor)}."))
+    else:
+        st.success(tr("Every index meets its conventional threshold.", "كل المؤشرات تجتاز حدودها المتعارف عليها."))
+    st.markdown("##### " + tr("Loadings", "التشبّعات"))
+    lo = c.loadings[["lhs", "rhs", "est", "se", "z", "p-value", "std.all"]].rename(
+        columns={"lhs": tr("Factor", "العامل"), "rhs": tr("Item", "الفقرة")})
+    _table(lo, height=min(60 + 30 * len(lo), 560))
+    weak = c.loadings.loc[c.loadings["std.all"].abs() < 0.50, "rhs"].tolist()
+    if weak:
+        st.warning(tr(f"Standardised loadings below 0.50: {', '.join(map(str, weak))}.",
+                      f"تشبّعات معيارية أقل من 0.50: {'، '.join(map(str, weak))}."))
+    fig = go.Figure(go.Bar(x=c.loadings["rhs"].astype(str), y=c.loadings["std.all"], marker_color=PAL[0],
+                           text=[f"{v:.2f}" for v in c.loadings["std.all"]], textposition="outside",
+                           customdata=c.loadings["lhs"], hovertemplate="%{x} → %{customdata}: %{y:.3f}<extra></extra>"))
+    fig.add_hline(y=0.50, line_dash="dash", line_color="#b00", annotation_text="0.50")
+    fig.add_hline(y=0.70, line_dash="dot", line_color="#2e7d32", annotation_text="0.70")
+    ch.style_academic(fig, tr("Standardised loadings", "التشبّعات المعيارية"), legend="none", rtl=is_ar())
+    _chart(fig, "cfa_load", "cfa_loadings")
+    st.markdown("##### " + tr("Reliability and convergent validity of each factor",
+                              "ثبات كل عامل وصدقه التقاربي"))
+    _table(c.reliability)
+    st.markdown("##### " + tr("Factor correlations", "ارتباطات العوامل"))
+    _table(c.factor_corr.reset_index().rename(columns={"index": tr("Factor", "العامل")}))
+    fc = c.factor_corr.to_numpy(float)
+    if len(fc) > 1:
+        sq = np.sqrt(c.reliability.set_index("Factor").loc[list(c.factor_corr.columns), "AVE"].to_numpy())
+        bad = [(c.factor_corr.index[i], c.factor_corr.columns[j])
+               for i in range(len(fc)) for j in range(i + 1, len(fc)) if abs(fc[i, j]) >= min(sq[i], sq[j])]
+        st.caption(tr("Discriminant validity holds when the correlation between two factors is smaller than the "
+                      "square root of the average variance extracted of each of them. "
+                      + ("✅ It holds for every pair." if not bad else
+                         "⚠️ It fails for: " + ", ".join(f"{a}–{b}" for a, b in bad) + "."),
+                      "يتحقق الصدق التمييزي إذا كان الارتباط بين عاملين أصغر من الجذر التربيعي لمتوسط التباين "
+                      "المستخلَص لكل منهما. "
+                      + ("✅ وهو متحقق في كل الأزواج." if not bad else
+                         "⚠️ وهو غير متحقق في: " + "، ".join(f"{a}–{b}" for a, b in bad) + ".")))
+    with st.expander(tr("Residual covariances and standardised residuals", "تغايرات البواقي والبواقي المعيارية")):
+        _table(c.standardized_residuals.round(3).reset_index().rename(columns={"index": ""}))
+        sr = c.standardized_residuals.to_numpy(float)
+        big = np.abs(sr[np.tril_indices(len(sr), -1)]) > 0.10
+        st.caption(tr(f"{int(big.sum())} standardised residuals exceed 0.10; residuals above that often point "
+                      "to a pair of items the model treats as independent when their wording overlaps.",
+                      f"{int(big.sum())} من البواقي المعيارية تتجاوز 0.10، وما فوق ذلك يشير غالباً إلى زوج من "
+                      "الفقرات يعامله الأنموذج كأنهما مستقلتان مع تشابه صياغتهما."))
+    if show_mi and len(c.modification):
+        with st.expander(tr("Modification indices", "مؤشرات التعديل"), expanded=True):
+            mi = c.modification.head(15)
+            _table(mi)
+            st.caption(tr("A modification index is how much the chi-square would fall if that one parameter "
+                          "were freed, and the expected parameter change is the value it would take. Indices "
+                          "above about 10 are worth a look — but only a change the theory can justify should be "
+                          "made, since respecifying from the data turns a test into a description of the sample.",
+                          "مؤشر التعديل هو مقدار انخفاض مربع كاي إذا حُرِّر ذلك المَعلَم وحده، والتغيّر المتوقع "
+                          "هو القيمة التي سيأخذها. والمؤشرات التي تفوق 10 تقريباً تستحق النظر — ولا يُجرى إلا "
+                          "التعديل الذي تسنده النظرية، لأن إعادة التوصيف من البيانات تحوّل الاختبار إلى وصف "
+                          "للعيّنة."))
+    if c.scores is not None:
+        with st.expander(tr("Factor scores", "درجات العوامل")):
+            _table(c.scores.head(50).round(4).reset_index(drop=True))
+            csv_download(c.scores.round(6), "aetheris_cfa_scores.csv", key="cfa_scores")
+    txt = far.interpret_cfa(c, _lang())
+    _insight(txt)
+    meth, refs = _methodology2("cfa", n=c.n, p=len(c.loadings["rhs"].unique()),
+                               k=len(c.factor_corr), std_lv=std_lv, chisq=m["chisq"], dof=m["df"],
+                               cfi=m["cfi"], tli=m["tli"], rmsea=m["rmsea"], srmr=m["srmr"])
+    _exports({tr("Fit", "المطابقة"): c.fit, tr("Loadings", "التشبّعات"): lo,
+              tr("Reliability", "الثبات"): c.reliability,
+              tr("Factor correlations", "ارتباطات العوامل"): c.factor_corr.reset_index(),
+              tr("Modification", "التعديل"): c.modification.head(20)},
+             "aetheris_cfa", "cfa", meth, refs, txt,
+             tr("Confirmatory factor analysis", "التحليل العاملي التوكيدي"))
+    _code(far.code("cfa", items=cols, model=model), "cfa_code")
+
+
+@st.cache_data(show_spinner=False)
+def _fit_cfa(d: pd.DataFrame, model: str, std_lv: bool):
+    return cfa_mod.cfa(d, model, std_lv=std_lv)
+
+
+# ==========================================================================  v1.16.1 cluster analysis
+def _cluster(guided):
+    df = _data_or_demo([("segmentation_demo", "Farm segmentation (demo)", "psy_c1",
+                         tr("🚜 Farm segmentation (4 segments)", "🚜 تصنيف حيازات (4 قطاعات)")),
+                        ("factor_structure_demo", "Questionnaire (demo)", "psy_c2",
+                         tr("🧩 Questionnaire responses", "🧩 استجابات استبانة")),
+                        ("attitude_scale_demo", "Attitude scale (demo)", "psy_c3",
+                         tr("📋 Attitude scale", "📋 مقياس اتجاهات"))])
+    cand = _num_any(df)
+    if len(cand) < 2:
+        _need("Cluster analysis needs at least two numeric variables.",
+              "يحتاج التحليل العنقودي إلى متغيّرين رقميين على الأقل.")
+    cols = st.multiselect(tr("Variables to cluster on", "المتغيّرات التي يقوم عليها التصنيف"), cand,
+                          default=cand[:8], key="cl_cols")
+    if len(cols) < 2:
+        _need("Select at least two variables.", "اختر متغيّرين على الأقل.")
+    c1, c2, c3, c4 = st.columns(4)
+    method = c1.selectbox(tr("Method", "الطريقة"), ["kmeans", "hierarchical", "kmedoids"], key="cl_method",
+                          format_func=lambda m: {"kmeans": tr("k-means", "المتوسطات k"),
+                                                 "hierarchical": tr("Hierarchical", "هرمي"),
+                                                 "kmedoids": tr("k-medoids (PAM)", "الأوساط k (PAM)")}[m])
+    k = int(c2.number_input(tr("Number of clusters", "عدد العناقيد"), 2, min(12, len(df) - 1), 3, key="cl_k"))
+    link = c3.selectbox(tr("Linkage", "طريقة الربط"),
+                        ["ward", "complete", "average", "single", "centroid", "median", "mcquitty"],
+                        key="cl_link", disabled=(method != "hierarchical"))
+    standardize = c4.checkbox(tr("Standardise the variables", "تقييس المتغيّرات"), value=True, key="cl_std",
+                              help=tr("Otherwise a variable measured in large units dominates the distance.",
+                                      "وإلا هيمن المتغيّر ذو الوحدات الكبيرة على المسافة."))
+    labelled = [c for c in df.columns if 2 <= df[c].nunique() <= 15 and c not in cols]
+    known = st.selectbox(tr("Compare the clusters with a known grouping (optional)",
+                            "مقارنة العناقيد بتصنيف معروف (اختياري)"), ["—"] + labelled, key="cl_known")
+
+    st.markdown("##### " + tr("How many clusters?", "كم عدد العناقيد؟"))
+    hm = _how_many_clusters(df[cols], int(min(10, len(df) - 1)), standardize, method, link)
+    _table(hm["table"])
+    st.caption(tr("Indices: " + ", ".join(f"{a} → {b}" for a, b in hm["best"].items())
+                  + f". Most point to {hm['modal']} clusters.",
+                  "المؤشرات: " + "، ".join(f"{a} → {b}" for a, b in hm["best"].items())
+                  + f". وتتفق أغلبها على {hm['modal']} عناقيد."))
+    t = hm["table"]
+    from plotly.subplots import make_subplots
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+    fig.add_trace(go.Scatter(x=t["k"], y=t["within SS"], mode="lines+markers",
+                             name=tr("Within SS", "مجموع المربعات"), line=dict(color=PAL[0], width=3)),
+                  secondary_y=False)
+    fig.add_trace(go.Scatter(x=t["k"], y=t["average silhouette"], mode="lines+markers",
+                             name=tr("Average silhouette", "متوسط السيلويت"),
+                             line=dict(color="#b00", width=2, dash="dash")), secondary_y=True)
+    fig.update_yaxes(title_text=tr("Silhouette", "السيلويت"), secondary_y=True)
+    fig.add_vline(x=k, line_dash="dot", line_color="#2e7d32",
+                  annotation_text=tr(f"chosen k = {k}", f"العدد المختار = {k}"))
+    ch.style_academic(fig, tr("The elbow and the silhouette", "الانكسار ومتوسط السيلويت"),
+                      x_title=tr("Number of clusters", "عدد العناقيد"), y_title=tr("Within SS", "مجموع المربعات"),
+                      rtl=is_ar())
+    _chart(fig, "cl_elbow", "cluster_elbow")
+
+    c = _fit_cluster(df[cols], cols, k, method, link, standardize)
+    st.markdown("##### " + tr("The clusters", "العناقيد"))
+    m = st.columns(5)
+    m[0].metric(tr("Clusters", "العناقيد"), c.k)
+    m[1].metric(tr("Average silhouette", "متوسط السيلويت"), f"{c.quality['average silhouette']:.3f}",
+                help=tr(clu.silhouette_label(c.quality["average silhouette"]), ""))
+    m[2].metric(tr("Between / total SS", "بين العناقيد / الكلي"), f"{100 * c.quality['between / total']:.1f}%")
+    m[3].metric("Calinski-Harabasz", f"{c.quality['Calinski-Harabasz']:.1f}")
+    m[4].metric(tr("Negative silhouettes", "سيلويت سالب"), c.quality["negative silhouettes"])
+    _table(c.sizes)
+    st.markdown("##### " + tr("Cluster means in the original units", "متوسطات العناقيد بالوحدات الأصلية"))
+    _table(c.centres_raw.reset_index().rename(columns={"index": tr("Cluster", "العنقود")}))
+    st.markdown("##### " + tr("What separates the clusters", "ما يفرّق بين العناقيد"))
+    _table(c.anova)
+    fig2 = go.Figure()
+    for i, cl_name in enumerate(c.profile.index):
+        fig2.add_trace(go.Scatter(x=list(c.profile.columns), y=c.profile.loc[cl_name], mode="lines+markers",
+                                  name=str(cl_name), line=dict(color=PAL[i % len(PAL)], width=2.5)))
+    fig2.add_hline(y=0, line_color="#999", line_width=1)
+    ch.style_academic(fig2, tr("Cluster profile (standard deviations from the overall mean)",
+                               "ملامح العناقيد (انحرافات معيارية عن المتوسط العام)"),
+                      x_title="", y_title=tr("z score", "الدرجة الزائية"), rtl=is_ar())
+    _chart(fig2, "cl_prof", "cluster_profile")
+    sil = c.silhouette.sort_values(["Cluster", "silhouette"], ascending=[True, False]).reset_index(drop=True)
+    fig3 = go.Figure()
+    for i, cl_name in enumerate(sorted(sil["Cluster"].unique())):
+        sub = sil[sil["Cluster"] == cl_name]
+        fig3.add_trace(go.Bar(x=list(range(len(sub))), y=sub["silhouette"], name=str(cl_name),
+                              marker_color=PAL[i % len(PAL)]))
+    fig3.add_hline(y=c.quality["average silhouette"], line_dash="dash", line_color="#b00",
+                   annotation_text=tr("average", "المتوسط"))
+    ch.style_academic(fig3, tr("Silhouette width of every case", "عرض السيلويت لكل حالة"),
+                      x_title=tr("Cases, ordered within each cluster", "الحالات مرتَّبة داخل كل عنقود"),
+                      y_title=tr("Silhouette", "السيلويت"), rtl=is_ar())
+    fig3.update_layout(barmode="relative", bargap=0)
+    _chart(fig3, "cl_sil", "silhouette")
+    if len(cols) >= 2:
+        pc = fct.pca(df[cols], n_factors=2, rotation="none", scores=True)
+        sc = pc.scores.copy()
+        sc["cluster"] = c.labels.reindex(sc.index).to_numpy()
+        fig4 = go.Figure()
+        for i, cl_name in enumerate(sorted(sc["cluster"].dropna().unique())):
+            sub = sc[sc["cluster"] == cl_name]
+            fig4.add_trace(go.Scatter(x=sub["F1"], y=sub["F2"], mode="markers", name=str(cl_name),
+                                      marker=dict(size=9, color=PAL[i % len(PAL)], opacity=0.8)))
+        v = pc.variance.loc["Proportion Var"]
+        ch.style_academic(fig4, tr("The clusters on the first two principal components",
+                                   "العناقيد على أول مكوّنين رئيسيين"),
+                          x_title=f"PC1 ({100 * v.iloc[0]:.1f}%)", y_title=f"PC2 ({100 * v.iloc[1]:.1f}%)",
+                          rtl=is_ar())
+        _chart(fig4, "cl_pca", "cluster_map")
+    if method == "hierarchical":
+        with st.expander(tr("Dendrogram and the merge table", "شجرة التصنيف وجدول الاندماج"), expanded=True):
+            dd = clu.dendrogram_data(c.extra["linkage"], list(df[cols].dropna().index),
+                                     truncate=min(30, c.n) if c.n > 40 else None)
+            fig5 = go.Figure()
+            for xs, ys in zip(dd["icoord"], dd["dcoord"]):
+                fig5.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color=PAL[0], width=1.4),
+                                          showlegend=False, hoverinfo="skip"))
+            cuts = np.sort(c.extra["linkage"][:, 2])[::-1]
+            if len(cuts) >= k:
+                h = float((cuts[k - 2] + cuts[k - 1]) / 2) if k >= 2 else float(cuts[0])
+                fig5.add_hline(y=h, line_dash="dash", line_color="#b00",
+                               annotation_text=tr(f"cut for {k} clusters", f"القطع عند {k} عناقيد"))
+            ch.style_academic(fig5, tr(f"Dendrogram ({link} linkage)", f"شجرة التصنيف (ربط {link})"),
+                              x_title="", y_title=tr("Merge height", "ارتفاع الاندماج"), legend="none", rtl=is_ar())
+            fig5.update_xaxes(showticklabels=False)
+            _chart(fig5, "cl_dend", "dendrogram")
+            st.caption(tr(f"The cophenetic correlation is {c.extra['cophenetic']:.3f}: how faithfully the tree "
+                          "reproduces the original distances. Above 0.75 is usually taken as a good fit.",
+                          f"بلغ معامل الارتباط الكوفينيتي {c.extra['cophenetic']:.3f}، وهو مدى أمانة الشجرة في "
+                          "تمثيل المسافات الأصلية. وما فوق 0.75 يُعدّ مطابقة جيدة عادةً."))
+            _table(c.extra["merge"].tail(15))
+    kn = None
+    if known != "—":
+        st.markdown("##### " + tr("Against the known grouping", "في مقابل التصنيف المعروف"))
+        kn = clu.against_known(c.labels, df.loc[c.labels.index, known])
+        _table(kn["table"].reset_index().rename(columns={kn["table"].index.name or "index": tr("Cluster", "العنقود")}))
+        kc = st.columns(3)
+        kc[0].metric(tr("Adjusted Rand", "راند المعدَّل"), f"{kn['adjusted Rand']:.3f}")
+        kc[1].metric(tr("Cramér V", "معامل كرامر"), f"{kn['Cramer V']:.3f}")
+        kc[2].metric(tr("χ² p-value", "القيمة الاحتمالية"), _fp(kn["p"]))
+        st.caption(tr("The adjusted Rand index is 1 when the two partitions agree completely and about 0 when "
+                      "they agree no more than chance.",
+                      "يبلغ معامل راند المعدَّل 1 عند التطابق التام بين التقسيمين، ويقترب من الصفر عندما لا "
+                      "يزيد اتفاقهما على ما تحدثه المصادفة."))
+    with st.expander(tr("Cluster membership of every case", "انتماء كل حالة")):
+        out = df.loc[c.labels.index, cols].copy()
+        out.insert(0, tr("Cluster", "العنقود"), c.labels)
+        out[tr("silhouette", "السيلويت")] = c.silhouette["silhouette"].to_numpy()
+        _table(out.head(60), height=400)
+        csv_download(out, "aetheris_clusters.csv", key="cl_csv")
+    txt = far.interpret_cluster(c, kn, _lang())
+    _insight(txt)
+    meth, refs = _methodology2("cluster", n=c.n, p=len(cols), k=c.k, method=c.method,
+                               standardize=standardize, sil=c.quality["average silhouette"],
+                               ch=c.quality["Calinski-Harabasz"], between=c.quality["between / total"],
+                               linkage=link)
+    sheets = {tr("Clusters", "العناقيد"): c.sizes,
+              tr("Centres", "المراكز"): c.centres_raw.reset_index(),
+              tr("Differences", "الفروق"): c.anova,
+              tr("How many", "عدد العناقيد"): hm["table"]}
+    if kn is not None:
+        sheets[tr("Against known", "مقابل المعروف")] = kn["table"].reset_index()
+    _exports(sheets, "aetheris_cluster", "cl", meth, refs, txt, tr("Cluster analysis", "التحليل العنقودي"))
+    _code(far.code("cluster", items=cols, k=k, method=method, linkage=link), "cl_code")
+
+
+@st.cache_data(show_spinner=False)
+def _how_many_clusters(d: pd.DataFrame, k_max: int, standardize: bool, method: str, link: str):
+    return clu.how_many_clusters(d, k_max=k_max, standardize=standardize,
+                                 method=("kmeans" if method != "hierarchical" else "hierarchical"),
+                                 linkage_method=link)
+
+
+@st.cache_data(show_spinner=False)
+def _fit_cluster(d: pd.DataFrame, cols, k: int, method: str, link: str, standardize: bool):
+    if method == "kmeans":
+        return clu.kmeans(d, k=k, standardize=standardize)
+    if method == "kmedoids":
+        return clu.kmedoids(d, k=k, standardize=standardize)
+    return clu.hierarchical(d, k=k, method=link, standardize=standardize)
+
+
+# ==========================================================================  v1.16.1 mediation & moderation
+def _process(guided):
+    df = _data_or_demo([("process_demo", "Conditional process (demo)", "psy_p1",
+                         tr("🔀 Training → efficacy → adoption", "🔀 تدريب ← كفاءة ← تبنّي")),
+                        ("attitude_scale_demo", "Attitude scale (demo)", "psy_p2",
+                         tr("📋 Attitude scale with criteria", "📋 مقياس اتجاهات مع محكّات")),
+                        ("segmentation_demo", "Farm variables (demo)", "psy_p3",
+                         tr("🚜 Farm variables", "🚜 متغيّرات حيازات"))])
+    cand = _num_any(df)
+    if len(cand) < 3:
+        _need("At least three numeric variables are needed: a predictor, a mediator or moderator, and an outcome.",
+              "يلزم ثلاثة متغيّرات رقمية على الأقل: متنبِّئ، ووسيط أو معدِّل، ومتغيّر تابع.")
+    kind = st.selectbox(tr("Model", "الأنموذج"), ["mediation", "moderation", "modmed"], key="pr_kind",
+                        format_func=lambda m: {"mediation": tr("Mediation — X → M → Y", "الوساطة — X ← M ← Y"),
+                                               "moderation": tr("Moderation — does the effect depend on W?",
+                                                                "التعديل — هل يتوقف الأثر على W؟"),
+                                               "modmed": tr("Moderated mediation — a conditional indirect effect",
+                                                            "الوساطة المعدَّلة — أثر غير مباشر شرطي")}[m])
+    if guided:
+        st.info({"mediation": tr("Mediation asks **why**: does X act on Y through M?",
+                                 "تسأل الوساطة **لماذا**: هل يعمل X في Y من خلال M؟"),
+                 "moderation": tr("Moderation asks **when**: does the effect of X on Y depend on W?",
+                                  "يسأل التعديل **متى**: هل يتوقف أثر X في Y على W؟"),
+                 "modmed": tr("Moderated mediation asks **for whom**: is the indirect effect through M stronger "
+                              "at some values of W than others?",
+                              "تسأل الوساطة المعدَّلة **لمن**: هل الأثر غير المباشر عبر M أقوى عند بعض قيم W؟")}[kind])
+    if kind == "mediation":
+        _mediation_page(df, cand, guided)
+    elif kind == "moderation":
+        _moderation_page(df, cand, guided)
+    else:
+        _modmed_page(df, cand, guided)
+
+
+def _pick(container, label, options, key, index=0, exclude=()):
+    opts = [c for c in options if c not in exclude]
+    if not opts:
+        _need("Not enough distinct numeric variables for this model.",
+              "لا توجد متغيّرات رقمية مختلفة بما يكفي لهذا الأنموذج.")
+    return container.selectbox(label, opts, index=min(index, len(opts) - 1), key=key)
+
+
+def _mediation_page(df, cand, guided):
+    c1, c2, c3 = st.columns(3)
+    x = _pick(c1, tr("Predictor (X)", "المتنبِّئ (X)"), cand, "md_x", 0)
+    y = _pick(c3, tr("Outcome (Y)", "المتغيّر التابع (Y)"), cand, "md_y", len(cand) - 1, exclude=(x,))
+    med = c2.multiselect(tr("Mediator(s) (M)", "الوسيط أو الوسائط (M)"),
+                         [c for c in cand if c not in (x, y)],
+                         default=[c for c in cand if c not in (x, y)][:1], key="md_m")
+    if not med:
+        _need("Select at least one mediator.", "اختر وسيطاً واحداً على الأقل.")
+    c1, c2, c3, c4 = st.columns(4)
+    cov = c1.multiselect(tr("Covariates", "المتغيّرات المضبوطة"),
+                         [c for c in cand if c not in [x, y] + med], key="md_cov")
+    serial = c2.checkbox(tr("Treat the mediators as a chain (serial)", "معاملة الوسائط كسلسلة (متسلسلة)"),
+                         value=False, key="md_ser", disabled=len(med) < 2)
+    n_boot = int(c3.select_slider(tr("Bootstrap samples", "عيّنات إعادة المعاينة"),
+                                  [500, 1000, 2000, 5000, 10000], value=5000, key="md_boot"))
+    conf = c4.select_slider(tr("Confidence", "مستوى الثقة"), [0.90, 0.95, 0.99], value=0.95, key="md_conf")
+    if not st.button(tr("▶️ Run the bootstrap", "▶️ نفِّذ إعادة المعاينة"), key="md_run", width="stretch",
+                     type="primary"):
+        st.caption(tr(f"{n_boot} resamples are drawn, so the analysis is started by the button.",
+                      f"تُسحب {n_boot} عيّنة، فيُبدأ التحليل بالزر."))
+        st.stop()
+    with st.spinner(tr("Resampling…", "جارٍ إعادة المعاينة…")):
+        r = _run_mediation(df, x, tuple(med), y, tuple(cov), n_boot, conf, serial and len(med) > 1)
+    s_ = r["summary"]
+    m = st.columns(5)
+    m[0].metric(tr("Total effect (c)", "الأثر الكلي (c)"), f"{s_['total effect (c)']:.4f}",
+                help=f"p = {_fp(s_['total p'])}")
+    m[1].metric(tr("Direct effect (c′)", "الأثر المباشر (c′)"), f"{s_['direct effect (c\')']:.4f}",
+                help=f"p = {_fp(s_['direct p'])}")
+    m[2].metric(tr("Indirect effect", "الأثر غير المباشر"), f"{s_['total indirect']:.4f}")
+    m[3].metric(tr(f"{int(100 * conf)}% interval", f"فترة {int(100 * conf)}%"),
+                f"[{s_['indirect lower']:.3f}, {s_['indirect upper']:.3f}]")
+    m[4].metric(tr("Cases", "الحالات"), s_["n"])
+    sig = not (s_["indirect lower"] <= 0 <= s_["indirect upper"])
+    (st.success if sig else st.info)(
+        tr("The bootstrap interval of the indirect effect excludes zero, so mediation is supported."
+           if sig else "The bootstrap interval of the indirect effect includes zero, so mediation is not supported.",
+           "لا تشمل فترة إعادة المعاينة للأثر غير المباشر الصفر، فالوساطة متحققة."
+           if sig else "تشمل فترة إعادة المعاينة للأثر غير المباشر الصفر، فالوساطة غير متحققة."))
+    st.markdown("##### " + tr("The indirect effect", "الأثر غير المباشر"))
+    _table(r["indirect"])
+    if len(r["contrasts"]):
+        st.markdown("##### " + tr("Contrasts between the mediators", "المقارنات بين الوسائط"))
+        _table(r["contrasts"])
+        st.caption(tr("A contrast whose interval excludes zero means one mediator carries significantly more of "
+                      "the effect than the other.",
+                      "المقارنة التي لا تشمل فترتها الصفر تعني أن أحد الوسيطين ينقل من الأثر قدراً أكبر دالًّا "
+                      "من الآخر."))
+    st.markdown("##### " + tr("The regression models", "أنموذجا الانحدار"))
+    t1, t2, t3 = st.tabs([tr("Mediator(s)", "الوسائط"), tr("Outcome", "المتغيّر التابع"),
+                          tr("Total effect", "الأثر الكلي")])
+    with t1:
+        _table(r["models"]["mediators"])
+    with t2:
+        _table(r["models"]["outcome"])
+    with t3:
+        _table(r["models"]["total"])
+    boot = r["boot"]
+    tot = boot.sum(axis=1)
+    fig = go.Figure(go.Histogram(x=tot, nbinsx=60, marker_color=PAL[0], opacity=0.85,
+                                 name=tr("Bootstrap estimates", "تقديرات إعادة المعاينة")))
+    for v, lab, colour in ((s_["indirect lower"], tr("lower", "الحد الأدنى"), "#b00"),
+                           (s_["indirect upper"], tr("upper", "الحد الأعلى"), "#b00"),
+                           (s_["total indirect"], tr("estimate", "التقدير"), "#2e7d32")):
+        fig.add_vline(x=v, line_dash="dash" if colour == "#b00" else "solid", line_color=colour,
+                      annotation_text=lab)
+    fig.add_vline(x=0, line_color="#999", line_width=1)
+    ch.style_academic(fig, tr("Bootstrap distribution of the indirect effect",
+                              "التوزيع الاحتمالي للأثر غير المباشر بإعادة المعاينة"),
+                      x_title=tr("Indirect effect", "الأثر غير المباشر"), y_title=tr("Frequency", "التكرار"),
+                      legend="none", rtl=is_ar())
+    _chart(fig, "md_bootfig", "bootstrap_indirect")
+    eff = pd.DataFrame({"Effect": [tr("Total (c)", "الكلي (c)"), tr("Direct (c′)", "المباشر (c′)"),
+                                   tr("Indirect (a·b)", "غير المباشر (a·b)")],
+                        "value": [s_["total effect (c)"], s_["direct effect (c')"], s_["total indirect"]]})
+    _bar(eff, "Effect", "value", tr("Decomposition of the total effect", "تفكيك الأثر الكلي"),
+         "effects", "md_bar", colour=1, hline=0.0, hlabel="0")
+    txt = far.interpret_mediation(r, _lang())
+    _insight(txt)
+    meth, refs = _methodology2("mediation", n=s_["n"], x=x, m=med[0] if len(med) == 1 else med, y=y,
+                               mediators=med, covariates=cov, n_boot=n_boot, conf=conf, kind=r["kind"])
+    _exports({tr("Indirect", "غير المباشر"): r["indirect"],
+              tr("Summary", "الملخص"): pd.DataFrame([{k: v for k, v in s_.items()
+                                                      if not isinstance(v, (list, tuple))}]),
+              tr("Outcome model", "أنموذج التابع"): r["models"]["outcome"],
+              tr("Mediator models", "أنموذج الوسائط"): r["models"]["mediators"]},
+             "aetheris_mediation", "md", meth, refs, txt, tr("Mediation analysis", "تحليل الوساطة"))
+    _code(far.code("mediation", items=cand[:3], x=x, m=med[0] if len(med) == 1 else med, y=y), "md_code")
+
+
+@st.cache_data(show_spinner=False)
+def _run_mediation(d: pd.DataFrame, x, m, y, cov, n_boot, conf, serial):
+    return medi.mediate(d, x, list(m), y, covariates=list(cov), n_boot=n_boot, conf=conf, serial=serial)
+
+
+def _moderation_page(df, cand, guided):
+    c1, c2, c3 = st.columns(3)
+    x = _pick(c1, tr("Predictor (X)", "المتنبِّئ (X)"), cand, "mo_x", 0)
+    w = _pick(c2, tr("Moderator (W)", "المعدِّل (W)"), cand, "mo_w", 1, exclude=(x,))
+    y = _pick(c3, tr("Outcome (Y)", "المتغيّر التابع (Y)"), cand, "mo_y", len(cand) - 1, exclude=(x, w))
+    c1, c2, c3 = st.columns(3)
+    cov = c1.multiselect(tr("Covariates", "المتغيّرات المضبوطة"),
+                         [c for c in cand if c not in (x, w, y)], key="mo_cov")
+    hc3 = c2.checkbox(tr("Robust standard errors (HC3)", "أخطاء معيارية حصينة (HC3)"), value=False, key="mo_hc3")
+    conf = c3.select_slider(tr("Confidence", "مستوى الثقة"), [0.90, 0.95, 0.99], value=0.95, key="mo_conf")
+    r = medi.moderate(df, x, w, y, covariates=cov, conf=conf, hc3=hc3)
+    s_ = r["summary"]
+    m = st.columns(5)
+    m[0].metric(tr("Interaction b", "معامل التفاعل"), f"{s_['interaction b']:.4f}",
+                help=f"SE = {s_['interaction SE']:.4f}")
+    m[1].metric("t", f"{s_['interaction t']:.3f}")
+    m[2].metric(tr("p-value", "القيمة الاحتمالية"), _fp(s_["interaction p"]))
+    m[3].metric("ΔR²", f"{s_['ΔR²']:.4f}", help=f"R² = {s_['R²']:.4f}")
+    m[4].metric(tr("Cases", "الحالات"), s_["n"])
+    sig = s_["interaction p"] < 0.05
+    (st.success if sig else st.info)(
+        tr(f"The product term is significant, so the effect of {x} on {y} depends on {w}." if sig else
+           f"The product term is not significant, so there is no evidence that the effect of {x} on {y} "
+           f"depends on {w}.",
+           f"حدّ التفاعل دالّ، فأثر {x} في {y} يتوقف على {w}." if sig else
+           f"حدّ التفاعل غير دالّ، فلا دليل على أن أثر {x} في {y} يتوقف على {w}."))
+    st.markdown("##### " + tr("The regression with the product term", "الانحدار مع حدّ التفاعل"))
+    _table(r["model"])
+    st.markdown("##### " + tr("Simple slopes", "الميول البسيطة"))
+    _table(r["slopes"])
+    st.caption(tr(f"Each row is the effect of {x} on {y} at that value of {w}; the predictors are centred, so "
+                  f"the coefficient of {x} in the table above is its effect at the mean of {w}.",
+                  f"كل صف هو أثر {x} في {y} عند تلك القيمة من {w}؛ والمتغيّران مُركِزان، فمعامل {x} في الجدول "
+                  f"أعلاه هو أثره عند متوسط {w}."))
+    sp = medi.simple_slopes_plot_data(df, x, w, y, r)
+    fig = go.Figure()
+    for i, lab in enumerate(r["slopes"]["Moderator"]):
+        sub = sp[sp["Moderator"] == lab]
+        fig.add_trace(go.Scatter(x=sub[x], y=sub["predicted " + y], mode="lines", name=str(lab),
+                                 line=dict(color=PAL[i % len(PAL)], width=3)))
+    d0 = df[[x, y]].dropna()
+    fig.add_trace(go.Scatter(x=d0[x], y=d0[y], mode="markers", name=tr("Cases", "الحالات"),
+                             marker=dict(size=6, color="#bbb", opacity=0.55)))
+    ch.style_academic(fig, tr(f"The effect of {x} on {y} at three values of {w}",
+                              f"أثر {x} في {y} عند ثلاث قيم من {w}"), x_title=str(x), y_title=str(y), rtl=is_ar())
+    _chart(fig, "mo_slopes", "simple_slopes")
+    jn = r["johnson_neyman"]
+    st.markdown("##### " + tr("Johnson-Neyman region of significance", "منطقة الدلالة بطريقة جونسون-نيومان"))
+    cur = r["slope_curve"]
+    fig2 = go.Figure()
+    fig2.add_trace(go.Scatter(x=cur["w"], y=cur["upper"], mode="lines", line=dict(width=0), showlegend=False,
+                              hoverinfo="skip"))
+    fig2.add_trace(go.Scatter(x=cur["w"], y=cur["lower"], mode="lines", line=dict(width=0), fill="tonexty",
+                              fillcolor="rgba(120,120,120,0.22)",
+                              name=tr(f"{int(100 * conf)}% interval", f"فترة {int(100 * conf)}%")))
+    fig2.add_trace(go.Scatter(x=cur["w"], y=cur["slope"], mode="lines", line=dict(color=PAL[0], width=3),
+                              name=tr(f"Slope of {x}", f"ميل {x}")))
+    fig2.add_hline(y=0, line_color="#b00", line_width=1.5)
+    for bnd in jn.get("boundaries in range", []):
+        fig2.add_vline(x=bnd, line_dash="dash", line_color="#2e7d32", annotation_text=f"{bnd:.3g}")
+    ch.style_academic(fig2, tr(f"The slope of {x} across the range of {w}", f"ميل {x} على مدى {w}"),
+                      x_title=str(w), y_title=tr(f"Slope of {x}", f"ميل {x}"), rtl=is_ar())
+    _chart(fig2, "mo_jn", "johnson_neyman")
+    if jn.get("boundaries in range"):
+        st.caption(tr(f"The effect of {x} is significant {jn['significant region']} on {w} "
+                      f"(the boundaries inside the observed range are "
+                      f"{', '.join(f'{b:.4g}' for b in jn['boundaries in range'])}).",
+                      f"أثر {x} دالٌّ {jn['significant region']} من قيم {w} "
+                      f"(والحدود الواقعة داخل المدى الملاحظ: "
+                      f"{'، '.join(f'{b:.4g}' for b in jn['boundaries in range'])})."))
+    else:
+        st.caption(tr("The Johnson-Neyman boundaries fall outside the observed range of the moderator, so the "
+                      "effect does not change its significance anywhere in the data.",
+                      "تقع حدود جونسون-نيومان خارج المدى الملاحظ للمعدِّل، فلا تتغيّر دلالة الأثر في أي موضع "
+                      "من البيانات."))
+    txt = far.interpret_moderation(r, _lang())
+    _insight(txt)
+    meth, refs = _methodology2("moderation", n=s_["n"], x=x, w=w, y=y, covariates=cov, conf=conf)
+    _exports({tr("Model", "الأنموذج"): r["model"], tr("Simple slopes", "الميول البسيطة"): r["slopes"],
+              tr("Slope curve", "منحنى الميل"): r["slope_curve"].round(5)},
+             "aetheris_moderation", "mo", meth, refs, txt, tr("Moderation analysis", "تحليل التعديل"))
+    _code(far.code("moderation", items=cand[:3], x=x, w=w, y=y), "mo_code")
+
+
+def _modmed_page(df, cand, guided):
+    c1, c2, c3, c4 = st.columns(4)
+    x = _pick(c1, tr("Predictor (X)", "المتنبِّئ (X)"), cand, "mm_x", 0)
+    m = _pick(c2, tr("Mediator (M)", "الوسيط (M)"), cand, "mm_m", 1, exclude=(x,))
+    w = _pick(c3, tr("Moderator (W)", "المعدِّل (W)"), cand, "mm_w", 2, exclude=(x, m))
+    y = _pick(c4, tr("Outcome (Y)", "المتغيّر التابع (Y)"), cand, "mm_y", len(cand) - 1, exclude=(x, m, w))
+    c1, c2, c3 = st.columns(3)
+    path = c1.selectbox(tr("What does the moderator act on?", "على ماذا يعمل المعدِّل؟"), ["a", "b", "both"],
+                        key="mm_path",
+                        format_func=lambda p: {"a": tr("X → M (Hayes model 7)", "X ← M (أنموذج هايز 7)"),
+                                               "b": tr("M → Y (Hayes model 14)", "M ← Y (أنموذج هايز 14)"),
+                                               "both": tr("both paths (Hayes model 58)",
+                                                          "المسارين كليهما (أنموذج هايز 58)")}[p])
+    cov = c2.multiselect(tr("Covariates", "المتغيّرات المضبوطة"),
+                         [c for c in cand if c not in (x, m, w, y)], key="mm_cov")
+    n_boot = int(c3.select_slider(tr("Bootstrap samples", "عيّنات إعادة المعاينة"),
+                                  [500, 1000, 2000, 5000], value=2000, key="mm_boot"))
+    if not st.button(tr("▶️ Run the bootstrap", "▶️ نفِّذ إعادة المعاينة"), key="mm_run", width="stretch",
+                     type="primary"):
+        st.caption(tr("The conditional indirect effects are bootstrapped, so the analysis is started by the button.",
+                      "تُقدَّر الآثار غير المباشرة الشرطية بإعادة المعاينة، فيُبدأ التحليل بالزر."))
+        st.stop()
+    with st.spinner(tr("Resampling…", "جارٍ إعادة المعاينة…")):
+        r = _run_modmed(df, x, m, y, w, path, tuple(cov), n_boot)
+    idx = r["index"]
+    g = st.columns(4)
+    g[0].metric(tr("Index of moderated mediation", "مؤشر الوساطة المعدَّلة"),
+                f"{idx['index of moderated mediation']:.4f}")
+    g[1].metric(tr("95% interval", "فترة 95%"), f"[{idx['lower']:.3f}, {idx['upper']:.3f}]")
+    g[2].metric(tr("Significant", "دالّ"), tr("yes", "نعم") if idx["significant"] else tr("no", "لا"))
+    g[3].metric(tr("Cases", "الحالات"), r["summary"]["n"])
+    (st.success if idx["significant"] else st.info)(
+        tr("The index of moderated mediation excludes zero, so the indirect effect genuinely differs across "
+           "values of the moderator." if idx["significant"] else
+           "The index of moderated mediation includes zero, so the indirect effect does not differ "
+           "significantly across values of the moderator.",
+           "لا يشمل مؤشر الوساطة المعدَّلة الصفر، فالأثر غير المباشر يختلف فعلاً باختلاف قيم المعدِّل."
+           if idx["significant"] else
+           "يشمل مؤشر الوساطة المعدَّلة الصفر، فالأثر غير المباشر لا يختلف اختلافاً دالًّا باختلاف قيم المعدِّل."))
+    st.markdown("##### " + tr("Conditional indirect effects", "الآثار غير المباشرة الشرطية"))
+    _table(r["conditional"])
+    cond = r["conditional"]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=cond[f"{w} value"], y=cond["conditional indirect"], mode="lines+markers",
+                             line=dict(color=PAL[0], width=3), name=tr("Indirect effect", "الأثر غير المباشر"),
+                             error_y=dict(type="data", symmetric=False,
+                                          array=cond["upper"] - cond["conditional indirect"],
+                                          arrayminus=cond["conditional indirect"] - cond["lower"])))
+    fig.add_hline(y=0, line_color="#b00", line_width=1.5)
+    ch.style_academic(fig, tr(f"The indirect effect through {m} at values of {w}",
+                              f"الأثر غير المباشر عبر {m} عند قيم {w}"),
+                      x_title=str(w), y_title=tr("Conditional indirect effect", "الأثر غير المباشر الشرطي"),
+                      rtl=is_ar())
+    _chart(fig, "mm_cond", "conditional_indirect")
+    txt = tr(f"The index of moderated mediation is {idx['index of moderated mediation']:.4f} with a bootstrap "
+             f"interval of [{idx['lower']:.4f}, {idx['upper']:.4f}] from {r['summary']['bootstrap samples']} "
+             f"resamples, "
+             + ("which excludes zero: the strength of the indirect effect through " + str(m) +
+                " really does depend on " + str(w) + ". " if idx["significant"] else
+                "which includes zero, so there is no evidence that the indirect effect depends on "
+                + str(w) + ". ")
+             + "The conditional indirect effect runs from "
+             + f"{cond['conditional indirect'].iloc[0]:.4f} at the low value of {w} to "
+             + f"{cond['conditional indirect'].iloc[-1]:.4f} at the high value, and is significant at "
+             + f"{int(cond['significant'].sum())} of the {len(cond)} values examined.",
+             f"بلغ مؤشر الوساطة المعدَّلة {idx['index of moderated mediation']:.4f}، وفترة إعادة المعاينة له "
+             f"[{idx['lower']:.4f}، {idx['upper']:.4f}] بناءً على {r['summary']['bootstrap samples']} عيّنة، "
+             + (f"وهي لا تشمل الصفر: فقوة الأثر غير المباشر عبر {m} تتوقف فعلاً على {w}. " if idx["significant"]
+                else f"وهي تشمل الصفر، فلا دليل على أن الأثر غير المباشر يتوقف على {w}. ")
+             + f"ويتراوح الأثر غير المباشر الشرطي بين {cond['conditional indirect'].iloc[0]:.4f} عند القيمة "
+               f"المنخفضة من {w} و{cond['conditional indirect'].iloc[-1]:.4f} عند القيمة المرتفعة، وهو دالٌّ "
+               f"عند {int(cond['significant'].sum())} من {len(cond)} قيم فُحصت.")
+    _insight(txt)
+    meth, refs = _methodology2("mediation", n=r["summary"]["n"], x=x, m=m, y=y, mediators=[m],
+                               covariates=cov, n_boot=n_boot, conf=0.95, kind="moderated")
+    _exports({tr("Conditional", "الشرطي"): cond, tr("Index", "المؤشر"): pd.DataFrame([idx])},
+             "aetheris_moderated_mediation", "mm", meth, refs, txt,
+             tr("Moderated mediation", "الوساطة المعدَّلة"))
+    _code(far.code("mediation", items=cand[:3], x=x, m=m, y=y), "mm_code")
+
+
+@st.cache_data(show_spinner=False)
+def _run_modmed(d: pd.DataFrame, x, m, y, w, path, cov, n_boot):
+    return medi.moderated_mediation(d, x, m, y, w, path=path, covariates=list(cov), n_boot=n_boot)
