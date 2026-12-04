@@ -1638,3 +1638,149 @@ def criteria_influence_demo() -> tuple:
         [1.0, 1.0, 2.0, 1.0, 0.0],      # income buys inputs back
     ])
     return crit, M
+
+
+def market_game_demo() -> tuple:
+    """A zero-sum marketing game with no saddle point, so mixing is genuinely required.
+
+    Two cooperatives sell into the same wholesale market and each chooses when to release its crop.
+    The entries are the first cooperative's share of the margin above the second's, in pounds per
+    tonne, so one matrix suffices. The matrix is built so that maximin (−10) and minimax (20) differ
+    and no row or column is strictly dominated: the game cannot be reduced and cannot be solved in
+    pure strategies, which is the case worth teaching. Returns the row names, column names and the
+    payoff matrix.
+    """
+    rows = ["release early", "hold for the peak", "stagger the release"]
+    cols = ["release early", "hold for the peak", "stagger the release"]
+    A = np.array([
+        [30.0, -10.0, 20.0],
+        [-20.0, 40.0, 10.0],
+        [10.0, 20.0, -30.0],
+    ])
+    return rows, cols, A
+
+
+def entry_game_demo() -> tuple:
+    """A 2x2 investment game with the prisoner's-dilemma structure, in a plain agricultural setting.
+
+    Two neighbouring farms share a canal. Each can invest in lining its own stretch, which costs it
+    and benefits both. The dominant strategy for each is to let the other pay, and the equilibrium is
+    the outcome both would rather avoid — the classic collective-action failure, with the numbers
+    arranged so that defection strictly dominates and the equilibrium is Pareto-inefficient. Returns
+    the strategy names and the two payoff matrices.
+    """
+    names = ["line my stretch", "leave it to the neighbour"]
+    A = np.array([[6.0, 1.0], [9.0, 3.0]])      # farm 1
+    B = np.array([[6.0, 9.0], [1.0, 3.0]])      # farm 2
+    return names, A, B
+
+
+def condition_chain_demo() -> tuple:
+    """An orchard-condition Markov chain with one absorbing state, for the whole Markov page.
+
+    Trees move between healthy, stressed and declining condition from season to season and can be
+    grubbed out, which is absorbing. The chain is therefore reducible with a single absorbing class,
+    so absorption is certain and the interesting quantities are how long it takes and from where —
+    which is what the fundamental matrix answers. The transient block is chosen to make the expected
+    time to removal differ sharply by starting state (roughly 14 seasons from healthy against 5 from
+    declining), so the fundamental matrix says something a glance at the matrix does not. Returns the
+    state names and the transition matrix.
+    """
+    states = ["healthy", "stressed", "declining", "grubbed out"]
+    P = np.array([
+        [0.85, 0.12, 0.02, 0.01],
+        [0.25, 0.55, 0.15, 0.05],
+        [0.05, 0.20, 0.55, 0.20],
+        [0.00, 0.00, 0.00, 1.00],
+    ])
+    return states, P
+
+
+def weather_chain_demo() -> tuple:
+    """An irreducible, aperiodic rainfall-state chain, for steady states and mixing.
+
+    Three states — dry, normal and wet seasons — with persistence on the diagonal. Being irreducible
+    and aperiodic it has a unique limiting distribution reached from any start, so the three routes to
+    the steady state can be compared and the mean recurrence times read off as reciprocals. The
+    persistence is strong enough that the relaxation time is several seasons, which is the point of
+    reporting mixing time beside the steady state. Returns the state names and the matrix.
+    """
+    states = ["dry", "normal", "wet"]
+    P = np.array([
+        [0.60, 0.30, 0.10],
+        [0.25, 0.50, 0.25],
+        [0.10, 0.35, 0.55],
+    ])
+    return states, P
+
+
+def irrigation_mdp_demo() -> tuple:
+    """A small Markov decision process: when to overhaul an irrigation pump.
+
+    Three condition states and two actions. Running a good pump earns well and rarely degrades;
+    running a poor one earns little and often fails; overhauling costs money and returns the pump to
+    good condition with near certainty. The numbers are set so the optimal policy is not the naive one
+    — it overhauls from 'worn' rather than waiting for 'failed', because the expected loss from
+    running a worn pump already exceeds the overhaul cost. A policy that only reacts to failure is
+    therefore visibly beaten, which is what makes the example worth solving. Returns the state names,
+    the action names, the transition dictionary and the reward dictionary.
+    """
+    states = ["good", "worn", "failed"]
+    actions = ["run", "overhaul"]
+    transitions = {
+        "run": [[0.80, 0.18, 0.02],
+                [0.00, 0.65, 0.35],
+                [0.00, 0.00, 1.00]],
+        "overhaul": [[0.95, 0.05, 0.00],
+                     [0.90, 0.10, 0.00],
+                     [0.85, 0.15, 0.00]],
+    }
+    rewards = {
+        "run": [1200.0, 500.0, -800.0],
+        "overhaul": [-600.0, -600.0, -900.0],
+    }
+    return states, actions, transitions, rewards
+
+
+def pump_replacement_demo() -> tuple:
+    """Running costs and salvage values for an equipment-replacement recursion.
+
+    A pump costs 120,000 new. Running costs climb with age and salvage falls, so the economic life is
+    interior rather than at either end — the case where the recursion earns its keep. Returns the
+    purchase cost, the running costs by age and the salvage values by age.
+    """
+    cost_new = 120_000.0
+    running = [18_000.0, 24_000.0, 33_000.0, 46_000.0, 64_000.0]
+    salvage = [78_000.0, 56_000.0, 40_000.0, 28_000.0, 18_000.0]
+    return cost_new, running, salvage
+
+
+def crop_scenarios_demo() -> dict:
+    """The two-stage planting problem: fix the area now, buy and sell once the season is known.
+
+    Three hundred feddans, three crops, and three rainfall scenarios of equal probability in which
+    yields run 20% above, at, and 20% below normal. The farm must meet its own feed requirement and
+    can buy the shortfall at a premium or sell the surplus, and a quota caps the price of the cash
+    crop. This is the structure of Birge and Louveaux's farmer problem in local units, chosen because
+    its answer is known: the stochastic plan differs from the plan the average season would suggest,
+    so the value of the stochastic solution is strictly positive and can be checked rather than
+    asserted. Returns a dict ready to pass to dynamic.two_stage.
+    """
+    def scen(mult, name):
+        yw, yc, yb = 2.5 * mult, 3.0 * mult, 20.0 * mult
+        return {"name": name, "probability": 1.0 / 3.0,
+                "c2": [170.0, -238.0, 150.0, -210.0, 36.0, 10.0],
+                "A2": [[-yw, 0.0, 0.0], [0.0, -yc, 0.0], [0.0, 0.0, -yb], [0.0, 0.0, 0.0]],
+                "B2": [[1.0, -1.0, 0.0, 0.0, 0.0, 0.0],
+                       [0.0, 0.0, 1.0, -1.0, 0.0, 0.0],
+                       [0.0, 0.0, 0.0, 0.0, 1.0, 1.0],
+                       [0.0, 0.0, 0.0, 0.0, 1.0, 0.0]],
+                "b2": [-200.0, -240.0, 0.0, 6000.0],
+                "rel": ["<=", "<=", "<=", "<="]}
+    return {"c1": [-150.0, -230.0, -260.0], "A1": [[1.0, 1.0, 1.0]], "b1": [500.0],
+            "rel1": ["<="], "sense": "max",
+            "names1": ["wheat", "maize", "sugar beet"],
+            "names2": ["wheat sold", "wheat bought", "maize sold", "maize bought",
+                       "beet at the quota price", "beet above the quota"],
+            "scenarios": [scen(1.2, "a wet season"), scen(1.0, "a normal season"),
+                          scen(0.8, "a dry season")]}

@@ -175,6 +175,8 @@ def _n(x) -> str:
         x = float(x)
     except (TypeError, ValueError):
         return str(x)
+    if np.isnan(x):
+        return "—"
     if not np.isfinite(x):
         return "∞" if x > 0 else "−∞"
     return str(int(round(x))) if abs(x - round(x)) < 1e-9 else f"{x:,.4g}"
@@ -1232,4 +1234,4 @@ def code(kind: str, **kw) -> dict:
                "end",
                "* Whichever route is taken, run more than one method and report the agreement:",
                "* a ranking that holds under one method alone is a property of that method."]
-    return {"python": "\n".join(py), "r": "\n".join(r), "stata": "\n".join(stt)}
+    return {"Python": "\n".join(py), "R": "\n".join(r), "Stata": "\n".join(stt)}
