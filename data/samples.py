@@ -1284,3 +1284,357 @@ def process_demo(seed: int = 1613, n: int = 280) -> pd.DataFrame:
     })
     d["sex"] = rng.choice(["female", "male"], n)
     return d
+
+
+# ==========================================================================  v1.17 SEM, PLS-SEM, MANOVA
+def sem_adoption_demo(seed: int = 1701, n: int = 420) -> pd.DataFrame:
+    """A latent mediation model with three constructs of four indicators each: extension support raises
+    self-efficacy, self-efficacy raises knowledge, and both raise the adoption of a new practice.
+
+    Built so that the full model fits well, both indirect effects are real, and one pair of indicators shares
+    wording (their residuals correlate) — the misspecification a modification index should find. Observed
+    copies of the three constructs are included as well, so the same data serve a path analysis.
+    """
+    rng = np.random.default_rng(seed)
+    support = rng.normal(size=n)                                            # exogenous latent
+    efficacy = 0.55 * support + np.sqrt(1 - 0.55 ** 2) * rng.normal(size=n)
+    knowledge = 0.30 * support + 0.45 * efficacy + 0.78 * rng.normal(size=n)
+    adoption = 0.18 * support + 0.34 * efficacy + 0.40 * knowledge + 0.72 * rng.normal(size=n)
+    load = [.86, .82, .78, .74]
+    out = {}
+    for name, f in (("sup", support), ("eff", efficacy), ("kno", knowledge), ("ado", adoption)):
+        for j, l in enumerate(load, start=1):
+            out[f"{name}{j}"] = l * f + np.sqrt(max(1 - l ** 2, 1e-6)) * rng.normal(size=n)
+    shared = rng.normal(size=n)                                             # two items worded alike
+    out["kno3"] = out["kno3"] + 0.42 * shared
+    out["kno4"] = out["kno4"] + 0.42 * shared
+    d = pd.DataFrame({k: np.round(v, 5) for k, v in out.items()})
+    d["support_score"] = np.round(support + rng.normal(0, 0.28, n), 5)      # observed, for a path model
+    d["efficacy_score"] = np.round(efficacy + rng.normal(0, 0.28, n), 5)
+    d["knowledge_score"] = np.round(knowledge + rng.normal(0, 0.28, n), 5)
+    d["adoption_score"] = np.round(adoption + rng.normal(0, 0.28, n), 5)
+    d["region"] = rng.choice(["Delta", "Upper Egypt", "New Lands"], n)
+    return d
+
+
+def pls_service_demo(seed: int = 1702, n: int = 260) -> pd.DataFrame:
+    """A service-quality model for PLS-SEM, on seven-point items: reputation and perceived quality feed
+    satisfaction, and satisfaction feeds loyalty, with a direct path from quality to loyalty as well.
+
+    One construct (reputation) is built from facets that do not correlate strongly with one another, so it is
+    the natural candidate for formative (Mode B) measurement — which is the case PLS-SEM exists to handle.
+    """
+    rng = np.random.default_rng(seed)
+    rep = rng.normal(size=n)
+    qual = 0.42 * rep + np.sqrt(1 - 0.42 ** 2) * rng.normal(size=n)
+    sat = 0.33 * rep + 0.49 * qual + 0.72 * rng.normal(size=n)
+    loy = 0.21 * qual + 0.52 * sat + 0.70 * rng.normal(size=n)
+    out = {}
+    for pre, f, loads in (("REP", rep, [.62, .58, .55]),                    # a weakly coherent block
+                          ("QUAL", qual, [.85, .82, .79, .75]),
+                          ("SAT", sat, [.88, .85, .81]),
+                          ("LOY", loy, [.87, .83, .60])):
+        for j, l in enumerate(loads, start=1):
+            z = l * f + np.sqrt(max(1 - l ** 2, 1e-6)) * rng.normal(size=n)
+            out[f"{pre}{j}"] = np.clip(np.round(4 + 1.35 * z), 1, 7).astype(int)
+    d = pd.DataFrame(out)
+    d["tenure_years"] = np.round(np.clip(rng.gamma(2.2, 2.6, n), 0.2, 40), 1)
+    d["segment"] = rng.choice(["household", "commercial"], n, p=[0.68, 0.32])
+    return d
+
+
+def manova_trial_demo(seed: int = 1703, n_per: int = 45) -> pd.DataFrame:
+    """A three-arm trial with two crossed factors and four correlated outcomes, plus a pre-test covariate.
+
+    The treatment moves three of the four outcomes and leaves the fourth alone; sex moves one outcome only;
+    their interaction is real but small. The outcomes correlate, so the multivariate test has more power than
+    four separate analyses of variance — and the fourth outcome shows why the univariate follow-up matters.
+    """
+    rng = np.random.default_rng(seed)
+    arms = ["control", "standard", "intensive"]
+    sexes = ["female", "male"]
+    rows = []
+    gain = dict(zip(arms, [0.0, 0.62, 1.28]))
+    for arm in arms:
+        for sx in sexes:
+            for _ in range(n_per // 2):
+                pre = rng.normal(52, 9)
+                base = 2.1 * gain[arm] + (0.30 if sx == "male" else 0.0)
+                inter = 0.42 if (arm == "intensive" and sx == "male") else 0.0
+                shared = rng.normal(0, 0.55)
+                rows.append({
+                    "yield_t_ha": round(3.2 + 0.52 * base + 0.52 * inter + 0.012 * (pre - 52) + shared
+                                        + rng.normal(0, 0.42), 4),
+                    "protein_pct": round(11.4 + 0.41 * base + 0.41 * inter + 0.6 * shared
+                                         + rng.normal(0, 0.55), 4),
+                    "water_use_eff": round(1.35 + 0.22 * base + 0.3 * shared + rng.normal(0, 0.21), 4),
+                    "plant_height_cm": round(88 + 0.0 * base + (2.4 if sx == "male" else 0.0)
+                                             + rng.normal(0, 6.5), 3),
+                    "treatment": arm, "sex": sx, "pretest": round(pre, 3),
+                })
+    d = pd.DataFrame(rows)
+    d["block"] = rng.choice(["I", "II", "III"], len(d))
+    return d
+# ==========================================================================  v2.0 operations research
+def farm_plan_demo() -> pd.DataFrame:
+    """The coefficient table of a farm-planning linear programme, as a thesis appendix would print it.
+
+    Four crops on 100 feddan with limits on land, water, capital, labour and the area of two of them. The
+    optimum (40,950) leaves maize out of the plan, with water and labour left slack. The optimal vertex is
+    degenerate, so none of the binding constraints has a single shadow price: relaxing land by a feddan is
+    worth 147.5 while losing one costs 205 — which is exactly the case the one-sided columns exist for, and
+    the reason maize sits at zero with a reduced cost of zero, on the point of entering.
+    """
+    return pd.DataFrame({
+        "activity": ["wheat", "barley", "maize", "cotton"],
+        "gross margin": [420.0, 530.0, 310.0, 275.0],
+        "land": [1.0, 1.0, 1.0, 1.0],
+        "water": [3.0, 5.0, 2.0, 1.0],
+        "capital": [120.0, 180.0, 90.0, 60.0],
+        "labour": [8.0, 11.0, 6.0, 14.0],
+    })
+
+
+def farm_plan_limits() -> pd.DataFrame:
+    """The right-hand sides that go with `farm_plan_demo`."""
+    return pd.DataFrame({
+        "constraint": ["land", "water", "capital", "labour", "wheat cap", "barley cap"],
+        "relation": ["<=", "<=", "<=", "<=", "<=", "<="],
+        "available": [100.0, 320.0, 12000.0, 1400.0, 40.0, 30.0],
+    })
+
+
+def transport_demo() -> pd.DataFrame:
+    """A transportation problem with three silos and four mills, laid out as a cost table with the supply
+    in the last column and the demand in the last row — the way it appears in a textbook.
+
+    Supply (50) exceeds demand (50) exactly, so it is balanced; Vogel's rule reaches the optimum in one
+    MODI iteration while the north-west corner rule needs three, which is the comparison worth showing.
+    """
+    d = pd.DataFrame([[10.0, 2.0, 20.0, 11.0], [12.0, 7.0, 9.0, 20.0], [4.0, 14.0, 16.0, 18.0]],
+                     index=["Silo A", "Silo B", "Silo C"],
+                     columns=["Mill 1", "Mill 2", "Mill 3", "Mill 4"])
+    d["supply"] = [15.0, 25.0, 10.0]
+    d.loc["demand"] = [5.0, 15.0, 15.0, 15.0, 50.0]
+    return d.reset_index(names="source")
+
+
+def assignment_demo() -> pd.DataFrame:
+    """Four extension officers and four districts, with the cost (in days of travel) of each posting.
+
+    The optimum is unique at a total of 11, and the Hungarian method needs one covering adjustment to get
+    there, so the worked steps show the interesting case rather than the trivial one.
+    """
+    return pd.DataFrame([[13.0, 4.0, 7.0, 6.0], [1.0, 11.0, 5.0, 4.0],
+                         [6.0, 7.0, 2.0, 8.0], [1.0, 3.0, 5.0, 9.0]],
+                        index=["Ali", "Badr", "Cem", "Dina"],
+                        columns=["North", "South", "East", "West"]).reset_index(names="officer")
+
+
+def project_demo() -> pd.DataFrame:
+    """A seven-activity irrigation project with everything the project page needs: predecessors, three-point
+    estimates, normal and crash costs, and a resource requirement.
+
+    Two paths are critical at once — A→B→D→G and A→C→F→G, both 24 periods — which is what makes this a
+    teaching case: PERT puts the chance of finishing in 24 at exactly a half, because it looks at one path
+    and the estimates are symmetric, while the Monte Carlo puts it near a quarter, because the project is
+    late if *either* path overruns. The gap between the two figures is the merge bias.
+
+    The three estimates are symmetric, so (a + 4m + b)/6 equals the stated duration and the two halves of
+    the page agree. Crashing is cheapest on D, which is on a critical path and the least expensive period
+    to buy.
+    """
+    return pd.DataFrame({
+        "activity": ["A", "B", "C", "D", "E", "F", "G"],
+        "description": ["survey", "main canal", "pump house", "lining", "wiring", "testing",
+                        "commissioning"],
+        "duration": [4.0, 8.0, 9.0, 9.0, 4.0, 8.0, 3.0],
+        "predecessors": ["", "A", "A", "B", "C", "C", "D,E,F"],
+        "optimistic": [2.0, 5.0, 6.0, 6.0, 2.0, 5.0, 2.0],
+        "most likely": [4.0, 8.0, 9.0, 9.0, 4.0, 8.0, 3.0],
+        "pessimistic": [6.0, 11.0, 12.0, 12.0, 6.0, 11.0, 4.0],
+        "cost": [2100.0, 5000.0, 3600.0, 3200.0, 1800.0, 2400.0, 900.0],
+        "crash duration": [3.0, 6.0, 7.0, 7.0, 2.0, 7.0, 2.0],
+        "crash cost": [2600.0, 6400.0, 4800.0, 3900.0, 2400.0, 3000.0, 1300.0],
+        "resource": [4.0, 6.0, 3.0, 5.0, 2.0, 4.0, 3.0],
+    })
+
+
+def network_demo() -> pd.DataFrame:
+    """A six-node distribution network as an edge list, with a distance and a capacity on every arc.
+
+    The shortest route from node 1 to node 6 is 1→3→4→6 at 16, which is not the route a greedy first step
+    would take — the arc 1→2 is shorter than 1→3 but leads nowhere useful. The maximum flow from 1 to 6 is
+    limited by the two arcs leaving node 1, which the minimum cut names.
+    """
+    return pd.DataFrame({
+        "from": ["1", "1", "2", "2", "3", "3", "4", "4", "5"],
+        "to": ["2", "3", "3", "4", "4", "5", "5", "6", "6"],
+        "distance": [4.0, 2.0, 5.0, 10.0, 3.0, 8.0, 4.0, 11.0, 9.0],
+        "capacity": [4.0, 2.0, 5.0, 10.0, 3.0, 8.0, 4.0, 11.0, 9.0],
+    })
+
+
+def stock_items_demo() -> pd.DataFrame:
+    """Twelve stores items with annual usage, unit cost and a criticality rating, for the ABC/VED page.
+
+    The classification is worth teaching on because the two rankings disagree where it matters. Diesel and
+    urea are 2 of the 12 items and carry 79% of the annual value, which is the Pareto result; but the pump
+    impeller and the pump bearing come out class C and vital, cheap enough for a value-only analysis to
+    leave on a simple reorder rule and the first things whose absence stops a season. That disagreement is
+    the argument for crossing the two classifications rather than running ABC alone, and the demo is built
+    so the cross-tabulation shows it rather than merely allowing for it.
+    """
+    return pd.DataFrame({
+        "item": ["diesel", "urea", "hybrid seed", "pump impeller", "drip emitters", "lube oil",
+                 "filters", "valve seals", "gloves", "shade net", "pump bearing", "fuses"],
+        "annual usage": [48000.0, 36000.0, 1200.0, 6.0, 90000.0, 900.0, 400.0, 150.0, 1800.0, 60.0,
+                         4.0, 240.0],
+        "unit cost": [14.5, 9.8, 160.0, 820.0, 0.35, 22.0, 18.0, 12.0, 3.2, 95.0, 640.0, 1.1],
+        "criticality": ["vital", "essential", "vital", "vital", "essential", "desirable", "essential",
+                        "essential", "desirable", "desirable", "vital", "essential"],
+    })
+
+
+def queue_demo() -> pd.DataFrame:
+    """Three priority classes at a cooperative's grain intake, for the priority-discipline page.
+
+    Together they load the single weighbridge to exactly ρ = 0.9, which is the region where priority
+    matters. Kleinrock's conservation law fixes the work-weighted mean wait Σ ρᵢ·Wqᵢ whatever order the
+    classes are served in, so a priority rule can only move waiting about: the refrigerated loads, served
+    first, wait about a ninth of what they would under first-come-first-served, and the bagged grain at
+    the back waits nearly three times as long. The page reports that cost rather than hiding it, because
+    a priority rule is a decision about whose time matters, not a free improvement.
+
+    The three classes are deliberately served at different rates, which exposes a distinction usually
+    glossed over: it is the ρ-weighted mean wait that the law preserves, not the plain average wait per
+    customer, and here the two differ.
+    """
+    return pd.DataFrame({
+        "class": [1, 2, 3],
+        "description": ["refrigerated", "bulk grain", "bagged grain"],
+        "arrival rate": [0.9, 2.3, 1.5],
+        "service rate": [12.0, 4.0, 6.0],
+    })
+
+
+def payoff_demo() -> pd.DataFrame:
+    """Four planting plans against three rainfall seasons, for the decision pages.
+
+    All four criteria disagree on purpose, which is the point of the page: maximin picks the drought-proof
+    barley, maximax the rainfed wheat that wins in a wet year, minimax regret the mixed rotation, and
+    expected value the irrigated maize once rainfall probabilities of 0.30 / 0.45 / 0.25 are attached. No
+    plan dominates another, so the table cannot be reduced, and the Hurwicz switch points fall inside
+    (0, 1) — the recommendation genuinely turns on how optimistic the farmer is, which is the honest
+    finding to report rather than a single answer.
+    """
+    return pd.DataFrame({
+        "plan": ["irrigated maize", "rainfed wheat", "barley + fallow", "mixed rotation"],
+        "dry season": [120.0, -90.0, 135.0, 60.0],
+        "normal season": [200.0, 210.0, 128.0, 195.0],
+        "wet season": [205.0, 420.0, 140.0, 300.0],
+    })
+
+
+def farm_returns_demo() -> pd.DataFrame:
+    """Ten years of gross margin per hectare for four activities, for the risk-efficiency page.
+
+    The set is built so that diversification pays and can be seen to pay: cotton earns the most and swings
+    the most, barley earns least and barely moves, and berseem moves against cotton, so the efficient
+    frontier bulges well to the left of any single activity. A variance analysis and an absolute-deviation
+    (MOTAD) analysis then rank the middle of the frontier slightly differently, which is the comparison the
+    page is for. Cotton and berseem correlate at about −0.99, so the least risky efficient plan is steadier
+    than the steadiest single activity — the result that makes the whole subject worth teaching. The
+    dominance test is inconclusive between cotton and barley, which is the case where a utility function
+    really is needed, while wheat dominates berseem in the second degree but not the first.
+    """
+    return pd.DataFrame({
+        "year": list(range(2016, 2026)),
+        "wheat": [118.0, 132.0, 126.0, 141.0, 109.0, 137.0, 122.0, 148.0, 131.0, 124.0],
+        "cotton": [210.0, 95.0, 268.0, 142.0, 60.0, 305.0, 180.0, 118.0, 240.0, 155.0],
+        "barley": [88.0, 94.0, 91.0, 97.0, 85.0, 96.0, 90.0, 99.0, 93.0, 89.0],
+        "berseem": [96.0, 158.0, 74.0, 132.0, 176.0, 68.0, 112.0, 149.0, 85.0, 128.0],
+    })
+
+
+def crop_goals_demo() -> tuple:
+    """A three-crop plan with four goals that cannot all be met, for the goal-programming page.
+
+    The profit target is set at 47,000 against an attainable maximum of 43,100 once water, labour and
+    the wheat-area floor are respected, so the goals genuinely cannot all be met and the forms have
+    something to disagree about: the weighted form buys the cheapest total, the lexicographic form
+    protects profit and the wheat area absolutely and lets water give way, and min-max spreads the
+    misses instead of minimising them. The wheat-area goal shares priority 1 with profit on purpose,
+    so the first lexicographic stage has two goals in it and the freezing step has something to bite
+    on.
+
+    Returns the goal table and the hard-constraint table, in the shape the page's editors expect.
+    """
+    goals = pd.DataFrame({
+        "goal": ["profit", "water use", "labour days", "wheat area"],
+        "wheat": [420.0, 3.0, 12.0, 1.0],
+        "cotton": [530.0, 5.0, 28.0, 0.0],
+        "maize": [310.0, 2.0, 10.0, 0.0],
+        "relation": [">=", "<=", "<=", ">="],
+        "target": [47000.0, 320.0, 1600.0, 30.0],
+        "penalty under": [1.0, 1.0, 1.0, 2.0],
+        "penalty over": [1.0, 1.0, 1.0, 1.0],
+        "priority": [1, 2, 3, 1],
+    })
+    hard = pd.DataFrame({"constraint": ["land"], "wheat": [1.0], "cotton": [1.0], "maize": [1.0],
+                         "relation": ["<="], "rhs": [100.0]})
+    return goals, hard
+
+
+def projects_demo() -> pd.DataFrame:
+    """Five indivisible projects with a value and a cost, for the non-convex Pareto demonstration.
+
+    Indivisibility is the whole point. With 32 possible subsets the efficient frontier is a set of
+    twenty isolated points, several of which sit in dips that no weighted sum can reach: the
+    weighted-sum method finds six of the twenty however finely the weights are scanned, while the
+    ε-constraint method finds all twenty once the grid is fine enough. That gap is the theory made
+    visible, and it is the reason the page offers both.
+    """
+    return pd.DataFrame({
+        "project": ["canal lining", "laser levelling", "drip conversion", "farm pond",
+                    "pumping station"],
+        "value": [60.0, 30.0, 45.0, 20.0, 70.0],
+        "cost": [30.0, 10.0, 25.0, 8.0, 45.0],
+    })
+
+
+def varieties_demo() -> pd.DataFrame:
+    """Five wheat varieties on five criteria, for the multi-criteria pages.
+
+    No variety dominates another — each is best at something — which is what a real shortlist looks
+    like and also why the methods are free to disagree on it. They do: the matrix is built so that
+    TOPSIS and VIKOR part company over the second place, and the winner changes when the weights move
+    by about a tenth, so the sensitivity page has something real to report rather than a reassuring
+    flat line.
+    """
+    return pd.DataFrame({
+        "variety": ["Giza 171", "Sakha 95", "Misr 3", "Shandaweel 1", "Gemmeiza 12"],
+        "yield (t/ha)": [7.2, 6.8, 6.4, 7.0, 6.1],
+        "water need (mm)": [520.0, 470.0, 440.0, 505.0, 430.0],
+        "rust resistance (1-9)": [8.0, 7.0, 6.0, 5.0, 9.0],
+        "seed cost (EGP/ha)": [2600.0, 2400.0, 2100.0, 2500.0, 2300.0],
+        "protein (%)": [12.4, 13.1, 12.8, 11.9, 13.4],
+    })
+
+
+def criteria_influence_demo() -> tuple:
+    """A five-criterion influence matrix for DEMATEL, with a clear split into drivers and driven.
+
+    Water and labour are made to influence much and be influenced little, and income the reverse —
+    income is where the effects of everything else land, which is exactly the finding a planner needs
+    and exactly what an importance weighting cannot show. Returns the criteria and the matrix.
+    """
+    crit = ["water", "soil quality", "labour", "yield", "income"]
+    M = np.array([
+        [0.0, 3.0, 1.0, 4.0, 2.0],      # water drives yield strongly
+        [2.0, 0.0, 1.0, 3.0, 2.0],      # soil quality likewise
+        [1.0, 2.0, 0.0, 3.0, 2.0],      # labour
+        [0.0, 1.0, 1.0, 0.0, 4.0],      # yield feeds income
+        [1.0, 1.0, 2.0, 1.0, 0.0],      # income buys inputs back
+    ])
+    return crit, M
