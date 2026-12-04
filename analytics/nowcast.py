@@ -322,7 +322,6 @@ def bvar_posterior(Y: np.ndarray, p: int, lam: float, alpha: float = 2.0, psi=No
     y, X = _lagmat(Y, p)
     T, k = X.shape
     om = [const_var] + [lam ** 2 / (l ** alpha * psi[j]) * (d - n - 1) for l in range(1, p + 1) for j in range(n)]
-    Om = np.diag(om)
     b = np.zeros((k, n))
     bo = np.full(n, b_own) if np.isscalar(b_own) else np.asarray(b_own, float)
     for j in range(n):

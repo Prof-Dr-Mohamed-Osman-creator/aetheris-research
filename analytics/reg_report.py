@@ -436,7 +436,7 @@ def _coef_sentence(r: rg.RegResult, name: str, lang: str) -> str:
 
 def interpret(r: rg.RegResult, diag: dict | None = None, alpha: float = 0.05, lang: str = "en") -> str:
     ar = lang == "ar"
-    n, k = r.nobs, r.k
+    n, _ = r.nobs, r.k
     parts = []
     if r.design is None:
         return ""

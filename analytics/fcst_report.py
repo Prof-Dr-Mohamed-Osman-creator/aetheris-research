@@ -216,12 +216,12 @@ def code(kind: str, file_name: str = "your_data.csv", time: str = "date", y: str
                f"fc_ets <- forecast(ets(y), h = {h}); fc_arima <- forecast(auto.arima(y), h = {h}); fc_theta <- thetaf(y, h = {h})",
                f"fc_snaive <- snaive(y, h = {h}); fc_drift <- rwf(y, h = {h}, drift = TRUE)",
                "autoplot(fc_ets); summary(fc_ets$model)",
-               f"# rolling-origin evaluation (tsCV) and Diebold-Mariano",
-               f"e1 <- tsCV(y, function(x, h) forecast(ets(x), h = h), h = 1, initial = length(y) - 36)",
-               f"e2 <- tsCV(y, snaive, h = 1, initial = length(y) - 36)",
+               "# rolling-origin evaluation (tsCV) and Diebold-Mariano",
+               "e1 <- tsCV(y, function(x, h) forecast(ets(x), h = h), h = 1, initial = length(y) - 36)",
+               "e2 <- tsCV(y, snaive, h = 1, initial = length(y) - 36)",
                "dm.test(na.omit(e1), na.omit(e2), h = 1)",
                "accuracy(fc_ets)"]
-        st += [f"gen t = tm(2000m1) + _n - 1" if s == 12 else "gen t = _n", "tsset t",
+        st += ["gen t = tm(2000m1) + _n - 1" if s == 12 else "gen t = _n", "tsset t",
                f"tssmooth hwinters hw = {y}, forecast({h})   // Holt-Winters",
                f"arima {y}, arima(1,0,1) sarima(0,1,1,{s})",
                f"tsappend, add({h})", "predict f_arima, y dynamic(tm(2025m12))" if s == 12 else "predict f_arima, y dynamic(.)",
@@ -275,7 +275,7 @@ def code(kind: str, file_name: str = "your_data.csv", time: str = "date", y: str
                f"roll <- ugarchroll(sp, df${r}, n.start = 1000, refit.every = 20, refit.window = 'moving', calculate.VaR = TRUE, VaR.alpha = 0.01)",
                "report(roll, type = 'VaR', VaR.alpha = 0.01)",
                f"rv <- df${rv}; d <- data.frame(y = rv[-1], d = head(rv, -1))  # HAR: add weekly and monthly means"]
-        st += [f"tsset t", f"arch {r}, arch(1) garch(1) distribution(t)", "predict h, variance",
+        st += ["tsset t", f"arch {r}, arch(1) garch(1) distribution(t)", "predict h, variance",
                f"gen rv_w = (L.{rv} + L2.{rv} + L3.{rv} + L4.{rv} + L5.{rv}) / 5",
                f"regress {rv} L.{rv} rv_w, vce(robust)"]
     else:  # scenario

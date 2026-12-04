@@ -146,7 +146,6 @@ def _unpack(theta, names):
 def _filter(theta, y, model, p, q, mean, dist, names):
     """Return (eps, sigma2, loglik vector)."""
     P = _unpack(theta, names)
-    T = len(y)
     mu = P.get("mu", 0.0)
     al = [P[f"alpha{i}"] for i in range(1, q + 1)]
     ga = [P.get(f"gamma{i}", 0.0) for i in range(1, q + 1)]
@@ -678,7 +677,6 @@ def fit_bekk(Y, names, kind: str = "diagonal", index=None) -> MgarchResult:
     T, K = E.shape
     S0 = E.T @ E / T
     il = np.tril_indices(K)
-    nA = {"scalar": 1, "diagonal": K, "full": K * K}[kind]
 
     def build(th):
         return bekk_build(th, K, kind)

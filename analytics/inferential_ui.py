@@ -736,12 +736,12 @@ def _power_tab():
 
 
 def _survey_size():
-    method = st.radio(tr("Method", "الطريقة"), ["cochran", "yamane", "mean"], horizontal=True, key="sv_m",
+    method = st.radio(tr("Method", "الطريقة"), ["cochran", "yamane", "mean"], horizontal=True, key="ss_m",
                       format_func=lambda m: {"cochran": tr("Cochran (proportion)", "كوكران (للنسب)"),
                                              "yamane": tr("Yamane / Slovin", "يامان / سلوفين"),
                                              "mean": tr("Estimate a mean", "لتقدير متوسط")}[m])
     c1, c2, c3 = st.columns(3)
-    margin = c1.number_input(tr("Margin of error e", "هامش الخطأ e"), 0.005, 0.5, 0.05, step=0.005, format="%.3f", key="sv_e")
+    margin = c1.number_input(tr("Margin of error e", "هامش الخطأ e"), 0.005, 0.5, 0.05, step=0.005, format="%.3f", key="ss_e")
     conf = c2.select_slider(tr("Confidence", "مستوى الثقة"), [0.90, 0.95, 0.99], 0.95, key="sv_conf",
                             format_func=lambda c: f"{c:.0%}")
     N = c3.number_input(tr("Population size N (0 = unknown / very large)", "حجم المجتمع N (صفر = غير معروف أو كبير جداً)"),

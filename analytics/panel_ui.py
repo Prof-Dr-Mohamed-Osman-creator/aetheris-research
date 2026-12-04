@@ -169,7 +169,7 @@ def _static(P, desc):
     st.markdown(rp.to_html(jt, note, tr("Table. Static panel estimates", "جدول. تقديرات النماذج الساكنة")), unsafe_allow_html=True)
     st.caption(tr(f"Standard errors: {pn.COVS[cov][0]} (between: classical; FGLS: GLS covariance as Stata xtgls, panels(hetero)).",
                   f"الأخطاء المعيارية: {pn.COVS[cov][1]} (البيني: تقليدية؛ FGLS: تباين GLS كما في xtgls بخيار panels(hetero))."))
-    fe, re, po = res["fe"], res["re"], res["pooled"]
+    _, re, _ = res["fe"], res["re"], res["pooled"]
     pcl = pn.fit(P, "pooled", time_dummies=td)
     fcl, rcl = pn.fit(P, "fe", time_dummies=td), pn.fit(P, "re", time_dummies=td)
     bp = pn.bp_lm(pcl)

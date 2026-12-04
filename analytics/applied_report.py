@@ -158,7 +158,7 @@ def code(kind: str, file_name: str = "your_data.csv", **kw) -> dict:
         py += [f"cd = smf.ols('np.log({y}) ~ {lx}', df).fit(); print(cd.summary())",
                "print('RTS =', cd.params.iloc[1:].sum()); print(cd.t_test(' + '.join(cd.params.index[1:]) + ' = 1'))"]
         tl = " + ".join(f"I(np.log({v}) - np.log({v}).mean())" for v in x)
-        py += [f"# translog: add squares and cross-products of the centred logs", f"tl = smf.ols('np.log({y}) ~ ({tl})**2 + " +
+        py += ["# translog: add squares and cross-products of the centred logs", f"tl = smf.ols('np.log({y}) ~ ({tl})**2 + " +
                " + ".join(f"I(0.5*(np.log({v}) - np.log({v}).mean())**2)" for v in x) + "', df).fit()"]
         rr += [f"cd <- lm(log({y}) ~ {' + '.join(f'log({v})' for v in x)}, data = df); summary(cd)",
                "library(car); linearHypothesis(cd, paste(paste(names(coef(cd))[-1], collapse = ' + '), '= 1'))",
@@ -182,7 +182,7 @@ def code(kind: str, file_name: str = "your_data.csv", **kw) -> dict:
                "# translog cost + share equations with symmetry: see Aetheris for the full restriction matrix",
                f"eqs <- list(share1 = {sh[0]} ~ " + " + ".join(f"lw{i}" for i in range(len(pr) - 1)) + " + lq, share2 = " + f"{sh[1]} ~ " + " + ".join(f"lw{i}" for i in range(len(pr) - 1)) + " + lq)",
                "fit <- systemfit(eqs, method = 'SUR', data = df, restrict.matrix = 'share1_lw1 - share2_lw0 = 0', control = systemfit.control(maxiter = 500)); summary(fit)"]
-        py += [f"# Cobb-Douglas cost function (homogeneity imposed)", f"m = smf.ols('np.log({c}/{pr[-1]}) ~ np.log({q}) + " +
+        py += ["# Cobb-Douglas cost function (homogeneity imposed)", f"m = smf.ols('np.log({c}/{pr[-1]}) ~ np.log({q}) + " +
                " + ".join(f"np.log({p}/{pr[-1]})" for p in pr[:-1]) + "', df).fit(); print(m.summary()); print('RTS =', 1/m.params.iloc[1])"]
         st += [f"gen lc = ln({c}/{pr[-1]})", f"gen lq = ln({q})"] + [f"gen lw{i} = ln({pr[i]}/{pr[-1]})" for i in range(len(pr) - 1)] + \
               ["regress lc lq " + " ".join(f"lw{i}" for i in range(len(pr) - 1)), "* translog system: sureg with constraint() options"]

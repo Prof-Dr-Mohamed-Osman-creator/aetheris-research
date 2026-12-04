@@ -120,7 +120,7 @@ def code_python(r: rg.RegResult, file_name: str = "your_data.csv") -> str:
               f"res = HurdleCountModel(y, X, dist='{'poisson' if m == 'hurdle_p' else 'negbin'}', zerodist='poisson', p=2).fit(maxiter=2000)",
               "print(res.summary())"]
     elif m == "cox":
-        t, e = r.design.spec.y, r.extra.get("event_name", "event")
+        _, e = r.design.spec.y, r.extra.get("event_name", "event")
         L += [f'res = sm.PHReg(y, X.drop(columns="const"), status=df.loc[X.index, "{e}"], ties="{r.extra["ties"]}").fit()',
               "print(res.summary()); print(np.exp(res.params))  # hazard ratios"]
     elif m.startswith("aft_"):

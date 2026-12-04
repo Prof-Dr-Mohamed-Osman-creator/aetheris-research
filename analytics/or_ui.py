@@ -12,6 +12,9 @@ import streamlit as st
 from analytics import charts as ch
 from analytics import decision as dcn
 from analytics import descriptive as ds
+from analytics import dynamic as dym
+from analytics import game_report as gmr
+from analytics import games as gmt
 from analytics import goalprog as gpm
 from analytics import mcdm as mcm
 from analytics import nlp as nlm
@@ -84,7 +87,8 @@ def _insight(text: str):
     insight(text)
 
 
-def _methodology(kind, module=orr, **kw):
+def _methodology(kind, /, module=orr, **kw):
+    """`kind` is positional-only so a topic whose own keywords include "kind" can pass it through."""
     meth, refs = module.methodology(kind, _lang(), **kw)
     with st.expander(tr("📝 Methodology paragraph & references", "📝 فقرة المنهجية والمراجع")):
         st.text_area("m", meth, height=230, key=f"or_meth_{kind}_{kw.get('tag','')}",
@@ -125,9 +129,9 @@ def _flat(t):
 
 
 def _grid(df: pd.DataFrame, key: str, label=None, height: int = 220):
+    """An editable grid, so a problem can be typed in or pasted from a spreadsheet."""
     if not isinstance(df, pd.DataFrame):          # a stale session value of the wrong type
         raise TypeError(f"The editable table {key!r} was given a {type(df).__name__}, not a table.")
-    """An editable grid, so a problem can be typed in or pasted from a spreadsheet."""
     if label:
         st.caption(label)
     return st.data_editor(df, key=key, width="stretch", num_rows="dynamic", height=height)
@@ -153,7 +157,16 @@ def render_operations():
         "reorder points with safety stock and the newsvendor; queues — the Markovian models, M/G/1 and the "
         "economics of capacity, each checked against a simulation; and decision analysis — the criteria "
         "for ignorance, expected value and regret, decision trees, the value of information, utility, and "
-        "the risk-efficiency family.",
+        "the risk-efficiency family. Game theory — zero-sum games solved as a dual pair of linear "
+        "programmes, Nash equilibria pure and mixed, backward induction on a game tree, the Cournot, "
+        "Bertrand and Stackelberg oligopolies with the threshold for collusion, the Shapley value with "
+        "its axioms verified, the core and four rival ideas of a fair bargain, and the replicator "
+        "dynamic. Markov chains — classes, periodicity, the steady state computed three ways with its "
+        "mixing time, absorption and first passage through the fundamental matrix, and Markov decision "
+        "processes solved by value iteration, policy iteration and a linear programme at once. And "
+        "dynamic programming — the knapsack and the allocation of a fixed resource, equipment "
+        "replacement, and the two-stage stochastic programme with the value of perfect information and "
+        "the value of the stochastic solution.",
         "الأمثلية والجدولة: البرمجة الخطية بجداول السمبلكس مكتوبةً خطوةً خطوة، والمسألة الثنائية، وتحليل "
         "الحساسية الكامل؛ والبرمجة الصحيحة والمختلطة بالفرع والحد وشجرته، وقطوع جومري، والعائلات المعتادة "
         "(الحقيبة، والتكلفة الثابتة، وتغطية المجموعات، وتحديد المواقع)؛ والنقل بالركن الشمالي الغربي وأقل "
@@ -163,12 +176,19 @@ def render_operations():
         "ومحاكاة مونت كارلو للجدول؛ والمخزون — عائلة الكمية الاقتصادية، ونقاط إعادة الطلب بمخزون الأمان، "
         "وأنموذج بائع الصحف؛ وصفوف الانتظار — النماذج الماركوفية وM/G/1 واقتصاديات الطاقة، وكلها مفحوصة "
         "في مقابل محاكاة؛ وتحليل القرار — محكّات عدم التأكد، والقيمة المتوقعة والندم، وأشجار القرار، "
-        "وقيمة المعلومات، والمنفعة، وعائلة كفاءة المخاطرة."))
+        "وقيمة المعلومات، والمنفعة، وعائلة كفاءة المخاطرة. ونظرية المباريات — ألعاب المجموع الصفري "
+        "محلولةً كزوجٍ ثنوي من البرامج الخطية، وتوازنات ناش البحتة والمخلوطة، والاستدلال الخلفي على "
+        "شجرة اللعبة، واحتكارات كورنو وبرتران وشتاكلبرج مع عتبة التواطؤ، وقيمة شابلي ببديهياتها "
+        "مُتحقَّقاً منها، والنواة وأربع أفكار متنافسة عن المفاوضة العادلة، وديناميكا المضاعِف. وسلاسل "
+        "ماركوف — الأصناف والدورية، والحالة المستقرة محسوبةً بثلاث طرق مع زمن خلطها، والامتصاص وأول "
+        "عبورٍ بالمصفوفة الأساسية، وعمليات قرار ماركوف محلولةً بتكرار القيمة وتكرار السياسة والبرمجة "
+        "الخطية في وقتٍ واحد. والبرمجة الدينامية — الحقيبة وتخصيص موردٍ ثابت، وإحلال المعدات، "
+        "والبرمجة الاحتمالية ذات المرحلتين بقيمة المعلومة التامة وقيمة الحل الاحتمالي."))
     guided = st.radio(tr("Mode", "الوضع"), ["guided", "expert"], horizontal=True, key="or_mode",
                       format_func=lambda m: tr("🧭 Guided (explanations)", "🧭 موجَّه (مع الشرح)")
                       if m == "guided" else tr("🎛️ Expert (all options)", "🎛️ خبير (كل الخيارات)")) == "guided"
     pages = ["lp", "integer", "transport", "network", "project", "inventory", "queue", "decision",
-             "nonlinear", "goal", "mcdm"]
+             "nonlinear", "goal", "mcdm", "game", "markov", "dynamic"]
     labels = {"lp": tr("📐 Linear programming", "📐 البرمجة الخطية"),
               "integer": tr("🔢 Integer programming", "🔢 البرمجة الصحيحة"),
               "transport": tr("🚚 Transportation & assignment", "🚚 النقل والتخصيص"),
@@ -179,14 +199,18 @@ def render_operations():
               "decision": tr("🎲 Decision & risk", "🎲 القرار والمخاطرة"),
               "nonlinear": tr("〰️ Nonlinear programming", "〰️ البرمجة غير الخطية"),
               "goal": tr("🎯 Goals & trade-offs", "🎯 الأهداف والمقايضات"),
-              "mcdm": tr("⚖️ Multi-criteria choice", "⚖️ القرار متعدد المعايير")}
+              "mcdm": tr("⚖️ Multi-criteria choice", "⚖️ القرار متعدد المعايير"),
+              "game": tr("♟️ Game theory", "♟️ نظرية المباريات"),
+              "markov": tr("🔗 Markov chains & MDP", "🔗 سلاسل ماركوف وعمليات القرار"),
+              "dynamic": tr("🪜 Dynamic & stochastic", "🪜 الدينامية والاحتمالية")}
     page = st.radio(tr("Model", "الأنموذج"), pages, horizontal=True, key="or_page",
                     format_func=lambda p: labels[p], label_visibility="collapsed")
     with guard():
         {"lp": _lp_page, "integer": _int_page, "transport": _tr_page,
          "network": _nw_page, "project": _pj_page, "inventory": _inv_page,
          "queue": _q_page, "decision": _dec_page, "nonlinear": _nl_page,
-         "goal": _gp_page, "mcdm": _mc_page}[page](guided)
+         "goal": _gp_page, "mcdm": _mc_page, "game": _gm_page, "markov": _mk_page,
+         "dynamic": _dy_page}[page](guided)
 
 
 # ==========================================================
@@ -5091,3 +5115,1539 @@ def _mc_sens_chart(rs, d, mth):
         "dashed line cannot know how close the call was.",
         "الخطوط التي تتقاطع داخل المدى المعقول للوزن هي كل مقصود هذا الرسم: فحيث تتقاطع تتغيّر "
         "التوصية، والقارئ الذي لا يرى إلا الترتيب عند الخط المتقطع لا يعلم كم كان الاختيار متقارباً."))
+
+
+# ==========================================================
+# 12. game theory
+# ==========================================================
+def _gm_page(guided):
+    sub = st.radio(tr("Step", "الخطوة"), ["zero", "nash", "tree", "olig", "coop", "evo"],
+                   horizontal=True, key="or_gm_sub",
+                   format_func=lambda s: {"zero": tr("⚔️ Pure conflict", "⚔️ الصراع المحض"),
+                                          "nash": tr("🤝 Both can gain", "🤝 كلاهما قد يكسب"),
+                                          "tree": tr("🌳 Who moves first", "🌳 من يتحرك أولاً"),
+                                          "olig": tr("🏭 Oligopoly", "🏭 احتكار القلة"),
+                                          "coop": tr("🧮 Sharing the gain", "🧮 تقسيم الكسب"),
+                                          "evo": tr("🔁 Repetition & evolution",
+                                                    "🔁 التكرار والتطور")}[s])
+    {"zero": _gm_zero, "nash": _gm_nash, "tree": _gm_tree, "olig": _gm_olig,
+     "coop": _gm_coop, "evo": _gm_evo}[sub](guided)
+
+
+def _gm_matrix(key: str, rows, cols, A, label=None):
+    """An editable payoff matrix with named rows and columns."""
+    df = pd.DataFrame(A, index=rows, columns=cols).reset_index(names=tr("strategy", "الاستراتيجية"))
+    g = _grid(st.session_state.get(f"{key}_data", df).copy(), key, label=label,
+              height=40 + 36 * len(rows))
+    nm = g[g.columns[0]].astype(str).tolist()
+    M = g[[c for c in g.columns[1:]]].to_numpy(float)
+    return nm, list(g.columns[1:]), np.array(M)
+
+
+def _gm_zero(guided):
+    if guided:
+        st.info(tr(
+            "A zero-sum game is one where what one side gains the other loses, so a single matrix of "
+            "the row player's payoffs says everything. The first question is whether a plan can be "
+            "announced in advance without being exploited. If the row player's worst case over each "
+            "row and the column player's worst case over each column meet at the same cell, it can — "
+            "that cell is a saddle point. When they do not meet, no pure plan is safe and the "
+            "solution is a probability distribution, which the linear programme finds exactly.",
+            "لعبة المجموع الصفري هي التي يكون فيها كسب أحد الطرفين خسارةً للآخر، فتكفي مصفوفة واحدة "
+            "لمردودات لاعب الصفوف لتقول كل شيء. والسؤال الأول هل يمكن إعلان خطةٍ مسبقاً دون أن "
+            "تُستغل. فإن تقابلت أسوأ حالة لاعب الصفوف على كل صف مع أسوأ حالة لاعب الأعمدة على كل "
+            "عمود في الخلية نفسها فنعم — وتلك الخلية نقطة سرج. وإن لم تتقابلا فلا خطة بحتة آمنة "
+            "ويكون الحل توزيعاً احتمالياً تجده البرمجة الخطية بالضبط."))
+    rows, cols, A0 = smp.market_game_demo()
+    if st.button(tr("↩️ Load the release-timing example", "↩️ تحميل مثال توقيت التسويق"),
+                 key="or_gm_z_load"):
+        st.session_state.pop("or_gm_z_m_data", None)
+        st.session_state.pop("or_gm_z_m", None)
+    st.caption(tr(
+        "Each entry is the row player's gain and the column player's loss, in the same units.",
+        "كل عنصر هو عائد لاعب الصفوف وخسارة لاعب الأعمدة، بالوحدات نفسها."))
+    try:
+        rn, cn, A = _gm_matrix("or_gm_z_m", rows, cols, A0)
+        g = gmt.zero_sum(A, rn, cn)
+        sp = gmt.saddle_point(g)
+        dom = gmt.dominance(g)
+        mix = gmt.mixed_strategy(g)
+    except (ValueError, KeyError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    c1, c2, c3 = st.columns(3)
+    c1.metric(tr("Maximin (lower value)", "أقصى الأدنى (القيمة الدنيا)"),
+              f"{sp['lower value (maximin)']:,.4g}")
+    c2.metric(tr("Minimax (upper value)", "أدنى الأقصى (القيمة العليا)"),
+              f"{sp['upper value (minimax)']:,.4g}")
+    c3.metric(tr("Value of the game", "قيمة اللعبة"), f"{mix['value']:,.4g}")
+    cs1, cs2 = st.columns(2)
+    with cs1:
+        _table(_flat(sp["rows"]))
+    with cs2:
+        _table(_flat(sp["cols"]))
+    if sp["has saddle point"]:
+        st.success(tr(f"Saddle point at {', '.join(map(str, sp['saddle cells']))} — the game is "
+                      "solved in pure strategies and the plan can be announced.",
+                      f"نقطة سرج عند {', '.join(map(str, sp['saddle cells']))} — اللعبة محلولة في "
+                      "الاستراتيجيات البحتة ويمكن إعلان الخطة."))
+    with st.expander(tr("Dominance: what can be removed before solving",
+                        "السيادة: ما يمكن حذفه قبل الحل")):
+        if len(dom["steps"]):
+            _table(_flat(dom["steps"]))
+        else:
+            st.caption(tr("Nothing is strictly dominated, so the game cannot be reduced.",
+                          "لا شيء مسيطَر عليه قطعاً، فلا يمكن اختزال اللعبة."))
+        for n_ in dom["note"]:
+            st.caption(n_)
+    st.markdown("**" + tr("The optimal mixtures", "الخلطتان المثلى") + "**")
+    cc1, cc2 = st.columns(2)
+    with cc1:
+        _table(_flat(mix["rows"]))
+    with cc2:
+        _table(_flat(mix["cols"]))
+    _gm_mix_chart(mix, rn, cn)
+    graph = None
+    if min(A.shape) == 2:
+        try:
+            graph = gmt.graphical(g)
+        except (ValueError, KeyError) as ex_:
+            st.caption(str(ex_))
+    if graph is not None:
+        with st.expander(tr("The graphical solution, and whether it agrees",
+                            "الحل البياني وهل يتفق")):
+            _gm_graph_chart(graph, g)
+            for n_ in graph["note"]:
+                st.caption(n_)
+    for n_ in mix["note"]:
+        st.info(n_)
+    txt = " ".join(list(sp["note"]) + list(mix["note"]))
+    _insight(txt)
+    meth, refs = _methodology("mixed", module=gmr, tag="z", value=mix["value"],
+                              support=int((np.asarray(mix["row mixture"]) > 1e-9).sum()),
+                              probability=(graph or {}).get("probability"),
+                              binding=(graph or {}).get("binding"),
+                              agrees=(graph is None or abs(graph["value"] - mix["value"]) < 1e-6),
+                              gap=(0.0 if graph is None else abs(graph["value"] - mix["value"])),
+                              method=tr("linear programming", "البرمجة الخطية"))
+    _code(gmr.code("mixed"), "or_gm_z_code")
+    _exports({tr("payoffs", "المردودات"): pd.DataFrame(A, index=rn, columns=cn),
+              tr("row mixture", "خلطة الصفوف"): mix["rows"],
+              tr("column mixture", "خلطة الأعمدة"): mix["cols"]},
+             "zero_sum_game", "or_gm_z", meth, refs, txt,
+             tr("Zero-sum game", "لعبة المجموع الصفري"))
+
+
+def _gm_mix_chart(mix, rn, cn):
+    fig = go.Figure()
+    fig.add_bar(x=rn, y=np.asarray(mix["row mixture"], float), name=tr("row player", "لاعب الصفوف"),
+                marker_color=PAL[0])
+    fig.add_bar(x=cn, y=np.asarray(mix["column mixture"], float),
+                name=tr("column player", "لاعب الأعمدة"), marker_color=PAL[1])
+    ch.style_academic(fig, tr("The optimal mixtures: a zero bar means the strategy is never used",
+                              "الخلطتان المثلى: العمود الصفري استراتيجية لا تُستخدم أبداً"),
+                      x_title=tr("strategy", "الاستراتيجية"), y_title=tr("probability", "الاحتمال"),
+                      rtl=is_ar())
+    _chart(fig, "or_gm_mix_fig", "game_mixtures")
+
+
+def _gm_graph_chart(graph, g):
+    cur = graph["curve"]
+    fig = go.Figure()
+    xs = cur[cur.columns[0]].to_numpy(float)
+    for j, c in enumerate(cur.columns[1:]):
+        if str(c).startswith(("lower", "envelope", "الغلاف")):
+            continue
+        fig.add_scatter(x=xs, y=cur[c].to_numpy(float), mode="lines", name=str(c),
+                        line=dict(color=PAL[j % len(PAL)], width=1.6))
+    env = [c for c in cur.columns if str(c).startswith(("lower", "envelope", "الغلاف"))]
+    if env:
+        fig.add_scatter(x=xs, y=cur[env[0]].to_numpy(float), mode="lines",
+                        name=tr("lower envelope", "الغلاف الأدنى"),
+                        line=dict(color="#111", width=3))
+    fig.add_scatter(x=[graph["probability"]], y=[graph["value"]], mode="markers",
+                    name=tr("the optimum", "الحل الأمثل"),
+                    marker=dict(size=13, color="#c0392b", symbol="star"))
+    ch.style_academic(fig, tr("The value is the highest point of the lower envelope",
+                              "القيمة هي أعلى نقطة في الغلاف الأدنى"),
+                      x_title=tr("probability on the first strategy",
+                                 "احتمال الاستراتيجية الأولى"),
+                      y_title=tr("guaranteed payoff", "المردود المضمون"), rtl=is_ar())
+    _chart(fig, "or_gm_graph_fig", "game_graphical")
+
+
+def _gm_nash(guided):
+    if guided:
+        st.info(tr(
+            "When both sides can gain together, one matrix is no longer enough: each player needs "
+            "their own. An equilibrium is a cell neither player can improve on by moving alone. It is "
+            "a statement about stability and nothing else — the equilibrium of the canal example "
+            "below is worse for both farms than the cell where both invest, and the theory predicts "
+            "the worse outcome correctly rather than recommending the better one.",
+            "عندما يستطيع الطرفان الكسب معاً لا تكفي مصفوفة واحدة: فلكل لاعب مصفوفته. والتوازن خليةٌ "
+            "لا يستطيع أي لاعب تحسينها بالانتقال منفرداً. وهو قول عن الاستقرار لا أكثر — فتوازن مثال "
+            "القناة أدناه أسوأ للمزرعتين من الخلية التي تستثمران فيها كلتاهما، وتتنبأ النظرية "
+            "بالنتيجة الأسوأ تنبؤاً صحيحاً لا أن تُوصي بالأفضل."))
+    names, A0, B0 = smp.entry_game_demo()
+    st.caption(tr("Player 1's payoffs (rows are player 1's strategies).",
+                  "مردودات اللاعب الأول (الصفوف استراتيجياته)."))
+    try:
+        rn, cn, A = _gm_matrix("or_gm_n_a", names, names, A0)
+        st.caption(tr("Player 2's payoffs, in the same cells.",
+                      "مردودات اللاعب الثاني، في الخلايا نفسها."))
+        _rn2, _cn2, B = _gm_matrix("or_gm_n_b", names, names, B0)
+        if B.shape != A.shape:
+            st.error(tr(f"The two matrices must be the same size; they are {A.shape} and {B.shape}.",
+                        f"يجب أن تكون المصفوفتان بالحجم نفسه؛ وهما {A.shape} و{B.shape}."))
+            return
+        g = gmt.game(A, B, rn, cn)
+        pn = gmt.pure_nash(g)
+        cl = gmt.classify(g)
+        se = gmt.support_enumeration(g)
+    except (ValueError, KeyError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    _table(_flat(pn["table"]))
+    if pn["equilibria"]:
+        st.success(tr(f"Pure Nash: {'; '.join(map(str, pn['equilibria']))}",
+                      f"توازن ناش البحت: {'; '.join(map(str, pn['equilibria']))}"))
+    else:
+        st.warning(tr("No pure Nash equilibrium — the solution has to be mixed.",
+                      "لا توازن ناش بحت — فالحل لا بد أن يكون مخلوطاً."))
+    mx = None
+    if A.shape == (2, 2):
+        try:
+            mx = gmt.mixed_nash_2x2(g)
+        except (ValueError, KeyError) as ex_:
+            st.caption(str(ex_))
+        if mx is not None and mx.get("exists"):
+            with st.expander(tr("The mixed equilibrium and why the probabilities are what they are",
+                                "التوازن المخلوط وسبب كون الاحتمالات ما هي")):
+                _table(_flat(pd.DataFrame({
+                    tr("player", "اللاعب"): [tr("player 1 (rows)", "اللاعب الأول (الصفوف)"),
+                                             tr("player 2 (columns)", "اللاعب الثاني (الأعمدة)")],
+                    tr("plays the first strategy with probability", "يلعب الأولى باحتمال"):
+                        [mx["p"], mx["q"]],
+                    tr("and the second with", "والثانية باحتمال"):
+                        [1 - float(mx["p"]), 1 - float(mx["q"])]})))
+                for n_ in mx["note"]:
+                    st.caption(n_)
+    with st.expander(tr("Every equilibrium, by support enumeration",
+                        "كل التوازنات بتعداد الحوامل")):
+        if len(se["table"]):
+            _table(_flat(se["table"]))
+        for n_ in se["note"]:
+            st.caption(n_)
+    _gm_br_chart(A, B, rn, cn, pn)
+    for n_ in cl["note"]:
+        st.info(n_)
+    txt = " ".join(list(pn["note"]) + list(cl["note"]))
+    _insight(txt)
+    meth, refs = _methodology("nash", module=gmr, tag="n", pure=len(pn["equilibria"]),
+                              mixed=bool(mx is not None and mx.get("exists")),
+                              p=(mx or {}).get("p"), q=(mx or {}).get("q"),
+                              kind=cl.get("kind", ""),
+                              pareto=(None if cl.get("equilibria are Pareto dominated") is None
+                                      else not cl["equilibria are Pareto dominated"]),
+                              enumerated=len(se["table"]), found=len(se["equilibria"]))
+    _code(gmr.code("nash"), "or_gm_n_code")
+    _exports({tr("player 1", "اللاعب الأول"): pd.DataFrame(A, index=rn, columns=cn),
+              tr("player 2", "اللاعب الثاني"): pd.DataFrame(B, index=rn, columns=cn),
+              tr("best responses", "أفضل الاستجابات"): pn["table"],
+              tr("equilibria", "التوازنات"): se["table"]},
+             "bimatrix_game", "or_gm_n", meth, refs, txt,
+             tr("Two-matrix game", "لعبة المصفوفتين"))
+
+
+def _gm_br_chart(A, B, rn, cn, pn):
+    """A heat map of the two payoffs with the equilibrium cells ringed."""
+    txt = [[f"{A[i, j]:,.4g} / {B[i, j]:,.4g}" for j in range(len(cn))] for i in range(len(rn))]
+    fig = go.Figure(go.Heatmap(z=(A + B), x=[str(c) for c in cn], y=[str(r) for r in rn],
+                               text=txt, texttemplate="%{text}", colorscale="Blues",
+                               colorbar=dict(title=tr("joint payoff", "المردود المشترك"))))
+    t = pn["table"]
+    flag = [c for c in t.columns if "Nash" in str(c) or "ناش" in str(c)]
+    cells = t[t[flag[0]].astype(bool)]["cell"].astype(str).tolist() if flag else []
+    for cell in cells:
+        parts = [x.strip() for x in cell.split(",")]
+        if len(parts) != 2 or parts[0] not in [str(r) for r in rn] or \
+                parts[1] not in [str(c) for c in cn]:
+            continue
+        i = [str(r) for r in rn].index(parts[0]); j = [str(c) for c in cn].index(parts[1])
+        fig.add_shape(type="rect", x0=j - 0.47, x1=j + 0.47, y0=i - 0.47, y1=i + 0.47,
+                      line=dict(color="#c0392b", width=4))
+    ch.style_academic(fig, tr("Each cell shows player 1 / player 2; the colour is their sum and the "
+                              "red frame marks an equilibrium",
+                              "كل خلية تُظهر الأول / الثاني؛ واللون مجموعهما والإطار الأحمر يعلّم "
+                              "التوازن"),
+                      x_title=tr("player 2", "اللاعب الثاني"), y_title=tr("player 1", "اللاعب الأول"),
+                      rtl=is_ar())
+    _chart(fig, "or_gm_br_fig", "game_payoff_map")
+
+
+def _gm_tree(guided):
+    if guided:
+        st.info(tr(
+            "Moving first can be an advantage, but only if the commitment is real. A game tree is "
+            "solved backwards: at the last decision the player picks their best branch, that value "
+            "replaces the node, and the reasoning repeats. The result rules out threats that would "
+            "hurt the threatener — those can prop up an equilibrium only because they are never "
+            "tested, and backward induction tests every node whether play reaches it or not.",
+            "التحرك أولاً قد يكون ميزةً، لكن فقط إن كان الالتزام حقيقياً. وتُحلّ شجرة اللعبة خلفياً: "
+            "فعند القرار الأخير يختار اللاعب أفضل فرعٍ له، وتحلّ تلك القيمة محلّ العقدة، ويتكرر "
+            "الاستدلال. والنتيجة تستبعد التهديدات التي تضرّ المهدِّد — فتلك لا تسند توازناً إلا "
+            "لأنها لا تُختبر أبداً، والاستدلال الخلفي يختبر كل عقدة وصل اللعب إليها أم لا."))
+    st.caption(tr(
+        "The entry-deterrence tree: the entrant decides whether to come in, and the incumbent then "
+        "decides whether to fight. Edit any payoff pair to see when the threat to fight becomes "
+        "credible.",
+        "شجرة ردع الدخول: يقرر الداخل أيدخل، ثم يقرر القائم أيقاتل. عدّل أي زوج مردودات لترى متى "
+        "يصير التهديد بالقتال ذا مصداقية."))
+    c1, c2, c3 = st.columns(3)
+    f1 = c1.number_input(tr("fight: entrant", "القتال: الداخل"), value=-1.0, key="or_gm_t_f1")
+    f2 = c1.number_input(tr("fight: incumbent", "القتال: القائم"), value=-1.0, key="or_gm_t_f2")
+    a1 = c2.number_input(tr("accommodate: entrant", "التسوية: الداخل"), value=2.0, key="or_gm_t_a1")
+    a2 = c2.number_input(tr("accommodate: incumbent", "التسوية: القائم"), value=1.0,
+                         key="or_gm_t_a2")
+    o1 = c3.number_input(tr("stay out: entrant", "عدم الدخول: الداخل"), value=0.0, key="or_gm_t_o1")
+    o2 = c3.number_input(tr("stay out: incumbent", "عدم الدخول: القائم"), value=3.0,
+                         key="or_gm_t_o2")
+    p_in, p_up = tr("entrant", "الداخل"), tr("incumbent", "القائم")
+    tree = {"name": tr("the entrant decides", "الداخل يقرر"), "player": p_in, "children": [
+        {"name": tr("enter", "يدخل"), "player": p_up, "children": [
+            {"name": tr("fight", "يقاتل"), "payoffs": [float(f1), float(f2)]},
+            {"name": tr("accommodate", "يسوّي"), "payoffs": [float(a1), float(a2)]}]},
+        {"name": tr("stay out", "لا يدخل"), "payoffs": [float(o1), float(o2)]}]}
+    try:
+        r = gmt.sequential(tree, players=(p_in, p_up))
+    except (ValueError, KeyError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    _table(_flat(r["table"]))
+    with st.expander(tr("Every node, every option, and what the mover chose",
+                        "كل عقدة وكل خيار وما اختاره صاحب الدور")):
+        _table(_flat(r["branches"]))
+    _gm_tree_chart(r)
+    for n_ in r["note"]:
+        st.info(n_)
+    txt = " ".join(r["note"])
+    _insight(txt)
+    credible = bool(f2 >= a2)
+    chosen = r["table"][r["table"]["chooses"].astype(str) != ""]
+    path = chosen.sort_values("depth")["chooses"].astype(str).tolist()
+    meth, refs = _methodology("sequential", module=gmr, tag="t", value=list(r["value"]),
+                              players=[p_in, p_up], path=path,
+                              nodes=len(r["table"]), credible=credible)
+    _code(gmr.code("sequential"), "or_gm_t_code")
+    _exports({tr("rollback", "الاستدلال الخلفي"): r["table"],
+              tr("branches", "الفروع"): r["branches"]},
+             "sequential_game", "or_gm_t", meth, refs, txt,
+             tr("Sequential game", "اللعبة التتابعية"))
+
+
+def _gm_tree_chart(r):
+    """The terminal payoffs, with the equilibrium leaf marked, so the unchosen paths stay visible."""
+    t = r["table"]
+    leaves = t[t["player"].astype(str) == ""]
+    if not len(leaves):
+        return
+    pay = [c for c in t.columns if str(c).endswith((" payoff", " مردود")) or "payoff" in str(c)
+           or "مردود" in str(c)]
+    if len(pay) < 2:
+        return
+    lab = leaves["path"].astype(str).tolist()
+    eq = " → ".join(str(x) for x in [t.sort_values("depth").iloc[0]["node"]] +
+                    list(t[t["chooses"].astype(str) != ""].sort_values("depth")["chooses"]))
+    fig = go.Figure()
+    for k, c in enumerate(pay[:2]):
+        fig.add_bar(y=lab, x=leaves[c].to_numpy(float), orientation="h", name=str(c),
+                    marker_color=PAL[k])
+    for i, lb in enumerate(lab):
+        if lb.replace(" ", "") == eq.replace(" ", ""):
+            fig.add_annotation(y=lb, x=0, text=tr("← the equilibrium path", "← مسار التوازن"),
+                               showarrow=False, xanchor="left", font=dict(color="#c0392b", size=12))
+    ch.style_academic(fig, tr("What each ending pays, so the chosen branch can be seen against the "
+                              "rest", "ما تعطيه كل نهاية، ليُرى الفرع المختار في مقابل الباقي"),
+                      x_title=tr("payoff", "المردود"), y_title=tr("path", "المسار"), rtl=is_ar())
+    _chart(fig, "or_gm_tree_fig", "game_tree_paths")
+
+
+def _gm_olig(guided):
+    if guided:
+        st.info(tr(
+            "Oligopoly is where game theory earns its place in economics. The same demand curve gives "
+            "three different answers depending on what the firms choose and when: quantities at the "
+            "same time (Cournot), prices at the same time (Bertrand), or one firm first and the other "
+            "after (Stackelberg). The competitive and monopoly prices are shown beside every result, "
+            "because an equilibrium outside those two bounds would mean the arithmetic went wrong.",
+            "احتكار القلة هو حيث تكسب نظرية المباريات مكانها في الاقتصاد. فمنحنى الطلب الواحد يعطي "
+            "ثلاثة أجوبة مختلفة بحسب ما تختاره المنشآت ومتى: الكميات في وقتٍ واحد (كورنو)، أو "
+            "الأسعار في وقتٍ واحد (برتران)، أو منشأةٌ أولاً والأخرى بعدها (شتاكلبرج). ويُعرض السعر "
+            "التنافسي وسعر الاحتكار بجانب كل نتيجة، لأن توازناً خارج هذين الحدّين يعني خطأً "
+            "حسابياً."))
+    model = st.selectbox(tr("Model", "الأنموذج"),
+                         ["cournot", "bertrand", "stackelberg", "collusion"], key="or_gm_o_md",
+                         format_func=lambda m: {
+                             "cournot": tr("Cournot — quantities, simultaneously",
+                                           "كورنو — الكميات في وقتٍ واحد"),
+                             "bertrand": tr("Bertrand — prices, simultaneously",
+                                            "برتران — الأسعار في وقتٍ واحد"),
+                             "stackelberg": tr("Stackelberg — a leader and a follower",
+                                               "شتاكلبرج — قائد وتابع"),
+                             "collusion": tr("Collusion — and when it holds",
+                                             "التواطؤ — ومتى يصمد")}[m])
+    c1, c2 = st.columns(2)
+    a = c1.number_input(tr("Demand intercept a in P = a − bQ", "الحدّ الثابت a في P = a − bQ"),
+                        value=100.0, min_value=0.01, key="or_gm_o_a")
+    b = c2.number_input(tr("Slope b", "الميل b"), value=1.0, min_value=1e-6, key="or_gm_o_b")
+    if model == "stackelberg":
+        cl_ = c1.number_input(tr("Leader's marginal cost", "الكلفة الحدية للقائد"), value=20.0,
+                              key="or_gm_o_cl")
+        cf = c2.number_input(tr("Follower's marginal cost", "الكلفة الحدية للتابع"), value=20.0,
+                             key="or_gm_o_cf")
+        costs = [cl_, cf]
+    else:
+        txt = st.text_input(tr("Marginal costs, one per firm, separated by commas",
+                               "الكلف الحدية، واحدة لكل منشأة، مفصولةً بفواصل"),
+                            value="20, 30", key="or_gm_o_c")
+        try:
+            costs = [float(x) for x in str(txt).replace("،", ",").split(",") if str(x).strip()]
+        except ValueError:
+            st.error(tr("The costs must be numbers.", "يجب أن تكون الكلف أرقاماً."))
+            return
+        if len(costs) < 2:
+            st.info(tr("At least two firms are needed for an oligopoly.",
+                       "تلزم منشأتان على الأقل لاحتكار القلة."))
+            return
+    sub_d = disc = None
+    if model == "bertrand":
+        diff = st.checkbox(tr("The products are differentiated", "المنتجات مميَّزة"), value=True,
+                           key="or_gm_o_df")
+        if diff:
+            sub_d = st.slider(tr("How substitutable (0 = independent, 1 = near-identical)",
+                                 "مقدار الإحلالية (0 = مستقلة، 1 = شبه متطابقة)"),
+                              0.05, 1.0, 0.5, 0.05, key="or_gm_o_s")
+    if model == "collusion":
+        disc = st.slider(tr("Discount factor δ — how much the future is worth",
+                            "معامل الخصم δ — كم يستحق المستقبل"), 0.05, 0.99, 0.9, 0.01,
+                         key="or_gm_o_d")
+    try:
+        if model == "cournot":
+            r = gmt.cournot(a, b, costs)
+        elif model == "bertrand":
+            r = gmt.bertrand(a, b, costs, substitutability=sub_d)
+        elif model == "stackelberg":
+            r = gmt.stackelberg(a, b, costs[0], costs[1])
+        else:
+            r = gmt.collusion(a, b, costs, discount=float(disc))
+    except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    _table(_flat(r["table"]))
+    _gm_olig_chart(model, r, a, b, costs)
+    for n_ in r["note"]:
+        st.info(n_)
+    txt = " ".join(r["note"])
+    _insight(txt)
+    kw = {"model": model, "n": len(costs)}
+    if model == "collusion":
+        qe = float(r["cartel quantity each"])
+        kw.update(price=float(a - b * qe * len(costs)), quantity=qe * len(costs),
+                  profit=[float(r["cartel profit each"])] * len(costs),
+                  critical=r["critical discount factor"], discount=float(disc))
+    elif model == "stackelberg":
+        q = np.asarray(r["quantities"], float)
+        kw.update(price=r["price"], quantity=float(q.sum()), profit=list(r["profits"]),
+                  leader=float(q[0]))
+    elif model == "bertrand":
+        # with identical products the engine reports prices only: quantities and profits are
+        # degenerate at marginal cost, so there is nothing to pass and nothing to invent
+        pr = np.asarray(r["prices"], float)
+        kw.update(price=float(pr.mean()), substitutability=sub_d,
+                  quantity=(float(np.sum(r["quantities"])) if "quantities" in r else np.nan),
+                  profit=(list(r["profits"]) if "profits" in r else None))
+    else:
+        kw.update(price=r["price"], quantity=r["total"], profit=list(r["profits"]),
+                  competitive=float(min(costs)), monopoly=(a + float(np.mean(costs))) / 2.0)
+    meth, refs = _methodology("oligopoly", module=gmr, tag="o", **kw)
+    _code(gmr.code("oligopoly"), "or_gm_o_code")
+    _exports({tr("equilibrium", "التوازن"): r["table"]}, f"oligopoly_{model}", "or_gm_o",
+             meth, refs, txt, tr("Oligopoly", "احتكار القلة"))
+
+
+def _gm_olig_chart(model, r, a, b, costs):
+    """Cournot reaction functions where there are two firms, otherwise the profit split."""
+    if model == "cournot" and len(costs) == 2:
+        q2 = np.linspace(0, (a - costs[0]) / b, 120)
+        r1 = np.maximum((a - costs[0] - b * q2) / (2 * b), 0)
+        q1 = np.linspace(0, (a - costs[1]) / b, 120)
+        r2 = np.maximum((a - costs[1] - b * q1) / (2 * b), 0)
+        q = np.asarray(r["quantities"], float)
+        fig = go.Figure()
+        fig.add_scatter(x=r1, y=q2, mode="lines", name=tr("firm 1's best reply",
+                                                          "أفضل ردّ للمنشأة 1"),
+                        line=dict(color=PAL[0], width=2))
+        fig.add_scatter(x=q1, y=r2, mode="lines", name=tr("firm 2's best reply",
+                                                          "أفضل ردّ للمنشأة 2"),
+                        line=dict(color=PAL[1], width=2))
+        fig.add_scatter(x=[q[0]], y=[q[1]], mode="markers",
+                        name=tr("equilibrium", "التوازن"),
+                        marker=dict(size=13, color="#c0392b", symbol="star"))
+        ch.style_academic(fig, tr("The equilibrium is where each firm's best reply crosses the other's",
+                                  "التوازن حيث يتقاطع أفضل ردٍّ لكل منشأة مع ردّ الأخرى"),
+                          x_title=tr("firm 1's quantity", "كمية المنشأة 1"),
+                          y_title=tr("firm 2's quantity", "كمية المنشأة 2"), rtl=is_ar())
+        _chart(fig, "or_gm_o_fig", "cournot_reactions")
+        return
+    if model == "collusion":
+        t = r["table"]
+        pv = [c for c in t.columns if "present value" in str(c) or "القيمة الحالية" in str(c)]
+        col = pv[0] if pv else next((c for c in t.columns
+                                     if pd.api.types.is_numeric_dtype(t[c])), None)
+        if col is None:
+            return
+        fig = go.Figure()
+        fig.add_bar(x=t[t.columns[0]].astype(str), y=t[col].to_numpy(float),
+                    marker_color=[PAL[0], "#c0392b", PAL[1]][:len(t)], name=str(col))
+        ch.style_academic(fig, tr("Collude, cheat once, or compete for ever — in present value, which "
+                                  "is the comparison the cartel actually faces",
+                                  "التواطؤ أو الغشّ مرةً أو المنافسة دائماً — بالقيمة الحالية، وهي "
+                                  "المقارنة التي يواجهها الكارتل فعلاً"),
+                          x_title="", y_title=str(col), rtl=is_ar())
+        _chart(fig, "or_gm_o_fig", "collusion_streams")
+        return
+    prof = np.asarray(r.get("profits", []), float).ravel()
+    if not prof.size:
+        return
+    fig = go.Figure()
+    fig.add_bar(x=[tr(f"firm {i + 1}", f"المنشأة {i + 1}") for i in range(prof.size)], y=prof,
+                marker_color=PAL[0])
+    ch.style_academic(fig, tr("How the profit falls out between the firms",
+                              "كيف يتوزع الربح بين المنشآت"),
+                      x_title="", y_title=tr("profit", "الربح"), rtl=is_ar())
+    _chart(fig, "or_gm_o_fig", "oligopoly_profits")
+
+
+def _gm_coop(guided):
+    if guided:
+        st.info(tr(
+            "When the parties can form a binding agreement the question stops being what each will do "
+            "and becomes how to split what they produce together. Two answers are given. The Shapley "
+            "value averages each party's marginal contribution over every order in which the group "
+            "could have formed, and four axioms pin it down uniquely — they are verified here, not "
+            "assumed. The core asks a different question: is there any split no subgroup would walk "
+            "away from? Fairness and stability need not agree, and when they do not the page says so.",
+            "عندما يستطيع الأطراف إبرام اتفاقٍ مُلزم يتوقف السؤال عن ماذا يفعل كلٌّ منهم ويصير كيف "
+            "يُقسَم ما ينتجونه معاً. ويُعطى جوابان. قيمة شابلي تتوسّط مساهمة كل طرف الحدية على كل "
+            "ترتيبٍ كان يمكن أن تتشكل به الجماعة، وأربع بديهيات تحدّدها وحدانياً — وهي مُتحقَّقٌ منها "
+            "هنا لا مفترضة. والنواة تسأل سؤالاً آخر: هل يوجد تقسيمٌ لا تنفصل عنه أي جماعةٍ فرعية؟ "
+            "والعدل والاستقرار ليس بلازمٍ أن يتفقا، وحين لا يتفقان تقول الصفحة ذلك."))
+    txt = st.text_input(tr("Parties, separated by commas", "الأطراف مفصولةً بفواصل"),
+                        value=tr("north farm, south farm, the mill",
+                                 "المزرعة الشمالية, المزرعة الجنوبية, المضرب"), key="or_gm_c_p")
+    players = [x.strip() for x in str(txt).replace("،", ",").split(",") if x.strip()]
+    if not 2 <= len(players) <= 6:
+        st.info(tr("Between two and six parties, so every coalition can be listed.",
+                   "من طرفين إلى ستة، ليتسنّى سرد كل تحالف."))
+        return
+    import itertools as _it
+    subs = [c for k in range(1, len(players) + 1) for c in _it.combinations(players, k)]
+    base = {1: 20.0, 2: 70.0, 3: 120.0}
+    default = pd.DataFrame({tr("coalition", "التحالف"): [", ".join(c) for c in subs],
+                            tr("what it can achieve alone", "ما تحققه منفردةً"):
+                                [base.get(len(c), 30.0 * len(c)) + 10.0 * (len(c) - 1) * subs.index(c)
+                                 % 7 for c in subs]})
+    st.caption(tr(
+        "What could each group achieve on its own? This is the characteristic function, and it is the "
+        "only input — the whole analysis rests on it, so it is worth measuring rather than guessing.",
+        "ما تستطيع كل جماعة تحقيقه منفردة؟ هذه هي الدالة المميزة، وهي المُدخل الوحيد — والتحليل كله "
+        "يقوم عليها، فجديرٌ بها القياس لا التخمين."))
+    g = _grid(default, "or_gm_c_v", height=40 + 34 * min(len(subs), 12))
+    try:
+        vals = {}
+        for _i, row in g.iterrows():
+            key = tuple(x.strip() for x in str(row.iloc[0]).replace("،", ",").split(",") if x.strip())
+            vals[key] = float(row.iloc[1])
+        vals[()] = 0.0
+        sh = gmt.shapley(players, values=vals)
+        co = gmt.core(players, vals)
+    except (ValueError, KeyError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    _table(_flat(sh["table"]))
+    st.markdown("**" + tr("The axioms, checked rather than claimed", "البديهيات مفحوصةً لا مُدّعاة")
+                + "**")
+    _table(_flat(sh["checks"]))
+    _gm_shap_chart(sh, co, players)
+    with st.expander(tr("The core: would any group walk away?", "النواة: هل تنفصل أي جماعة؟")):
+        _table(_flat(co["table"]))
+        for n_ in co["note"]:
+            st.caption(n_)
+    st.markdown("**" + tr("Bargaining between two parties", "المفاوضة بين طرفين") + "**")
+    st.caption(tr(
+        "Feasible payoff pairs, one per row, and what each side gets if talks fail.",
+        "أزواج المردودات الممكنة، زوجٌ في كل صف، وما يحصل عليه كل طرف إن فشلت المحادثات."))
+    bd = _grid(pd.DataFrame({tr("party 1", "الطرف الأول"): [0.0, 2.0, 4.0, 6.0],
+                             tr("party 2", "الطرف الثاني"): [8.0, 6.0, 3.0, 0.0]}),
+               "or_gm_c_b", height=180)
+    d1, d2 = st.columns(2)
+    z1 = d1.number_input(tr("party 1 if talks fail", "الأول إن فشلت المحادثات"), value=1.0,
+                         key="or_gm_c_d1")
+    z2 = d2.number_input(tr("party 2 if talks fail", "الثاني إن فشلت المحادثات"), value=1.0,
+                         key="or_gm_c_d2")
+    nb = None
+    try:
+        nb = gmt.nash_bargaining(bd[bd.columns[0]].to_numpy(float),
+                                 bd[bd.columns[1]].to_numpy(float),
+                                 disagreement=(float(z1), float(z2)))
+    except (ValueError, KeyError, IndexError) as ex_:
+        st.caption(str(ex_))
+    if nb is not None:
+        _table(_flat(nb["table"]))
+        _gm_barg_chart(nb, bd, float(z1), float(z2))
+        for n_ in nb["note"]:
+            st.caption(n_)
+    for n_ in sh["note"]:
+        st.info(n_)
+    note = " ".join(list(sh["note"]) + list(co["note"]))
+    _insight(note)
+    ck = sh["checks"]
+    def _res(word):
+        hit = ck[ck["axiom"].astype(str).str.contains(word)]
+        return (float(hit["residual"].iloc[0]), bool(hit["holds"].iloc[0])) if len(hit) else (0.0, True)
+    eff, _ = _res("efficiency")
+    _, sym = _res("symmetry")
+    _, dmy = _res("dummy")
+    meth, refs = _methodology("cooperative", module=gmr, tag="c", players=players,
+                              values=list(sh["values"]), total=sh["total"], efficiency=eff,
+                              symmetry=sym, dummy=dmy, additivity=eff,
+                              core_empty=not co["non-empty"], surplus=co["max surplus"],
+                              in_core=bool(co["shapley in core"]))
+    _code(gmr.code("cooperative"), "or_gm_c_code")
+    sheets = {tr("Shapley value", "قيمة شابلي"): sh["table"],
+              tr("axioms", "البديهيات"): sh["checks"],
+              tr("the core", "النواة"): co["table"]}
+    if nb is not None:
+        sheets[tr("bargaining", "المفاوضة")] = nb["table"]
+    _exports(sheets, "cooperative_game", "or_gm_c", meth, refs, note,
+             tr("Cooperative game", "اللعبة التعاونية"))
+
+
+def _gm_shap_chart(sh, co, players):
+    t = sh["table"]
+    fig = go.Figure()
+    fig.add_bar(x=[str(p) for p in players], y=t[t.columns[1]].to_numpy(float),
+                name=tr("Shapley value", "قيمة شابلي"), marker_color=PAL[0])
+    alone = [c for c in t.columns if "alone" in str(c) or "منفرد" in str(c)]
+    if alone:
+        fig.add_bar(x=[str(p) for p in players], y=t[alone[0]].to_numpy(float),
+                    name=tr("what it gets alone", "ما تحصل عليه منفردةً"), marker_color=PAL[2])
+    div = np.asarray(co.get("division", []), float).ravel()
+    if div.size == len(players):
+        fig.add_scatter(x=[str(p) for p in players], y=div, mode="markers",
+                        name=tr("the most stable division", "التقسيم الأكثر استقراراً"),
+                        marker=dict(size=12, color="#c0392b", symbol="diamond"))
+    ch.style_academic(fig, tr("Each party's share, against what it could get on its own",
+                              "نصيب كل طرف في مقابل ما يمكنه الحصول عليه منفرداً"),
+                      x_title="", y_title=tr("value", "القيمة"), rtl=is_ar())
+    _chart(fig, "or_gm_shap_fig", "shapley_shares")
+
+
+def _gm_barg_chart(nb, bd, z1, z2):
+    x = bd[bd.columns[0]].to_numpy(float)
+    y = bd[bd.columns[1]].to_numpy(float)
+    o = np.argsort(x)
+    fig = go.Figure()
+    fig.add_scatter(x=x[o], y=y[o], mode="lines+markers",
+                    name=tr("the feasible agreements", "الاتفاقات الممكنة"),
+                    line=dict(color=PAL[0], width=2))
+    fig.add_scatter(x=[z1], y=[z2], mode="markers",
+                    name=tr("if talks fail", "إن فشلت المحادثات"),
+                    marker=dict(size=12, color="#7f8c8d", symbol="x"))
+    t = nb["table"]
+    cols = [c for c in t.columns if "payoff" in str(c) or "مردود" in str(c)][:2]
+    if len(cols) == 2:
+        for i, row in t.iterrows():
+            fig.add_scatter(x=[float(row[cols[0]])], y=[float(row[cols[1]])], mode="markers+text",
+                            text=[str(row[t.columns[0]])], textposition="top center",
+                            name=str(row[t.columns[0]]),
+                            marker=dict(size=11, color=PAL[(i + 1) % len(PAL)]))
+    ch.style_academic(fig, tr("Four ideas of fairness land in four different places",
+                              "أربع أفكارٍ عن العدل تحلّ في أربعة مواضع مختلفة"),
+                      x_title=tr("party 1", "الطرف الأول"), y_title=tr("party 2", "الطرف الثاني"),
+                      rtl=is_ar())
+    _chart(fig, "or_gm_barg_fig", "bargaining_solutions")
+
+
+def _gm_evo(guided):
+    if guided:
+        st.info(tr(
+            "A dilemma played once has a bleak answer. Played repeatedly, with no known last round, "
+            "cooperation can hold — not because the players become generous but because the future "
+            "itself punishes defection. The critical discount factor is where the one-off gain from "
+            "cheating exactly balances the permanent loss. The replicator dynamic reaches the same "
+            "territory without any reasoning at all: strategies that earn above the average spread, "
+            "and the population settles wherever that leaves it.",
+            "المأزق المُلعَب مرةً جوابه قاتم. وإن لُعب مراراً بلا جولةٍ أخيرة معلومة فقد يصمد التعاون "
+            "— لا لأن اللاعبين يصيرون كرماء بل لأن المستقبل نفسه يعاقب الانحراف. والمعامل الحدّي "
+            "للخصم هو حيث يتوازن الكسب العارض من الغشّ مع الفقد الدائم بالضبط. وتصل ديناميكا "
+            "المضاعِف إلى الأرض نفسها بلا أي استدلال: فالاستراتيجيات التي تكسب فوق المتوسط تنتشر، "
+            "ويستقر المجتمع حيث يتركه ذلك."))
+    names, A0, B0 = smp.entry_game_demo()
+    try:
+        rn, cn, A = _gm_matrix("or_gm_e_a", names, names, A0,
+                               label=tr("Player 1's payoffs", "مردودات اللاعب الأول"))
+        _r2, _c2, B = _gm_matrix("or_gm_e_b", names, names, B0,
+                                 label=tr("Player 2's payoffs", "مردودات اللاعب الثاني"))
+        if B.shape != A.shape:
+            st.error(tr("The two matrices must be the same size.",
+                        "يجب أن تكون المصفوفتان بالحجم نفسه."))
+            return
+        g = gmt.game(A, B, rn, cn)
+    except (ValueError, KeyError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    d = st.slider(tr("Discount factor δ", "معامل الخصم δ"), 0.05, 0.99, 0.9, 0.01, key="or_gm_e_d")
+    try:
+        rp = gmt.repeated(g, discount=float(d))
+    except (ValueError, KeyError, IndexError) as ex_:
+        st.error(str(ex_))
+        return
+    c1, c2 = st.columns(2)
+    c1.metric(tr("Critical δ for cooperation", "δ الحدّي للتعاون"),
+              f"{rp['critical discount factor']:,.4g}")
+    c2.metric(tr("Does cooperation hold?", "هل يصمد التعاون؟"),
+              tr("yes", "نعم") if rp["holds"] else tr("no", "لا"))
+    _table(_flat(rp["table"]))
+    _gm_rep_chart(rp, float(d))
+    for n_ in rp["note"]:
+        st.info(n_)
+    st.markdown("**" + tr("And without any reasoning: the replicator dynamic",
+                          "وبلا أي استدلال: ديناميكا المضاعِف") + "**")
+    steps = st.slider(tr("Generations", "الأجيال"), 20, 1000, 300, 20, key="or_gm_e_s")
+    ev = None
+    if A.shape[0] == A.shape[1]:
+        try:
+            ev = gmt.evolutionary(A, strategies=rn, steps=int(steps))
+        except (ValueError, KeyError) as ex_:
+            st.caption(str(ex_))
+    else:
+        st.caption(tr("The replicator dynamic needs a symmetric game — the same strategies on both "
+                      "sides.", "تحتاج ديناميكا المضاعِف لعبةً متناظرة — الاستراتيجيات نفسها على "
+                      "الجانبين."))
+    if ev is not None:
+        _table(_flat(ev["table"]))
+        _gm_evo_chart(ev, rn)
+        for n_ in ev["note"]:
+            st.caption(n_)
+    note = " ".join(list(rp["note"]) + list((ev or {}).get("note", [])))
+    _insight(note)
+    coop_c = [c for c in rp["table"].columns if "cooperate payoff" in str(c)]
+    dev_c = [c for c in rp["table"].columns if "defect once" in str(c)]
+    meth, refs = _methodology("repeated", module=gmr, tag="e",
+                              critical=rp["critical discount factor"], discount=float(d),
+                              holds=bool(rp["holds"]),
+                              punishment=tr("grim trigger", "الزجر الصارم"),
+                              cooperative=(float(rp["table"][coop_c[0]].iloc[0]) if coop_c else None),
+                              deviation=(float(rp["table"][dev_c[0]].iloc[0]) if dev_c else None))
+    if ev is not None:
+        with st.expander(tr("📝 The evolutionary reading", "📝 القراءة التطورية")):
+            txt2, refs2 = gmr.methodology("evolutionary", _lang(), settled=bool(ev["settled"]),
+                                          final=list(ev["final"]), strategies=rn,
+                                          ess=ev["pure ESS"], steps=int(steps))
+            st.text_area("ev", txt2, height=200, key="or_gm_e_meth", label_visibility="collapsed")
+            for r_ in refs2:
+                st.markdown(f"- {r_}")
+            refs = list(refs) + [r_ for r_ in refs2 if r_ not in refs]
+    _code(gmr.code("repeated"), "or_gm_e_code")
+    sheets = {tr("repeated game", "اللعبة المتكررة"): rp["table"]}
+    if ev is not None:
+        sheets[tr("evolution", "التطور")] = ev["table"]
+        sheets[tr("trajectory", "المسار")] = ev["trajectory"]
+    _exports(sheets, "repeated_game", "or_gm_e", meth, refs, note,
+             tr("Repetition and evolution", "التكرار والتطور"))
+
+
+def _gm_rep_chart(rp, d):
+    """The three streams in present value, as a function of patience."""
+    t = rp["table"]
+    coop = [c for c in t.columns if "cooperate payoff" in str(c)]
+    dev = [c for c in t.columns if "defect once" in str(c)]
+    pun = [c for c in t.columns if "punishment" in str(c)]
+    if not (coop and dev and pun):
+        return
+    cv, dv, pv = (float(t[coop[0]].iloc[0]), float(t[dev[0]].iloc[0]), float(t[pun[0]].iloc[0]))
+    ds = np.linspace(0.01, 0.99, 160)
+    v_coop = cv / (1 - ds)
+    v_dev = dv + ds * pv / (1 - ds)
+    fig = go.Figure()
+    fig.add_scatter(x=ds, y=v_coop, mode="lines", name=tr("cooperate for ever", "التعاون دائماً"),
+                    line=dict(color=PAL[0], width=2.4))
+    fig.add_scatter(x=ds, y=v_dev, mode="lines", name=tr("cheat once, then be punished",
+                                                         "الغشّ مرةً ثم العقاب"),
+                    line=dict(color="#c0392b", width=2.4, dash="dash"))
+    crit = float(rp["critical discount factor"])
+    if np.isfinite(crit) and 0 < crit < 1:
+        fig.add_vline(x=crit, line_dash="dot", line_color="#333",
+                      annotation_text=tr(f"δ* = {crit:,.3g}", f"δ* = {crit:,.3g}"))
+    fig.add_vline(x=d, line_color="#2c7fb8",
+                  annotation_text=tr(f"your δ = {d:,.2g}", f"δ عندك = {d:,.2g}"))
+    ch.style_academic(fig, tr("Cooperation pays once the player is patient enough — to the right of δ*",
+                              "يُجدي التعاون متى صار اللاعب صابراً كفايةً — يمين δ*"),
+                      x_title=tr("discount factor δ", "معامل الخصم δ"),
+                      y_title=tr("present value", "القيمة الحالية"), rtl=is_ar())
+    _chart(fig, "or_gm_rep_fig", "repeated_streams")
+
+
+def _gm_evo_chart(ev, rn):
+    tj = ev["trajectory"]
+    fig = go.Figure()
+    for k, c in enumerate([c for c in tj.columns if c != tj.columns[0]]):
+        fig.add_scatter(x=tj[tj.columns[0]].to_numpy(float), y=tj[c].to_numpy(float), mode="lines",
+                        name=str(c), line=dict(color=PAL[k % len(PAL)], width=2))
+    ch.style_academic(fig, tr("The population mix over time, with no rationality assumed anywhere",
+                              "خلطة المجتمع عبر الزمن بلا افتراض عقلانيةٍ في أي موضع"),
+                      x_title=tr("generation", "الجيل"), y_title=tr("share", "النصيب"), rtl=is_ar())
+    _chart(fig, "or_gm_evo_fig", "replicator_path")
+
+
+# ==========================================================
+# 13. Markov chains and decision processes
+# ==========================================================
+def _mk_page(guided):
+    sub = st.radio(tr("Step", "الخطوة"), ["chain", "absorb", "mdp"], horizontal=True,
+                   key="or_mk_sub",
+                   format_func=lambda s: {"chain": tr("🔗 Where it settles", "🔗 إلى أين يستقر"),
+                                          "absorb": tr("🕳️ How long until it ends",
+                                                       "🕳️ كم حتى ينتهي"),
+                                          "mdp": tr("🎚️ What to do about it",
+                                                    "🎚️ ماذا نفعل حياله")}[s])
+    {"chain": _mk_chain, "absorb": _mk_absorb, "mdp": _mk_mdp}[sub](guided)
+
+
+def _mk_matrix(key: str, states, P, guided=False):
+    """An editable transition matrix, with the row sums shown because that is where errors hide."""
+    df = pd.DataFrame(P, index=states, columns=states).reset_index(names=tr("from → to", "من → إلى"))
+    g = _grid(df, key, height=40 + 36 * len(states))
+    nm = g[g.columns[0]].astype(str).tolist()
+    M = np.array(g[[c for c in g.columns[1:]]].to_numpy(float))
+    sums = M.sum(axis=1)
+    if np.abs(sums - 1).max() > 1e-6:
+        bad = pd.DataFrame({tr("state", "الحالة"): nm, tr("row sum", "مجموع الصف"): sums})
+        st.warning(tr("Every row must sum to 1 — these do not:",
+                      "يجب أن يكون مجموع كل صف 1 — وهذه ليست كذلك:"))
+        _table(_flat(bad[np.abs(sums - 1) > 1e-6]))
+        if st.button(tr("Rescale each row to sum to 1", "أعِد قياس كل صف ليجمع إلى 1"),
+                     key=f"{key}_fix"):
+            M = M / sums[:, None]
+            st.session_state[key] = pd.DataFrame(
+                M, index=nm, columns=list(g.columns[1:])).reset_index(names=g.columns[0])
+            st.rerun()
+    return nm, M
+
+
+def _mk_chain(guided):
+    if guided:
+        st.info(tr(
+            "A Markov chain says only this: where the system goes next depends on where it is now and "
+            "on nothing earlier. That one assumption is enough to answer where it ends up in the long "
+            "run, and the answer is computed three independent ways here — the balance equations, the "
+            "eigenvector, and the limit of the matrix powers — because agreement among three routes "
+            "is what shows the number is the stationary distribution and not an artefact of one "
+            "algorithm. How long the system takes to get there is reported beside it, since a steady "
+            "state reached only after centuries is a fact with no forecasting value.",
+            "سلسلة ماركوف تقول هذا وحده: إلى أين يذهب النظام تالياً يعتمد على موضعه الآن ولا شيء "
+            "قبله. وهذا الافتراض وحده يكفي للإجابة عن أين ينتهي في المدى الطويل، والجواب محسوبٌ هنا "
+            "بثلاث طرق مستقلة — معادلات التوازن، والمتجه الذاتي، وحدّ قوى المصفوفة — لأن اتفاق ثلاث "
+            "طرق هو ما يُظهر أن الرقم هو التوزيع الثابت لا أثراً لخوارزمية واحدة. ويُعرض بجانبه كم "
+            "يستغرق النظام للوصول، إذ إن حالةً مستقرة لا تُبلغ إلا بعد قرون حقيقةٌ بلا قيمة "
+            "تنبؤية."))
+    which = st.radio(tr("Example", "المثال"), ["weather", "orchard"], horizontal=True,
+                     key="or_mk_c_ex",
+                     format_func=lambda w: tr("rainfall seasons (settles)", "مواسم الأمطار (يستقر)")
+                     if w == "weather" else tr("orchard condition (ends)", "حالة البستان (ينتهي)"))
+    states0, P0 = smp.weather_chain_demo() if which == "weather" else smp.condition_chain_demo()
+    try:
+        nm, P = _mk_matrix("or_mk_c_m", states0, P0, guided)
+        c = dym.chain(P, nm)
+        cl = dym.classify(c)
+        ss = dym.steady_state(c)
+    except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    _table(_flat(cl["table"]))
+    for n_ in cl["note"]:
+        st.info(n_)
+    st.markdown("**" + tr("Where it settles, computed three ways",
+                          "إلى أين يستقر، محسوباً بثلاث طرق") + "**")
+    _table(_flat(ss["table"]))
+    c1, c2 = st.columns(2)
+    c1.metric(tr("The three routes agree to", "تتفق الطرق الثلاث حتى"), f"{ss['agreement']:.1e}")
+    c2.metric(tr("Steps to within 1% of it", "خطوات للوصول إلى 1% منه"),
+              f"{ss['steps to 1% of the steady state']:,.1f}"
+              if np.isfinite(ss["steps to 1% of the steady state"]) else "—")
+    start = st.selectbox(tr("Start the forecast in", "ابدأ التنبؤ من"), nm, key="or_mk_c_s")
+    steps = st.slider(tr("Periods ahead", "الفترات المقبلة"), 2, 60, 15, 1, key="or_mk_c_n")
+    try:
+        p0 = np.zeros(len(nm)); p0[nm.index(start)] = 1.0
+        fc = dym.forecast(c, p0, steps=int(steps))
+    except (ValueError, KeyError) as ex_:
+        st.error(str(ex_))
+        return
+    _mk_chain_chart(fc, ss, nm)
+    with st.expander(tr("The distribution period by period", "التوزيع فترةً بفترة")):
+        _table(_flat(fc["table"]))
+    for n_ in fc["note"]:
+        st.caption(n_)
+    note = " ".join(list(cl["note"]) + list(ss["note"]) + list(fc["note"]))
+    _insight(note)
+    rec = [c for c in ss["table"].columns if "recurrence" in str(c) or "العَود" in str(c)]
+    meth, refs = _methodology("markov", module=gmr, tag="c", states=len(nm),
+                              irreducible=bool(cl["irreducible"]), aperiodic=bool(cl["aperiodic"]),
+                              period=int(cl["table"]["period"].max()), classes=len(cl["classes"]),
+                              steady=list(ss["distribution"]), names=nm, spread=ss["agreement"],
+                              mixing=ss["steps to 1% of the steady state"], steps=int(steps),
+                              gap=fc["gap to the steady state"],
+                              recurrence=(", ".join(
+                                  f"{nm[i]} {v:,.3g}" for i, v in
+                                  enumerate(ss["table"][rec[0]].to_numpy(float)))
+                                  if rec else None))
+    _code(gmr.code("markov"), "or_mk_c_code")
+    _exports({tr("transition matrix", "مصفوفة الانتقال"): pd.DataFrame(P, index=nm, columns=nm),
+              tr("classes", "الأصناف"): cl["table"],
+              tr("steady state", "الحالة المستقرة"): ss["table"],
+              tr("forecast", "التنبؤ"): fc["table"]},
+             "markov_chain", "or_mk_c", meth, refs, note,
+             tr("Markov chain", "سلسلة ماركوف"))
+
+
+def _mk_chain_chart(fc, ss, nm):
+    t = fc["table"]
+    xs = t[t.columns[0]].to_numpy(float)
+    fig = go.Figure()
+    pi = np.asarray(ss["distribution"], float)
+    for k, s in enumerate(nm):
+        if s not in t.columns:
+            continue
+        fig.add_scatter(x=xs, y=t[s].to_numpy(float), mode="lines", name=str(s),
+                        line=dict(color=PAL[k % len(PAL)], width=2.2))
+        if np.isfinite(pi[k]):
+            fig.add_hline(y=float(pi[k]), line_dash="dot", line_color=PAL[k % len(PAL)],
+                          opacity=0.55)
+    ch.style_academic(fig, tr("The distribution converging on its steady state — the dotted lines",
+                              "التوزيع متقارباً إلى حالته المستقرة — الخطوط المنقطة"),
+                      x_title=tr("period", "الفترة"), y_title=tr("probability", "الاحتمال"),
+                      rtl=is_ar())
+    _chart(fig, "or_mk_c_fig", "markov_convergence")
+
+
+def _mk_absorb(guided):
+    if guided:
+        st.info(tr(
+            "Some states cannot be left — a tree grubbed out, a loan written off, a patient "
+            "discharged. When every path leads to one of them, absorption is certain and the useful "
+            "questions are how long it takes and which ending it reaches. Both come from the "
+            "fundamental matrix, the inverse of I − Q, whose entries count expected visits before "
+            "absorption. The inverse is checked against the series I + Q + Q² + …, which is the same "
+            "quantity summed the slow way and is where a sign slip would show.",
+            "بعض الحالات لا تُترك — شجرةٌ اقتُلعت، أو دَينٌ أُعدم، أو مريضٌ خرج. وعندما تؤدي كل "
+            "المسارات إلى إحداها يكون الامتصاص مؤكَّداً وتكون الأسئلة المفيدة كم يستغرق وأي نهايةٍ "
+            "يبلغ. وكلاهما من المصفوفة الأساسية، معكوس I − Q، التي تعدّ عناصرها الزيارات المتوقعة "
+            "قبل الامتصاص. ويُفحص المعكوس أمام المتسلسلة I + Q + Q² + …، وهي الكمية نفسها مجموعةً "
+            "بالطريق البطيء، وهي موضع ظهور أي زلّة إشارة."))
+    states0, P0 = smp.condition_chain_demo()
+    try:
+        nm, P = _mk_matrix("or_mk_a_m", states0, P0, guided)
+        c = dym.chain(P, nm)
+        cl = dym.classify(c)
+    except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    if not cl["absorbing"]:
+        st.warning(tr(
+            "This chain has no absorbing state, so nothing is ever ended and the fundamental matrix "
+            "does not apply. First-passage times still do — pick a target below.",
+            "لا حالة ماصّة في هذه السلسلة، فلا شيء ينتهي ولا تنطبق المصفوفة الأساسية. أما أزمنة أول "
+            "عبورٍ فتنطبق — اختر هدفاً أدناه."))
+        ab = None
+    else:
+        try:
+            ab = dym.absorbing_analysis(c)
+        except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+            st.error(str(ex_))
+            return
+        _table(_flat(ab["table"]))
+        c1, c2 = st.columns(2)
+        c1.metric(tr("Absorbing states", "الحالات الماصّة"), str(len(ab["absorbing"])))
+        c2.metric(tr("Inverse vs the series", "المعكوس أمام المتسلسلة"), f"{ab['series check']:.1e}")
+        with st.expander(tr("The fundamental matrix N = (I − Q)⁻¹: expected visits before the end",
+                            "المصفوفة الأساسية N = (I − Q)⁻¹: الزيارات المتوقعة قبل النهاية")):
+            _table(_flat(ab["fundamental"]))
+            st.caption(tr(
+                f"The closed form and the summed series I + Q + Q² + … agree to "
+                f"{ab['series check']:.2e}. The series converges because absorption is certain, so "
+                "the agreement also confirms the transient block was identified correctly.",
+                f"الصورة المغلقة والمتسلسلة المجموعة I + Q + Q² + … تتفقان حتى {ab['series check']:.2e}. "
+                "وتتقارب المتسلسلة لأن الامتصاص مؤكَّد، فالاتفاق يؤكد أيضاً صحة تحديد الكتلة "
+                "العابرة."))
+        _mk_abs_chart(ab)
+        for n_ in ab["note"]:
+            st.info(n_)
+    target = st.selectbox(tr("Expected time to first reach", "الزمن المتوقع لأول وصولٍ إلى"), nm,
+                          key="or_mk_a_t")
+    try:
+        fp = dym.first_passage(c, target)
+    except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    _table(_flat(fp["table"]))
+    for n_ in fp["note"]:
+        st.caption(n_)
+    note = " ".join(list((ab or {}).get("note", [])) + list(fp["note"]))
+    _insight(note)
+    steps_txt = (", ".join(f"{s} {v:,.3g}" for s, v in
+                           zip(ab["transient"], np.asarray(ab["expected steps"], float)))
+                 if ab else None)
+    prob_txt = None
+    if ab is not None:
+        B = np.atleast_2d(np.asarray(ab["probabilities"], float))
+        prob_txt = "; ".join(
+            f"{s}: " + ", ".join(f"{a} {100 * B[i, j]:.1f}%" for j, a in enumerate(ab["absorbing"]))
+            for i, s in enumerate(ab["transient"]))
+    meth, refs = _methodology("absorbing", module=gmr, tag="a",
+                              absorbing=(ab["absorbing"] if ab else []),
+                              transient=(len(ab["transient"]) if ab else len(nm)),
+                              steps=steps_txt, probabilities=prob_txt,
+                              series=(ab["series check"] if ab else 0.0), target=target)
+    _code(gmr.code("absorbing"), "or_mk_a_code")
+    sheets = {tr("transition matrix", "مصفوفة الانتقال"): pd.DataFrame(P, index=nm, columns=nm),
+              tr("first passage", "أول عبور"): fp["table"]}
+    if ab is not None:
+        sheets[tr("absorption", "الامتصاص")] = ab["table"]
+        sheets[tr("fundamental matrix", "المصفوفة الأساسية")] = ab["fundamental"]
+    _exports(sheets, "absorbing_chain", "or_mk_a", meth, refs, note,
+             tr("Absorption and first passage", "الامتصاص وأول عبور"))
+
+
+def _mk_abs_chart(ab):
+    t = ab["table"]
+    steps = [c for c in t.columns if "expected steps" in str(c) or "الخطوات المتوقعة" in str(c)]
+    if not steps:
+        return
+    lab = t[t.columns[0]].astype(str).tolist()
+    fig = go.Figure()
+    fig.add_bar(x=lab, y=t[steps[0]].to_numpy(float), marker_color=PAL[0],
+                name=str(steps[0]))
+    ends = [c for c in t.columns if str(c).startswith(("ends in", "ينتهي"))]
+    for k, c in enumerate(ends):
+        fig.add_scatter(x=lab, y=t[c].to_numpy(float) * float(t[steps[0]].max()), mode="markers",
+                        name=str(c), yaxis="y2",
+                        marker=dict(size=11, color=PAL[(k + 2) % len(PAL)], symbol="diamond"))
+    if ends:
+        fig.update_layout(yaxis2=dict(overlaying="y", side="right", range=[0, 1],
+                                      title=tr("probability of that ending",
+                                               "احتمال تلك النهاية")))
+    ch.style_academic(fig, tr("How long until it ends, and where it ends, by starting state",
+                              "كم حتى ينتهي وأين ينتهي، بحسب حالة البداية"),
+                      x_title=tr("starting state", "حالة البداية"),
+                      y_title=tr("expected periods", "الفترات المتوقعة"), rtl=is_ar())
+    _chart(fig, "or_mk_a_fig", "absorption_times")
+
+
+def _mk_mdp(guided):
+    if guided:
+        st.info(tr(
+            "A Markov chain says what happens; a decision process asks what to do about it. Each "
+            "state offers a choice, each choice has its own transition probabilities and its own "
+            "reward, and the optimal policy satisfies Bellman's equation: the value of a state is the "
+            "best immediate reward plus the discounted value of wherever that choice leads. Three "
+            "methods solve it — value iteration, policy iteration and a linear programme — and all "
+            "three are run, because their agreement is the only practical check that the discount "
+            "factor, the reward convention and the transition indexing are all right.",
+            "سلسلة ماركوف تقول ما يحدث؛ وعملية القرار تسأل ماذا نفعل حياله. فكل حالة تعرض خياراً، "
+            "ولكل خيار احتمالات انتقاله ومكافأته، والسياسة المثلى تستوفي معادلة بِلمان: قيمة الحالة "
+            "هي أفضل مكافأة فورية زائد القيمة المخصومة لحيث يؤدي ذلك الخيار. وثلاث طرق تحلّها — "
+            "تكرار القيمة، وتكرار السياسة، والبرمجة الخطية — وتُشغَّل الثلاث جميعاً، لأن اتفاقها هو "
+            "الفحص العملي الوحيد على صحة معامل الخصم وعُرف المكافأة وفهرسة الانتقالات."))
+    states0, actions0, T0, R0 = smp.irrigation_mdp_demo()
+    st.caption(tr("The states, and the actions available in each of them.",
+                  "الحالات والإجراءات المتاحة في كل منها."))
+    sx = st.text_input(tr("States", "الحالات"), value=", ".join(states0), key="or_mk_m_s")
+    states = [x.strip() for x in str(sx).replace("،", ",").split(",") if x.strip()]
+    ax = st.text_input(tr("Actions", "الإجراءات"), value=", ".join(actions0), key="or_mk_m_a")
+    actions = [x.strip() for x in str(ax).replace("،", ",").split(",") if x.strip()]
+    if len(states) < 2 or len(actions) < 2:
+        st.info(tr("At least two states and two actions, or there is no decision to make.",
+                   "حالتان وإجراءان على الأقل، وإلا فلا قرار يُتخذ."))
+        return
+    fresh = (states != states0 or actions != actions0)
+    T, R = {}, {}
+    tabs = st.tabs([str(a) for a in actions])
+    ok = True
+    for k, a in enumerate(actions):
+        with tabs[k]:
+            P0 = (np.array(T0[actions0[k]], float) if not fresh
+                  else np.eye(len(states)))
+            try:
+                _nm, M = _mk_matrix(f"or_mk_m_t{k}", states, P0, guided)
+            except (ValueError, KeyError, TypeError) as ex_:
+                st.error(str(ex_)); ok = False; continue
+            T[a] = M
+            rv = (np.array(R0[actions0[k]], float) if not fresh else np.zeros(len(states)))
+            rg = _grid(pd.DataFrame({tr("state", "الحالة"): states,
+                                     tr("immediate reward", "المكافأة الفورية"): rv}),
+                       f"or_mk_m_r{k}", height=40 + 36 * len(states))
+            R[a] = rg[rg.columns[1]].to_numpy(float)
+    if not ok:
+        return
+    g = st.slider(tr("Discount factor γ — how much the future counts",
+                     "معامل الخصم γ — كم يُحسب المستقبل"), 0.50, 0.995, 0.95, 0.005,
+                  key="or_mk_m_g")
+    try:
+        m = dym.mdp(T, R, discount=float(g), states=states, actions=actions)
+    except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    _table(_flat(m["table"]))
+    st.success(tr("Optimal policy: ", "السياسة المثلى: ")
+               + ", ".join(f"{s} → {a}" for s, a in zip(states, m["policy"])))
+    _mk_mdp_chart(m, states, actions, T, R, float(g))
+    for n_ in m["note"]:
+        st.info(n_)
+    note = " ".join(m["note"])
+    _insight(note)
+    cols = [c for c in m["table"].columns if "policy iteration" in str(c) or "programme" in str(c)
+            or "تكرار السياسة" in str(c) or "البرمجة" in str(c)]
+    V = np.asarray(m["values"], float)
+    spread = 0.0
+    for c in cols:
+        spread = max(spread, float(np.abs(m["table"][c].to_numpy(float) - V).max()))
+    meth, refs = _methodology("mdp", module=gmr, tag="m", discount=float(g), states=len(states),
+                              actions=len(actions),
+                              policy={s: a for s, a in zip(states, m["policy"])},
+                              value=float(V.max()), agree=spread < 1e-6, spread=spread,
+                              methods=[tr("value iteration", "تكرار القيمة"),
+                                       tr("policy iteration", "تكرار السياسة"),
+                                       tr("the linear programme", "البرمجة الخطية")])
+    _code(gmr.code("mdp"), "or_mk_m_code")
+    _exports({tr("policy and values", "السياسة والقيم"): m["table"]}, "markov_decision",
+             "or_mk_m", meth, refs, note, tr("Markov decision process", "عملية قرار ماركوف"))
+
+
+def _mk_mdp_chart(m, states, actions, T, R, g):
+    """The value of each state, and how the policy would change with patience."""
+    fig = go.Figure()
+    fig.add_bar(x=[str(s) for s in states], y=np.asarray(m["values"], float), marker_color=PAL[0],
+                text=[str(a) for a in m["policy"]], textposition="outside",
+                name=tr("value", "القيمة"))
+    ch.style_academic(fig, tr("The value of being in each state, labelled with the action to take "
+                              "there", "قيمة الوجود في كل حالة، موسومةً بالإجراء الذي يُتخذ فيها"),
+                      x_title="", y_title=tr("discounted value", "القيمة المخصومة"), rtl=is_ar())
+    _chart(fig, "or_mk_m_fig", "mdp_values")
+    gs = np.round(np.linspace(0.55, 0.99, 12), 3)
+    rows = []
+    for gg in gs:
+        try:
+            r = dym.mdp(T, R, discount=float(gg), states=states, actions=actions, method="value")
+            rows.append({tr("discount factor", "معامل الخصم"): float(gg),
+                         **{str(s): str(a) for s, a in zip(states, r["policy"])}})
+        except (ValueError, np.linalg.LinAlgError):
+            continue
+    if len(rows) < 3:
+        return
+    pt = pd.DataFrame(rows)
+    changes = sum(int((pt[str(s)] != pt[str(s)].shift()).sum() > 1) for s in states)
+    with st.expander(tr("Does the policy depend on how patient we are?",
+                        "هل تعتمد السياسة على مقدار صبرنا؟")):
+        _table(_flat(pt))
+        st.caption(tr(
+            f"The policy changes with γ in {changes} of the {len(states)} states. Where it does, the "
+            "discount factor is not a technicality but a decision that has to be defended; where it "
+            "does not, the policy is robust and the exact value of γ matters less.",
+            f"تتغير السياسة مع γ في {changes} من {len(states)} حالة. وحيث تتغير لا يكون معامل الخصم "
+            "تفصيلاً تقنياً بل قراراً يلزم الدفاع عنه؛ وحيث لا تتغير تكون السياسة صلبة وتقلّ أهمية "
+            "القيمة الدقيقة لـ γ."))
+
+
+# ==========================================================
+# 14. dynamic and stochastic programming
+# ==========================================================
+def _dy_page(guided):
+    sub = st.radio(tr("Step", "الخطوة"), ["dp", "repl", "stoch"], horizontal=True, key="or_dy_sub",
+                   format_func=lambda s: {"dp": tr("🪜 Decisions in stages", "🪜 قرارات على مراحل"),
+                                          "repl": tr("🔧 When to replace", "🔧 متى نُحِلّ"),
+                                          "stoch": tr("🎲 Decide now, learn later",
+                                                      "🎲 نقرر الآن ونعلم لاحقاً")}[s])
+    {"dp": _dy_dp, "repl": _dy_repl, "stoch": _dy_stoch}[sub](guided)
+
+
+def _dy_dp(guided):
+    if guided:
+        st.info(tr(
+            "Dynamic programming breaks a decision into stages linked only by a state, and solves "
+            "each stage once. The principle behind it is simple: whatever the first decision, the "
+            "rest must be optimal for the situation it leaves. That is why the method needs no "
+            "diminishing returns, no concavity and no smoothness — which is exactly where marginal "
+            "reasoning and greedy rules fail. Both problems here are cross-checked against an "
+            "independent method, because the recursion is exact by construction and so gives no "
+            "warning when it has been stated wrongly.",
+            "البرمجة الدينامية تفكّك القرار إلى مراحل لا يربطها إلا الحالة، وتحلّ كل مرحلة مرةً "
+            "واحدة. والمبدأ وراءها بسيط: أيّاً كان القرار الأول فالباقي يجب أن يكون أمثلَ للموقف "
+            "الذي يتركه. ولهذا لا تحتاج الطريقة تناقص عوائد ولا تقعّراً ولا نعومة — وهو بالضبط حيث "
+            "يخفق الاستدلال الحدّي والقواعد الطامعة. والمسألتان هنا مفحوصتان أمام طريقةٍ مستقلة، لأن "
+            "التكرار دقيق ببنائه فلا يُنبّه حين تُصاغ المسألة خطأً."))
+    kind = st.radio(tr("Problem", "المسألة"), ["knapsack", "allocate"], horizontal=True,
+                    key="or_dy_d_k",
+                    format_func=lambda k: tr("🎒 Which projects fit the budget",
+                                             "🎒 أي المشروعات يتسع لها المخصَّص")
+                    if k == "knapsack" else tr("🧺 How to split a fixed resource",
+                                               "🧺 كيف يُقسَم موردٌ ثابت"))
+    if kind == "knapsack":
+        base = pd.DataFrame({tr("item", "البند"): [tr("new well", "بئر جديد"),
+                                                   tr("drip lines", "خطوط تنقيط"),
+                                                   tr("storage shed", "مخزن"),
+                                                   tr("tractor overhaul", "عمرة جرار"),
+                                                   tr("windbreak", "مصدّ ريح")],
+                             tr("value", "القيمة"): [60.0, 100.0, 120.0, 75.0, 40.0],
+                             tr("weight", "الوزن"): [10.0, 20.0, 30.0, 18.0, 9.0]})
+        g = _grid(base, "or_dy_d_m", height=230)
+        cap = st.number_input(tr("Budget (same units as the weight)",
+                                 "المخصَّص (بوحدات الوزن نفسها)"), value=50, min_value=1, step=1,
+                              key="or_dy_d_c")
+        try:
+            r = dym.knapsack_dp(g[g.columns[1]].to_numpy(float), g[g.columns[2]].to_numpy(float),
+                                int(cap), names=g[g.columns[0]].astype(str).tolist())
+        except (ValueError, KeyError, TypeError) as ex_:
+            st.error(str(ex_))
+            return
+        _table(_flat(r["table"]))
+        c1, c2 = st.columns(2)
+        c1.metric(tr("Best total value", "أفضل قيمة كلية"), f"{r['value']:,.6g}")
+        c2.metric(tr("Branch and bound agrees?", "هل يتفق التفريع والتقييد؟"),
+                  tr("yes", "نعم") if abs(float(r["integer programme value"]) - float(r["value"]))
+                  < 1e-6 else tr("NO", "لا"))
+        with st.expander(tr("The table the recursion fills in", "الجدول الذي يملؤه التكرار")):
+            _table(_flat(r["dp table"]))
+            st.caption(tr(
+                "Each row adds one item; each column is a budget. An entry is the best achievable "
+                "with the items so far and that much budget, which is why the table is filled once "
+                "and read many times.",
+                "كل صف يضيف بنداً؛ وكل عمود مخصَّص. والعنصر هو أفضل ما يُحقَّق بالبنود حتى الآن "
+                "وبذلك المخصَّص، ولهذا يُملأ الجدول مرةً ويُقرأ مراراً."))
+        _dy_knap_chart(r, int(cap))
+        agrees = abs(float(r["integer programme value"]) - float(r["value"])) < 1e-6
+        kw = dict(kind="knapsack", value=r["value"], chosen=r["chosen"], stages=len(g),
+                  capacity=int(cap), agrees=agrees,
+                  reference=tr("branch and bound", "branch and bound"))
+        sheets = {tr("items", "البنود"): r["table"], tr("the DP table", "جدول البرمجة الدينامية"):
+                  r["dp table"]}
+        fname = "knapsack_dp"
+    else:
+        st.caption(tr(
+            "The return from each activity at each level of resource. The second row is a threshold "
+            "investment — a borehole that is useless half-dug — so its first two units look almost "
+            "worthless and a marginal rule never starts it. The recursion funds it in full and gains "
+            "20 against the 15 that spreading the resource earns.",
+            "العائد من كل نشاط عند كل مستوى من المورد. والصف الثاني استثمارٌ ذو عتبة — بئرٌ لا نفع "
+            "فيه نصف محفور — فتبدو وحدتاه الأولى والثانية بلا قيمة تقريباً ولا تبدؤه قاعدةٌ حدّية "
+            "أبداً. والتكرار يموّله كاملاً فيكسب 20 في مقابل 15 يكسبها توزيع المورد."))
+        base = pd.DataFrame({tr("activity", "النشاط"): [tr("wheat", "قمح"),
+                                                        tr("a borehole", "بئر"),
+                                                        tr("fodder", "أعلاف")],
+                             "0": [0.0, 0.0, 0.0], "1": [5.0, 1.0, 6.0],
+                             "2": [9.0, 3.0, 8.0], "3": [12.0, 20.0, 9.0]})
+        g = _grid(base, "or_dy_d_a", height=180)
+        tot = st.slider(tr("Units to allocate", "الوحدات المخصَّصة"), 1,
+                        max(1, len(g.columns) - 2), max(1, len(g.columns) - 2), 1, key="or_dy_d_t")
+        try:
+            ret = g[[c for c in g.columns[1:]]].to_numpy(float)
+            r = dym.allocate(ret, int(tot), names=g[g.columns[0]].astype(str).tolist())
+        except (ValueError, KeyError, TypeError, IndexError) as ex_:
+            st.error(str(ex_))
+            return
+        _table(_flat(r["table"]))
+        c1, c2 = st.columns(2)
+        c1.metric(tr("Best total return", "أفضل عائد كلي"), f"{r['value']:,.6g}")
+        c2.metric(tr("Enumeration agrees?", "هل يتفق التعداد؟"),
+                  tr("yes", "نعم") if abs(float(r["brute force"]) - float(r["value"])) < 1e-9
+                  else tr("NO", "لا"))
+        with st.expander(tr("Stage by stage: the best from each amount still available",
+                            "مرحلةً بمرحلة: الأفضل من كل مقدارٍ ما زال متاحاً")):
+            _table(_flat(r["stages"]))
+        _dy_alloc_chart(r, g)
+        kw = dict(kind="allocation", value=r["value"], stages=len(g),
+                  agrees=abs(float(r["brute force"]) - float(r["value"])) < 1e-9,
+                  reference=tr("enumeration", "enumeration"),
+                  chosen=[f"{n} {int(v)}" for n, v in
+                          zip(g[g.columns[0]].astype(str), np.asarray(r["allocation"]).ravel())])
+        sheets = {tr("allocation", "التخصيص"): r["table"], tr("stages", "المراحل"): r["stages"]}
+        fname = "allocation_dp"
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("dp", module=gmr, tag="d", **kw)
+    _code(gmr.code("dp"), "or_dy_d_code")
+    _exports(sheets, fname, "or_dy_d", meth, refs, note,
+             tr("Dynamic programming", "البرمجة الدينامية"))
+
+
+def _dy_knap_chart(r, cap):
+    """The value curve against the budget, which is what the DP table gives away for free."""
+    tab = r["dp table"]
+    num = [c for c in tab.columns if str(c).strip().replace(".", "").isdigit()]
+    if not num:
+        return
+    last = tab.iloc[-1]
+    xs = [float(c) for c in num]
+    ys = [float(last[c]) for c in num]
+    fig = go.Figure()
+    fig.add_scatter(x=xs, y=ys, mode="lines", name=tr("best value attainable", "أفضل قيمة ممكنة"),
+                    line=dict(color=PAL[0], width=2.4), fill="tozeroy")
+    fig.add_vline(x=cap, line_dash="dash", line_color="#c0392b",
+                  annotation_text=tr("your budget", "مخصَّصك"))
+    ch.style_academic(fig, tr("Every budget was solved on the way to yours — the steps are where one "
+                              "more item becomes affordable",
+                              "كل مخصَّصٍ حُلّ في الطريق إلى مخصَّصك — والدرجات حيث يصير بندٌ آخر في "
+                              "المتناول"),
+                      x_title=tr("budget", "المخصَّص"), y_title=tr("best value", "أفضل قيمة"),
+                      rtl=is_ar())
+    _chart(fig, "or_dy_k_fig", "knapsack_value_curve")
+
+
+def _dy_alloc_chart(r, g):
+    names = g[g.columns[0]].astype(str).tolist()
+    lv = [c for c in g.columns[1:]]
+    fig = go.Figure()
+    for k, nm in enumerate(names):
+        fig.add_scatter(x=[float(c) for c in lv], y=g.iloc[k][lv].to_numpy(float), mode="lines+markers",
+                        name=nm, line=dict(color=PAL[k % len(PAL)], width=2))
+    alloc = np.asarray(r["allocation"]).ravel()
+    for k, nm in enumerate(names):
+        if k < alloc.size and int(alloc[k]) < len(lv):
+            fig.add_scatter(x=[float(lv[int(alloc[k])])],
+                            y=[float(g.iloc[k][lv[int(alloc[k])]])], mode="markers",
+                            name=tr(f"{nm}: chosen", f"{nm}: المختار"), showlegend=False,
+                            marker=dict(size=13, color=PAL[k % len(PAL)], symbol="star",
+                                        line=dict(color="#111", width=1)))
+    ch.style_academic(fig, tr("The return curves, with the chosen level starred — a curve that bends "
+                              "upward is what defeats marginal analysis",
+                              "منحنيات العائد والمستوى المختار معلَّماً بنجمة — والمنحنى المنعطف "
+                              "صعوداً هو ما يهزم التحليل الحدّي"),
+                      x_title=tr("units allotted", "الوحدات المخصَّصة"),
+                      y_title=tr("return", "العائد"), rtl=is_ar())
+    _chart(fig, "or_dy_a_fig", "allocation_returns")
+
+
+def _dy_repl(guided):
+    if guided:
+        st.info(tr(
+            "Running costs climb with age and resale value falls, so neither figure on its own says "
+            "when to replace. The recursion works backwards from the end of the planning horizon: at "
+            "each year, keeping the machine costs this year's running cost plus the best cost from "
+            "next year onward, while replacing it costs the new machine less the salvage plus the best "
+            "cost from a fresh start. One warning comes with the answer — the model is not charged for "
+            "the machine's condition at the end of the horizon, so it has no reason to replace late. "
+            "The early decisions are the reliable ones.",
+            "كلف التشغيل ترتفع بالعمر وقيمة البيع تنخفض، فلا يقول أيُّ الرقمين منفرداً متى نُحِلّ. "
+            "والتكرار يعمل خلفياً من نهاية أفق التخطيط: فعند كل سنة يكلّف إبقاء الآلة كلفة تشغيل هذه "
+            "السنة زائد أفضل كلفةٍ من السنة التالية فصاعداً، ويكلّف إحلالها الآلةَ الجديدة ناقص "
+            "النفاية زائد أفضل كلفةٍ من بدايةٍ جديدة. ويأتي مع الجواب تحذيرٌ واحد — فالنموذج لا "
+            "يُحاسَب على حالة الآلة في نهاية الأفق، فليس له سبب للإحلال متأخراً. والقرارات المبكرة هي "
+            "الموثوقة."))
+    cost0, run0, sal0 = smp.pump_replacement_demo()
+    cn = st.number_input(tr("Cost of a new machine", "كلفة آلة جديدة"), value=float(cost0),
+                         min_value=0.0, step=1000.0, key="or_dy_r_c")
+    g = _grid(pd.DataFrame({tr("age (years)", "العمر (سنوات)"): list(range(1, len(run0) + 1)),
+                            tr("running cost that year", "كلفة التشغيل تلك السنة"): run0,
+                            tr("salvage value at that age", "قيمة النفاية عند ذلك العمر"): sal0}),
+              "or_dy_r_m", height=40 + 36 * len(run0))
+    c1, c2 = st.columns(2)
+    hz = c1.slider(tr("Planning horizon (years)", "أفق التخطيط (سنوات)"), 2, len(run0), len(run0), 1,
+                   key="or_dy_r_h")
+    rate = c2.number_input(tr("Discount rate (0 for undiscounted)", "سعر الخصم (0 لغير المخصوم)"),
+                           value=0.0, min_value=0.0, max_value=0.5, step=0.01, key="or_dy_r_d")
+    disc = 1.0 / (1.0 + float(rate)) if rate > 0 else 1.0
+    try:
+        r = dym.replacement(float(cn), g[g.columns[1]].to_numpy(float),
+                            g[g.columns[2]].to_numpy(float), horizon=int(hz), discount=float(disc))
+    except (ValueError, KeyError, TypeError, IndexError) as ex_:
+        st.error(str(ex_))
+        return
+    st.metric(tr("Least total cost over the horizon", "أقلّ كلفة كلية على الأفق"),
+              f"{r['cost']:,.2f}")
+    _table(_flat(r["table"]))
+    with st.expander(tr("The whole policy: what to do at every year and age",
+                        "السياسة كلها: ماذا نفعل في كل سنة وعند كل عمر")):
+        _table(_flat(r["policy"].reset_index(names=tr("year", "السنة"))))
+        st.caption(tr(
+            "Read the last years with care: the horizon ends there and the model is not charged for "
+            "what condition the machine is left in, so it never replaces late. A rolling horizon or a "
+            "terminal value removes the distortion.",
+            "اقرأ السنوات الأخيرة بحذر: فالأفق ينتهي عندها ولا يُحاسَب النموذج على الحالة التي "
+            "تُترَك عليها الآلة، فلا يُحِلّ متأخراً أبداً. ويُزيل الأفق المتدحرج أو القيمة الطرفية "
+            "هذا التحريف."))
+    _dy_repl_chart(g, float(cn))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    dec = r["table"]["decision"].astype(str) if "decision" in r["table"].columns else pd.Series([])
+    first = next((i + 1 for i, d in enumerate(dec) if "replace" in d or "إحلال" in d), None)
+    meth, refs = _methodology("replacement", module=gmr, tag="r", cost=r["cost"],
+                              horizon=int(hz), discount=float(disc), age=first,
+                              policy={str(i + 1): str(d) for i, d in enumerate(dec)})
+    _code(gmr.code("replacement"), "or_dy_r_code")
+    _exports({tr("schedule", "الجدول"): r["table"],
+              tr("policy", "السياسة"): r["policy"],
+              tr("costs", "الكلف"): g},
+             "replacement", "or_dy_r", meth, refs, note,
+             tr("Equipment replacement", "إحلال المعدات"))
+
+
+def _dy_repl_chart(g, cost_new):
+    """The two curves whose crossing region is the economic life."""
+    ages = g[g.columns[0]].to_numpy(float)
+    run = g[g.columns[1]].to_numpy(float)
+    sal = g[g.columns[2]].to_numpy(float)
+    cum = np.cumsum(run)
+    avg = (cost_new - sal + cum) / np.maximum(ages, 1e-9)
+    fig = go.Figure()
+    fig.add_scatter(x=ages, y=run, mode="lines+markers", name=tr("running cost that year",
+                                                                 "كلفة التشغيل تلك السنة"),
+                    line=dict(color=PAL[0], width=2))
+    fig.add_scatter(x=ages, y=avg, mode="lines+markers",
+                    name=tr("average cost a year if kept this long",
+                            "الكلفة السنوية المتوسطة إن أُبقيت هذه المدة"),
+                    line=dict(color="#c0392b", width=2.6))
+    k = int(np.argmin(avg))
+    fig.add_scatter(x=[ages[k]], y=[avg[k]], mode="markers",
+                    name=tr("lowest average cost", "أقلّ كلفة متوسطة"),
+                    marker=dict(size=13, color="#c0392b", symbol="star"))
+    ch.style_academic(fig, tr("The economic life is where the average annual cost bottoms out — "
+                              "replacing earlier wastes the machine, later wastes money on repairs",
+                              "العمر الاقتصادي حيث تبلغ الكلفة السنوية المتوسطة أدناها — فالإحلال "
+                              "أبكر يُهدر الآلة وأمتع يُهدر المال على الإصلاح"),
+                      x_title=tr("age (years)", "العمر (سنوات)"),
+                      y_title=tr("cost", "الكلفة"), rtl=is_ar())
+    _chart(fig, "or_dy_r_fig", "replacement_curves")
+
+
+def _dy_stoch(guided):
+    if guided:
+        st.info(tr(
+            "Some decisions cannot wait for the uncertainty to resolve — what to plant, how much land "
+            "to prepare — while others can be taken once it has: how much to sell, how much to buy "
+            "in. A two-stage programme respects that order. It is solved exactly, as one large "
+            "programme carrying a copy of the second stage for each scenario, with no approximation "
+            "of the uncertainty. Two numbers come out of it and both are reported: what a perfect "
+            "forecast would be worth, and what this model is worth against the far commoner practice "
+            "of planning at the average season. If the second number is near zero the stochastic "
+            "model was not needed, and the page says so.",
+            "بعض القرارات لا تنتظر انحلال عدم اليقين — ماذا نزرع وكم أرضاً نهيّئ — وبعضها يُتخذ بعد "
+            "انحلاله: كم نبيع وكم نشتري. والبرمجة ذات المرحلتين تحترم هذا الترتيب. وتُحلّ بالضبط، "
+            "كبرمجةٍ واحدة كبيرة تحمل نسخةً من المرحلة الثانية لكل سيناريو، بلا أي تقريب لعدم "
+            "اليقين. ويخرج منها رقمان ويُعرضان كلاهما: ما يستحقه تنبؤٌ تامّ، وما يستحقه هذا النموذج "
+            "في مقابل الممارسة الأشيع كثيراً: التخطيط عند الموسم المتوسط. وإن كان الرقم الثاني قريباً "
+            "من الصفر فالنموذج الاحتمالي لم يكن لازماً، وتقول الصفحة ذلك."))
+    spec = smp.crop_scenarios_demo()
+    land = st.number_input(tr("Total land available", "إجمالي الأرض المتاحة"),
+                           value=float(spec["b1"][0]), min_value=1.0, step=10.0, key="or_dy_s_l")
+    cg = _grid(pd.DataFrame({tr("crop", "المحصول"): spec["names1"],
+                             tr("cost per unit of land", "الكلفة لوحدة الأرض"):
+                                 [-float(v) for v in spec["c1"]]}),
+               "or_dy_s_c", height=160)
+    st.caption(tr(
+        "The scenarios and how likely each is. The probabilities must sum to 1 — anything else is a "
+        "specification error rather than a rounding matter.",
+        "السيناريوهات واحتمال كلٍّ منها. ويجب أن تجمع الاحتمالات إلى 1 — وما دون ذلك خطأ صياغة لا "
+        "مسألة تقريب."))
+    sg = _grid(pd.DataFrame({tr("scenario", "السيناريو"): [s["name"] for s in spec["scenarios"]],
+                             tr("probability", "الاحتمال"):
+                                 [s["probability"] for s in spec["scenarios"]],
+                             tr("yield multiplier", "مُضاعِف الغلّة"): [1.2, 1.0, 0.8]}),
+               "or_dy_s_s", height=160)
+    try:
+        probs = sg[sg.columns[1]].to_numpy(float)
+        mults = sg[sg.columns[2]].to_numpy(float)
+        if abs(probs.sum() - 1) > 1e-6:
+            st.error(tr(f"The probabilities sum to {probs.sum():.6g}, not 1.",
+                        f"تجمع الاحتمالات إلى {probs.sum():.6g} لا 1."))
+            return
+        # the yield multiplier scales the technology matrix, so a row can be edited, added or
+        # removed and the scenario is rebuilt from the multiplier rather than patched
+        tmpl = spec["scenarios"][0]
+        unit = np.array(tmpl["A2"], float) / 1.2          # the template is the 1.2 scenario
+        scen = [{**tmpl, "name": str(sg.iloc[i, 0]), "probability": float(probs[i]),
+                 "A2": unit * float(mults[i])} for i in range(len(sg))]
+        r = dym.two_stage(c1=[-float(v) for v in cg[cg.columns[1]].to_numpy(float)],
+                          A1=spec["A1"], b1=[float(land)], rel1=spec["rel1"],
+                          scenarios=scen, names1=cg[cg.columns[0]].astype(str).tolist(),
+                          names2=spec["names2"], sense="max")
+    except (ValueError, KeyError, TypeError, IndexError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    c1, c2, c3 = st.columns(3)
+    c1.metric(tr("Expected value of this plan", "القيمة المتوقعة لهذه الخطة"), f"{r['value']:,.0f}")
+    c2.metric(tr("EVPI — worth of a perfect forecast", "EVPI — قيمة تنبؤٍ تام"),
+              f"{r['EVPI']:,.0f}")
+    c3.metric(tr("VSS — worth of this model", "VSS — قيمة هذا النموذج"),
+              f"{r['VSS']:,.0f}" if np.isfinite(r["VSS"]) else "—")
+    _table(_flat(r["summary"]))
+    st.markdown("**" + tr("The plan, beside the plan an average season would suggest",
+                          "الخطة بجانب ما يوصي به موسمٌ متوسط") + "**")
+    _table(_flat(r["table"]))
+    _dy_stoch_chart(r)
+    with st.expander(tr("What the second stage does in each scenario",
+                        "ما تفعله المرحلة الثانية في كل سيناريو")):
+        _table(_flat(r["recourse"]))
+        st.caption(tr(
+            "This is the recourse: the adjustment made once the season is known. It is why the "
+            "first-stage plan need not be optimal for any single scenario.",
+            "هذا هو التعويض: التكيّف الذي يُجرى بعد معرفة الموسم. وهو سبب عدم لزوم أن تكون خطة "
+            "المرحلة الأولى مثلى لأي سيناريو منفرد."))
+    with st.expander(tr("Each scenario solved as though it were certain",
+                        "كل سيناريو محلولاً كأنه مؤكَّد")):
+        _table(_flat(r["scenarios"]))
+        st.caption(tr(
+            "Averaging these gives the wait-and-see value, which no plan can attain — the difference "
+            "from the recourse value is exactly EVPI.",
+            "متوسط هذه يعطي قيمة الانتظار والرؤية التي لا تبلغها أي خطة — والفرق عن قيمة التعويض هو "
+            "EVPI بالضبط."))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("stochastic", module=gmr, tag="s", value=r["value"],
+                              wait=r["wait and see"], eev=r["EEV"], evpi=r["EVPI"], vss=r["VSS"],
+                              scenarios=len(scen),
+                              differs=bool(np.abs(np.asarray(r["first stage"], float)
+                                                  - np.asarray(r["mean value plan"],
+                                                               float)).max() > 1e-6),
+                              first=list(r["first stage"]),
+                              names=cg[cg.columns[0]].astype(str).tolist())
+    _code(gmr.code("stochastic"), "or_dy_s_code")
+    _exports({tr("summary", "الموجز"): r["summary"], tr("the plan", "الخطة"): r["table"],
+              tr("recourse", "التعويض"): r["recourse"],
+              tr("scenarios", "السيناريوهات"): r["scenarios"]},
+             "two_stage_stochastic", "or_dy_s", meth, refs, note,
+             tr("Two-stage stochastic programme", "برمجة احتمالية ذات مرحلتين"))
+
+
+def _dy_stoch_chart(r):
+    s = r["summary"]
+    lab = s[s.columns[0]].astype(str).tolist()[:3]
+    val = s[s.columns[1]].to_numpy(float)[:3]
+    fig = go.Figure()
+    fig.add_bar(x=lab, y=val, marker_color=[PAL[0], "#7f8c8d", PAL[2]][:len(lab)],
+                text=[f"{v:,.0f}" for v in val], textposition="outside")
+    if len(val) >= 2 and np.isfinite(val[1]):
+        fig.add_hline(y=float(val[1]), line_dash="dot", line_color="#7f8c8d",
+                      annotation_text=tr("unattainable: needs a perfect forecast",
+                                         "غير قابل للبلوغ: يحتاج تنبؤاً تاماً"))
+    ch.style_academic(fig, tr("The gap above is EVPI, the gap below is VSS — the two numbers that say "
+                              "whether the model earned its keep",
+                              "الفجوة أعلى هي EVPI والفجوة أسفل هي VSS — الرقمان اللذان يقولان هل "
+                              "استحق النموذج أجره"),
+                      x_title="", y_title=tr("expected value", "القيمة المتوقعة"), rtl=is_ar())
+    _chart(fig, "or_dy_s_fig", "stochastic_bounds")

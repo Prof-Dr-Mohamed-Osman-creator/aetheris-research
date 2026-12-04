@@ -149,7 +149,7 @@ def code(kind: str, value: str, time: str, file_name: str = "your_data.csv", s: 
           f"y = {yexpr_py}.to_numpy()"]
     rr = [f'df <- read.csv("{file_name}")', f"y <- ts({yexpr_r}, frequency = {s})"]
     st = [f'import delimited "{file_name}", clear varnames(1) case(preserve)',
-          f"gen t = _n", "tsset t"] + ([f"gen {yst} = ln({sv})"] if log else [])
+          "gen t = _n", "tsset t"] + ([f"gen {yst} = ln({sv})"] if log else [])
     if kind == "unitroot":
         rs = {"c": "drift", "ct": "trend", "n": "none"}[regression]
         py += ["from statsmodels.tsa.stattools import adfuller, kpss, zivot_andrews",

@@ -526,7 +526,6 @@ def run_all(r, lb_lags: int | None = None, bg_lags: int = 2, reset_power: int = 
     # --- autocorrelation
     g = "autocorr"
     h0, h0a = GROUPS[g][2], GROUPS[g][3]
-    note = "" if time_ordered else "data order may not be meaningful"
     dw = durbin_watson_exact(e, X) if linear else {"stat": durbin_watson(e), "p": np.nan, "rho_hat": np.nan}
     rows.append(_row(g, *TEST_LABELS["dw"], dw["stat"], None, dw["p"], h0, h0a,
                      note=(f"ρ̂ ≈ {dw['rho_hat']:.3f}", f"ρ̂ ≈ {dw['rho_hat']:.3f}")))

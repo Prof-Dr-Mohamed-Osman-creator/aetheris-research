@@ -56,7 +56,7 @@ def response_curve(df, r, var: str, pred, outputs=None, points: int = 25, rtl=Fa
     rows = []
     for gv in grid:
         sc = mg.scenario(df, r, pred, {var: gv}, mode="set", outputs=outputs)
-        se = sc["Std. Err."].to_numpy()  # SE of the change; for the level use the scenario prediction only
+        # the Std. Err. column is the SE of the *change*; a level chart must not draw it as its own band
         rows.append(sc["Scenario"].to_numpy())
     P = np.vstack(rows)
     fig = go.Figure()
