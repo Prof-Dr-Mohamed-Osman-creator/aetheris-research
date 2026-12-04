@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import datetime as _dt
+import hmac as _hmac
 import os
 
 PROVIDERS = {
@@ -84,6 +85,46 @@ def default_provider() -> str:
 
 def access_code() -> str | None:
     return _secret("AETHERIS_AI_ACCESS_CODE")
+
+
+def code_ok(session) -> bool:
+    """Is this session unlocked? Compared in constant time.
+
+    A plain `!=` leaks the length and the position of the first wrong character through its timing. The
+    leak is small over a network and behind Streamlit's rerun, but the fix costs nothing and the habit
+    is what matters: a secret is never compared with ==.
+    """
+    code = access_code()
+    if not code:
+        return True                                   # no code configured: the platform keys are open
+    held = (session or {}).get("_ai_code")
+    if not isinstance(held, str):
+        return False
+    return _hmac.compare_digest(held, code)
+
+
+# a code short enough to guess, or one of the obvious ones, is reported to the administrator rather
+# than silently accepted — the device token is derived from it, so a weak code is a weak token too
+_WEAK = {"1234", "0000", "1111", "12345", "123456", "password", "admin", "test", "aetheris",
+         "research", "demo", "letmein", "changeme", "choose-a-code", "secret"}
+
+
+def code_strength() -> dict | None:
+    """None when no code is set; otherwise a verdict the settings panel can show the administrator."""
+    code = access_code()
+    if not code:
+        return None
+    c = str(code)
+    problems = []
+    if len(c) < 12:
+        problems.append("fewer than 12 characters")
+    if c.lower() in _WEAK:
+        problems.append("one of the codes tried first")
+    if c.isdigit():
+        problems.append("digits only")
+    if c.isalpha() and c.islower():
+        problems.append("lower-case letters only")
+    return {"weak": bool(problems), "problems": problems, "length": len(c)}
 
 
 def limits() -> dict:
@@ -240,8 +281,7 @@ def resolve(session: dict, provider: str | None = None, model: str | None = None
     srv = _secret(cfg.get("secret"))
     if not srv:
         return LLM(provider, model, None, None, base, reason="no_key")
-    code = access_code()
-    if code and session.get("_ai_code") != code:
+    if not code_ok(session):
         return LLM(provider, model, None, None, base, reason="code")
     L = limits()
     if not L["all_models"] and cfg["cheap"] and model not in cfg["cheap"]:

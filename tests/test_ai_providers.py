@@ -122,3 +122,58 @@ def test_assistant_uses_any_provider(monkeypatch):
     res = {"title": "DiD", "sections": [("table", pd.DataFrame({"Term": ["ATT"], "Estimate": [0.17459], "Std. Err.": [0.01049]}))], "insights": []}
     out = A.write("results", [res], "en", ap.LLM("groq", None, "k", "user"))
     assert out["source"] == "ai" and out["unverified"] == [] and "NEVER invent" in sent["body"]["messages"][0]["content"]
+
+
+# ---------------------------------------------------------------- the access-code gate, hardened
+def test_the_code_is_compared_in_constant_time_and_rejects_everything_else(monkeypatch):
+    monkeypatch.setenv("AETHERIS_AI_ACCESS_CODE", "T7#kq92Lmz!4vRxP")
+    assert ap.code_ok({"_ai_code": "T7#kq92Lmz!4vRxP"})
+    for wrong in ("T7#kq92Lmz!4vRxQ", "T7#kq92Lmz!4vRx", "T7#kq92Lmz!4vRxPP", "", None, 1234,
+                  ["T7#kq92Lmz!4vRxP"]):
+        assert not ap.code_ok({"_ai_code": wrong}), wrong
+    assert not ap.code_ok({})
+    assert not ap.code_ok(None)
+    monkeypatch.delenv("AETHERIS_AI_ACCESS_CODE")
+    assert ap.code_ok({}), "with no code configured the platform keys are open by design"
+
+
+def test_a_weak_access_code_is_reported_to_whoever_holds_it(monkeypatch):
+    monkeypatch.delenv("AETHERIS_AI_ACCESS_CODE", raising=False)
+    assert ap.code_strength() is None
+    for weak, why in [("1234", "one of the codes tried first"), ("abcd", "fewer than 12 characters"),
+                      ("1234567890123", "digits only"), ("abcdefghijklmn", "lower-case letters only")]:
+        monkeypatch.setenv("AETHERIS_AI_ACCESS_CODE", weak)
+        sg = ap.code_strength()
+        assert sg["weak"] and why in sg["problems"], (weak, sg)
+    monkeypatch.setenv("AETHERIS_AI_ACCESS_CODE", "T7#kq92Lmz!4vRxP")
+    sg = ap.code_strength()
+    assert not sg["weak"] and sg["problems"] == [] and sg["length"] == 16
+
+
+def test_wrong_attempts_are_throttled_with_a_growing_cooldown(monkeypatch):
+    import streamlit as st
+
+    from analytics import ai_settings_ui as ui
+    st.session_state.clear()
+    waits = []
+    for _ in range(7):
+        _n, w = ui._code_failed()
+        waits.append(w)
+    assert waits[:3] == [0, 0, 0], "a mistyped code should not lock anyone out immediately"
+    assert waits[3:] == [5, 15, 60, 300], waits
+    assert all(waits[i] <= waits[i + 1] for i in range(len(waits) - 1))
+    # while locked the field reports the remaining time rather than accepting another guess
+    assert ui._locked_for() > 0
+    st.session_state["_ai_code_until"] = 0
+    assert ui._locked_for() == 0
+    st.session_state.clear()
+
+
+def test_the_remember_token_never_contains_the_code_itself():
+    from analytics import ai_settings_ui as ui
+    code = "T7#kq92Lmz!4vRxP"
+    tok = ui.device_token(code)
+    assert code not in tok and code.lower() not in tok.lower()
+    assert len(tok) == 32 and all(c in "0123456789abcdef" for c in tok)
+    assert ui.device_token(code) == tok                      # stable, so the cookie keeps working
+    assert ui.device_token(code + "x") != tok                # and changes with the code

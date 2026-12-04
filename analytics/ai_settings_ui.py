@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import hashlib
+import time as _time
 import hmac
 
 import streamlit as st
@@ -92,15 +93,29 @@ def settings_panel(key: str = "ai", expanded: bool | None = None):
                 st.rerun()
             except Exception as e:  # noqa: BLE001
                 st.warning(tr(f"Could not fetch the model list: {e}", f"تعذّر جلب قائمة النماذج: {e}"))
-        if ap.access_code() and not keys.get(prov) and prov in srv and ss.get("_ai_code") != ap.access_code():
+        if ap.access_code() and not keys.get(prov) and prov in srv and not ap.code_ok(ss):
             _code_input(f"{key}_set")
-        if ap.access_code() and ss.get("_ai_code") == ap.access_code():
+        if ap.access_code() and ap.code_ok(ss):
             f1, f2 = st.columns([3, 1])
             f1.caption(tr("🔓 Platform key unlocked" + (" — remembered on this device." if ss.get("_ai_device") else " for this session."),
                           "🔓 مفتاح المنصة مفتوح" + (" — ومُتذكَّر على هذا الجهاز." if ss.get("_ai_device") else " لهذه الجلسة.")))
             if f2.button(tr("Forget this device", "انسَ هذا الجهاز"), key=f"{key}_forget"):
                 forget_device()
                 st.rerun()
+            # shown only to someone already holding the code, so it tells a guesser nothing
+            sg = ap.code_strength()
+            if sg and sg["weak"]:
+                st.warning(tr(
+                    "⚠️ This access code is weak (" + ", ".join(sg["problems"]) + "). The "
+                    "remember-this-device token is derived from it, so a weak code is a weak token: "
+                    "anyone who obtains the token can recover a short code offline. Replace it in "
+                    "Streamlit → Settings → Secrets with 16 or more random characters — every device "
+                    "will simply ask for the new code once.",
+                    "⚠️ رمز الدخول هذا ضعيف (" + ", ".join(sg["problems"]) + "). ورمز «تذكّر هذا "
+                    "الجهاز» مُستخرَجٌ منه، فالرمز الضعيف يعني رمزاً مميزاً ضعيفاً: ومن يحصل على "
+                    "الرمز المميز يستطيع استرجاع رمزٍ قصير بلا اتصال. استبدِله في Streamlit ← "
+                    "Settings ← Secrets بـ16 محرفاً عشوائياً أو أكثر — وكل جهاز سيطلب الرمز الجديد "
+                    "مرةً واحدة فقط."))
         llm = ap.resolve(ss)
         st.markdown(status_line(llm))
         if llm.available and st.button(tr("🧪 Test connection", "🧪 اختبار الاتصال"), key=f"{key}_test"):
@@ -181,7 +196,7 @@ def restore_device_code():
     """Call early on every run: unlock from the device cookie or the ?ai=<token> link."""
     code = ap.access_code()
     ss = st.session_state
-    if not code or ss.get("_ai_code") == code or ss.get("_ai_forgotten"):
+    if not code or ap.code_ok(ss) or ss.get("_ai_forgotten"):
         return
     good = device_token(code)
     for tok, src in ((_read_cookie(), "cookie"), (st.query_params.get(_QP), "link")):
@@ -220,18 +235,56 @@ def private_link(code: str, base: str = "https://aetheris-research.streamlit.app
     return f"{base}?{_QP}={device_token(code)}"
 
 
+# seconds of lock-out after the nth wrong attempt, indexed from the first: three free tries, because
+# mistyping a long random code twice is ordinary, and then it grows steeply
+_COOLDOWN = (0, 0, 0, 5, 15, 60, 300)
+
+
+def _locked_for() -> int:
+    """Seconds still to wait before another attempt is accepted, 0 if the field is open."""
+    ss = st.session_state
+    until = float(ss.get("_ai_code_until") or 0.0)
+    left = until - _time.time()
+    return int(left) + 1 if left > 0 else 0
+
+
+def _code_failed():
+    """Record a wrong attempt and set the next cooldown. Three free tries, then it grows."""
+    ss = st.session_state
+    n = int(ss.get("_ai_code_tries") or 0) + 1
+    ss["_ai_code_tries"] = n
+    wait = _COOLDOWN[min(n - 1, len(_COOLDOWN) - 1)]
+    if wait:
+        ss["_ai_code_until"] = _time.time() + wait
+    return n, wait
+
+
 def _code_input(key: str):
-    """Access-code field with 'remember on this device'."""
+    """Access-code field with 'remember on this device', throttled against guessing."""
+    left = _locked_for()
+    if left:
+        st.warning(tr(f"Too many wrong attempts. Try again in {left} seconds.",
+                      f"محاولات خاطئة كثيرة. أعِد المحاولة بعد {left} ثانية."))
+        return
     code = st.text_input(tr("Access code", "رمز الدخول"), type="password", key=f"{key}_code")
     remember = st.checkbox(tr("Remember on this device (don't ask again in this browser)", "تذكّر على هذا الجهاز (لا تطلبه مرة أخرى في هذا المتصفح)"),
                            True, key=f"{key}_remember")
     if code:
-        if code.strip() == (ap.access_code() or ""):
-            st.session_state["_ai_code"] = code.strip()
+        entered = code.strip()
+        real = ap.access_code() or ""
+        if hmac.compare_digest(entered, real):
+            st.session_state["_ai_code"] = entered
+            st.session_state["_ai_code_tries"] = 0
+            st.session_state.pop("_ai_code_until", None)
             if remember:
                 st.session_state["_ai_remember_pending"] = True
             st.rerun()
-        st.error(tr("Wrong code.", "الرمز غير صحيح."))
+        n, wait = _code_failed()
+        if wait:
+            st.error(tr(f"Wrong code — {n} attempts. Locked for {wait} seconds.",
+                        f"الرمز غير صحيح — {n} محاولات. مُقفل {wait} ثانية."))
+        else:
+            st.error(tr("Wrong code.", "الرمز غير صحيح."))
 
 
 def after_unlock():
