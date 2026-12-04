@@ -275,7 +275,7 @@ def code(kind: str, file_name: str = "your_data.csv", **kw) -> dict:
     unit, time = kw.get("unit", "id"), kw.get("time", "year")
     if kind in ("quantile", "mmqr", "cq"):
         if kind == "quantile":
-            py += [f"for q in (0.1, 0.25, 0.5, 0.75, 0.9):", f"    print(q, smf.quantreg('{y} ~ {fx}', df).fit(q=q).params.round(4).to_dict())"]
+            py += ["for q in (0.1, 0.25, 0.5, 0.75, 0.9):", f"    print(q, smf.quantreg('{y} ~ {fx}', df).fit(q=q).params.round(4).to_dict())"]
             rr += ["library(quantreg)", f"m <- rq({y} ~ {fx}, tau = c(0.1, 0.25, 0.5, 0.75, 0.9), data = df)", "summary(m, se = 'nid')",
                    "anova(m, joint = TRUE)   # equality of slopes", "plot(summary(m))"]
             st += [f"sqreg {y} {' '.join(x)}, quantiles(.1 .25 .5 .75 .9) reps(200)", "test [q25]" + x[0] + " = [q75]" + x[0]]
@@ -293,7 +293,7 @@ def code(kind: str, file_name: str = "your_data.csv", **kw) -> dict:
         rr += ["library(spdep); library(spatialreg)", f"nb <- knn2nb(knearneigh(cbind(df${lon}, df${lat}), k = {k})); lw <- nb2listw(nb, style = 'W')"]
         py += ["import libpysal, esda, spreg", f"w = libpysal.weights.KNN.from_array(df[['{lon}', '{lat}']].values, k={k}); w.transform = 'r'"]
         st += ["gen id_ = _n", "spset id_", f"spset, modify coord({lon} {lat})",
-               f"spmatrix create idistance W, normalize(row)"]
+               "spmatrix create idistance W, normalize(row)"]
         if kind == "spatial_auto":
             rr += [f"moran.test(df${y}, lw); moran.mc(df${y}, lw, nsim = 999); geary.test(df${y}, lw)", f"lisa <- localmoran(df${y}, lw)"]
             py += [f"mi = esda.Moran(df['{y}'], w); print(mi.I, mi.p_norm, mi.p_sim)", f"lisa = esda.Moran_Local(df['{y}'], w)"]
@@ -321,7 +321,7 @@ def code(kind: str, file_name: str = "your_data.csv", **kw) -> dict:
         if kind == "rct":
             py += [f"m = smf.ols('{y} ~ {tr_}', df).fit(cov_type='HC2'); print(m.summary())"]
             rr += ["library(estimatr)", f"difference_in_means({y} ~ {tr_}, data = df)", f"lm_lin({y} ~ {tr_}, covariates = ~ {fx}, data = df)"]
-            st += [f"regress {y} {tr_}, vce(hc2)", f"* Lin: center covariates and interact", f"teffects ra ({y} {' '.join(x)}) ({tr_})"]
+            st += [f"regress {y} {tr_}, vce(hc2)", "* Lin: center covariates and interact", f"teffects ra ({y} {' '.join(x)}) ({tr_})"]
         else:
             z = kw.get("z", ["z"])
             py += ["from linearmodels.iv import IV2SLS", f"m = IV2SLS.from_formula('{y} ~ 1 + [{tr_} ~ {' + '.join(z)}]', df).fit(cov_type='robust'); print(m.summary); print(m.first_stage)"]
@@ -334,8 +334,8 @@ def code(kind: str, file_name: str = "your_data.csv", **kw) -> dict:
                "aggte(a, type = 'dynamic'); aggte(a, type = 'simple'); ggdid(aggte(a, type = 'dynamic'))",
                f"df$g2 <- ifelse(df${g} == 0, 10000, df${g}); sa <- feols({y} ~ sunab(g2, {time}) | {unit} + {time}, df, cluster = ~{unit}); iplot(sa); summary(sa, agg = 'ATT')",
                "# install.packages('bacondecomp'); bacondecomp::bacon(...)"]
-        st += [f"* ssc install csdid drdid", f"csdid {y}, ivar({unit}) time({time}) gvar({g}) notyet", "estat event", "estat simple",
-               f"* ssc install eventstudyinteract", f"* jwdid {y}, ivar({unit}) tvar({time}) gvar({g})"]
+        st += ["* ssc install csdid drdid", f"csdid {y}, ivar({unit}) time({time}) gvar({g}) notyet", "estat event", "estat simple",
+               "* ssc install eventstudyinteract", f"* jwdid {y}, ivar({unit}) tvar({time}) gvar({g})"]
         py += ["# pip install differences  — or Aetheris analytics.causal.callaway_santanna / sun_abraham"]
     elif kind == "synth":
         tu_, tt = kw.get("treated", "Treated unit"), kw.get("treat_time", 2010)

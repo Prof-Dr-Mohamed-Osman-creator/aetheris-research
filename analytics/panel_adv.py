@@ -301,7 +301,7 @@ def pedroni(pdata: PanelData, trend: bool = False, reps: int = 400) -> pd.DataFr
 
 def _westerlund_raw(Ys, Xs, p=1, q=1, trend=False):
     N = len(Ys)
-    Gt, Ga, a_list, se_list, num_pt, den_pt = 0, 0, [], [], 0, 0
+    Gt, Ga, _, _, _, _ = 0, 0, [], [], 0, 0
     pooled_rows = []
     for y, X in zip(Ys, Xs):
         T = len(y)
@@ -545,7 +545,6 @@ def panel_var(pdata: PanelData, variables: list, p: int = 1, inst_lags: int | No
     for i, g in d.groupby("_id"):
         M = g[variables].to_numpy(float)
         F = _fod(M)
-        T = len(M)
         X = np.column_stack([_lagm(F, l) for l in range(1, p + 1)])
         Z = np.column_stack([_lagm(M, l) for l in range(1, L + 1)])
         ok = np.isfinite(F).all(1) & np.isfinite(X).all(1) & np.isfinite(Z).all(1)

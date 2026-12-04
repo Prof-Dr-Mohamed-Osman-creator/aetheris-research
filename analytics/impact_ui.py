@@ -673,7 +673,7 @@ def _rct_iv(df):
                 {"y": y, "x": covs or ["x1"], "treat": t})
         return
     d_ = c2.selectbox(tr("Treatment received (endogenous)", "المعالجة الفعلية (داخلية)"), _prefer(bins, ("particip", "take", "received")), key="iv_d")
-    zs = c3.multiselect(tr("Instrument(s)", "الأداة/الأدوات"), [b for b in bins + num if b not in (y, d_)], [b for b in _prefer(bins, ("offer", "assign", "elig")) if b != d_][:1], key="iv_z",
+    zs = c3.multiselect(tr("Instrument(s)", "الأداة/الأدوات"), [b for b in bins + num if b not in (y, d_)], [b for b in _prefer(bins, ("offer", "assign", "elig")) if b != d_][:1], key="late_z",
                         placeholder=tr("Choose…", "اختر…"))
     ex = st.multiselect(tr("Exogenous controls", "ضوابط خارجية"), [c for c in num if c not in (y, d_) and c not in zs], [], key="iv_x", placeholder=tr("Optional", "اختياري"))
     if not zs:
@@ -828,7 +828,7 @@ def _synth(df):
     a, b, c = st.columns(3)
     tu_ = a.selectbox(tr("Treated unit", "الوحدة المعالجة"), units, units.index(default_u), key="sc_tu")
     tt = b.selectbox(tr("First treated period", "أول فترة معالجة"), tl[2:], min(len(tl) - 3, max(0, len(tl) // 2)), key="sc_tt")
-    preds = c.multiselect(tr("Predictors (pre-period means)", "المحددات (متوسطات ما قبل)"), [x for x in num if x != y and x not in bins], [x for x in num if x != y and x not in bins][:2], key="sc_p",
+    preds = c.multiselect(tr("Predictors (pre-period means)", "المحددات (متوسطات ما قبل)"), [x for x in num if x != y and x not in bins], [x for x in num if x != y and x not in bins][:2], key="synth_p",
                           placeholder=tr("Optional", "اختياري"))
     many = len(units) > 40
     placebo = st.checkbox(tr("Run in-space placebos (slower)", "تشغيل اختبارات الوهم المكانية (أبطأ)"), not many, key="sc_pl")
@@ -1045,10 +1045,10 @@ def _climate(df):
             return
         tmin, tmax = df.columns[cols.index("tmin")], df.columns[cols.index("tmax")]
         a, b, c, d = st.columns(4)
-        grp = a.multiselect(tr("Group by", "التجميع حسب"), [x for x in df.columns if x not in (tmin, tmax) and df[x].nunique() < 500], [x for x in ("station", "season") if x in df], key="dd_g")
-        base = b.number_input(tr("Base (°C)", "حد الأساس (°م)"), value=8.0, key="dd_b")
-        upper = c.number_input(tr("Upper threshold (°C)", "العتبة العليا (°م)"), value=29.0, key="dd_up")
-        meth = d.selectbox(tr("Method", "الطريقة"), ["sine", "average"], key="dd_m", format_func=lambda k: {"sine": tr("Single sine", "الجيب المفرد"), "average": tr("Daily average", "المتوسط اليومي")}[k])
+        grp = a.multiselect(tr("Group by", "التجميع حسب"), [x for x in df.columns if x not in (tmin, tmax) and df[x].nunique() < 500], [x for x in ("station", "season") if x in df], key="ddg_g")
+        base = b.number_input(tr("Base (°C)", "حد الأساس (°م)"), value=8.0, key="ddg_b")
+        upper = c.number_input(tr("Upper threshold (°C)", "العتبة العليا (°م)"), value=29.0, key="ddg_up")
+        meth = d.selectbox(tr("Method", "الطريقة"), ["sine", "average"], key="ddg_m", format_func=lambda k: {"sine": tr("Single sine", "الجيب المفرد"), "average": tr("Daily average", "المتوسط اليومي")}[k])
         rain = next((x for x in df.columns if "rain" in x.lower() or "precip" in x.lower()), None)
         A = cl.degree_days(df, tmin, tmax, grp, base, upper, meth, rain)
         _table(A, 2)

@@ -515,7 +515,7 @@ def scope_economies(df: pd.DataFrame, cost: str, q1: str, q2: str) -> dict:
     mm = (a > 0) & (b > 0)
     m1, m2 = a[mm].mean(), b[mm].mean()
     sc = (C(m1, 0) + C(0, m2) - C(m1, m2)) / C(m1, m2)
-    tab = pd.DataFrame({"Parameter": ["a0 (fixed)", f"a1 ({q1})", f"a2 ({q2})", f"b11", f"b22", f"b12 ({q1}×{q2})"], "Coef.": p,
+    tab = pd.DataFrame({"Parameter": ["a0 (fixed)", f"a1 ({q1})", f"a2 ({q2})", "b11", "b22", f"b12 ({q1}×{q2})"], "Coef.": p,
                         "Std. Err.": m.bse, "t": m.tvalues, "p-value": m.pvalues})
     return {"table": tab, "SC": float(sc), "complementarity": bool(p[5] < 0), "p (b12)": float(np.asarray(m.pvalues)[5]), "at": (m1, m2), "R²": float(m.rsquared)}
 

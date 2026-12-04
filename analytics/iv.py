@@ -557,7 +557,7 @@ def system_fit(df: pd.DataFrame, equations: list, exog_all: list, method: str = 
             bs = new
             if method != "itsur":
                 break
-            Sigma_old, Sigma = Sigma, Snew
+            _, Sigma = Sigma, Snew
             if delta < tol:
                 break
         covall = np.linalg.inv(A)

@@ -233,7 +233,6 @@ def diagnostics(df: pd.DataFrame, r, lang: str = "en") -> pd.DataFrame:
 def interpret(df: pd.DataFrame, r, effects: pd.DataFrame | None, lang: str = "en", alpha: float = 0.05) -> str:
     ar = lang == "ar"
     fam = family(r)
-    m = r.method
     st = r.extra.get("stats", {})
     P = []
     label = r.name

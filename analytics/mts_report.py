@@ -301,14 +301,13 @@ def code(kind: str, file_name: str = "your_data.csv", **kw) -> dict:
     vs = " ".join(v)
     p = kw.get("p", 2)
     cs = ", ".join(f'"{x}"' for x in v)
-    rv = ", ".join(v)
     py = ["import numpy as np, pandas as pd", f'df = pd.read_csv("{file_name}")']
     rr = [f'df <- read.csv("{file_name}")']
     st = [f'import delimited "{file_name}", clear varnames(1) case(preserve)', "gen t = _n", "tsset t"]
     if kind == "var":
         typ = kw.get("type", "const")
         py += ["from statsmodels.tsa.api import VAR", f"Y = df[[{cs}]]",
-               f"print(VAR(Y).select_order(8).summary())",
+               "print(VAR(Y).select_order(8).summary())",
                f"res = VAR(Y).fit({p}, trend='{dict(const='c', both='ct', trend='ct', none='n')[typ]}')", "print(res.summary())",
                "print(res.is_stable(), res.test_whiteness(12).summary(), res.test_normality().summary())",
                f"print(res.test_causality('{v[0]}', {[x for x in v[1:]]}, kind='wald').summary())",
@@ -331,7 +330,7 @@ def code(kind: str, file_name: str = "your_data.csv", **kw) -> dict:
                                        f"Amat <- diag({len(v)}); Amat[lower.tri(Amat)] <- NA",
                                        "s <- SVAR(v, Amat = Amat, estmethod = 'scoring'); s$A; s$Ase   # summary(s) can fail in vars when printing the LR test",
                                        "plot(irf(s, n.ahead = 10)); BQ(v)   # long-run (Blanchard-Quah)"]
-        st += [f"matrix A = (1,0,0 \\ .,1,0 \\ .,.,1)   // adapt to K = {len(v)}", f"matrix B = (.,0,0 \\ 0,.,0 \\ 0,0,.)",
+        st += [f"matrix A = (1,0,0 \\ .,1,0 \\ .,.,1)   // adapt to K = {len(v)}", "matrix B = (.,0,0 \\ 0,.,0 \\ 0,0,.)",
                f"svar {vs}, lags(1/{p}) aeq(A) beq(B)", "irf create s1, set(svirf) step(10) replace", "irf graph sirf"]
     elif kind == "coint":
         case = kw.get("case", 3)
@@ -369,7 +368,7 @@ def code(kind: str, file_name: str = "your_data.csv", **kw) -> dict:
             f"cajorls(j, r = {r})   # β normalised, α and Γ", f"alrtest(j, A = diag({len(v)})[, -1, drop = FALSE], r = {r})   # weak exogeneity of the first variable",
             f"plot(irf(vec2var(j, r = {r}), n.ahead = 10))"]
         st += [f"vec {vs}, lags({K}) rank({r}) trend({sttr})", "vecstable", "veclmar", "vecnorm",
-               f"test [_ce1]_cons = 0   // example restriction", "irf create v1, set(vecirf) step(10) replace", "irf graph oirf"]
+               "test [_ce1]_cons = 0   // example restriction", "irf create v1, set(vecirf) step(10) replace", "irf graph oirf"]
     elif kind in ("ardl", "nardl"):
         y, xs, order, case = kw.get("y", "y"), kw.get("x", ["x"]), kw.get("order", (1, 1)), kw.get("case", 3)
         fixed = kw.get("fixed", [])
@@ -398,17 +397,16 @@ def code(kind: str, file_name: str = "your_data.csv", **kw) -> dict:
             *( [f"bounds_t_test(m, case = {case})"] if case in (1, 3, 5) else []),
             "multipliers(m)   # long-run", f"summary(recm(m, case = {case}))   # ECM"]
         if kind == "nardl":
-            rr += [f"library(aod); wald.test(b = coef(uecm(m)), Sigma = vcov(uecm(m)), L = ...)   # symmetry tests"]
+            rr += ["library(aod); wald.test(b = coef(uecm(m)), Sigma = vcov(uecm(m)), L = ...)   # symmetry tests"]
         st += pre_st + ["* ssc install ardl", f"ardl {y} {' '.join(xs)}{' ' + ' '.join(fixed) if fixed else ''}, lags({' '.join(map(str, order))}) ec{' trendvar(t)' if case in (4, 5) else ''}{' exog(' + ' '.join(fixed) + ')' if fixed else ''}",
                         "estat ectest   // PSS bounds test with Kripfganz-Schneider critical values", "estat bgodfrey; estat hettest; estat sbcusum"]
     elif kind == "qardl":
         y, xs, order = kw.get("y", "y"), kw.get("x", ["x"]), kw.get("order", (1, 1))
         py += ["import statsmodels.formula.api as smf"]
-        terms = [f"{y}.shift({i})" for i in range(1, order[0] + 1)]
         py += [f"df['{y}_l{i}'] = df['{y}'].shift({i})" for i in range(1, order[0] + 1)]
         py += [f"df['{x}_l{L}'] = df['{x}'].shift({L})" for x, q in zip(xs, order[1:]) for L in range(1, q + 1)]
         rhs = " + ".join([f"{y}_l{i}" for i in range(1, order[0] + 1)] + [x if L == 0 else f"{x}_l{L}" for x, q in zip(xs, order[1:]) for L in range(q + 1)])
-        py += [f"for tau in (0.25, 0.5, 0.75):", f"    print(tau, smf.quantreg('{y} ~ {rhs}', df.dropna()).fit(q=tau).params)"]
+        py += ["for tau in (0.25, 0.5, 0.75):", f"    print(tau, smf.quantreg('{y} ~ {rhs}', df.dropna()).fit(q=tau).params)"]
         lagdefs = [f"df${y}_l{i} <- lagv(df${y}, {i})" for i in range(1, order[0] + 1)]
         lagdefs += [f"df${x}_l{L} <- lagv(df${x}, {L})" for x, q in zip(xs, order[1:]) for L in range(1, q + 1)]
         rhs_r = " + ".join([f"{y}_l{i}" for i in range(1, order[0] + 1)] + [x if L == 0 else f"{x}_l{L}" for x, q in zip(xs, order[1:]) for L in range(q + 1)])

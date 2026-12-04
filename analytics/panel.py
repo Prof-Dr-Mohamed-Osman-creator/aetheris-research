@@ -212,7 +212,6 @@ def fit(pdata: PanelData, model: str = "fe", cov: str = "classic", time_dummies:
         b, e, XtXi = _ols(yt, Xt)
         nm = names
         dfr = O - N - k - ((pdata.T - 1) if model == "fe2" else 0)
-        fe_ = _gmean(y - X @ b, g, N)
         st["Mean of unit effects"] = float(np.mean(y - X @ b))
         del b_all, XtXi_all
     elif model == "be":
@@ -252,7 +251,6 @@ def fit(pdata: PanelData, model: str = "fe", cov: str = "classic", time_dummies:
     r = PanelResult(model, nm, b, V, dfr, e, Xt, g, tc, pdata, cov, st)
     tss = ((yt - yt.mean()) ** 2).sum() if model != "fe" and model != "fe2" else (yt ** 2).sum()
     r2 = 1 - e @ e / tss
-    kk = Xt.shape[1]
     r.stats.update({"N (obs)": len(e), "Units": len(np.unique(g)), "R²": r2,
                     "Adj. R²": 1 - (1 - r2) * (len(e) - (1 if "const" in nm else 0)) / dfr, "σ": np.sqrt(s2), "SSR": float(e @ e)})
     if model in ("fe", "fe2"):
@@ -479,7 +477,7 @@ def wooldridge_ar(pdata: PanelData, time_dummies: bool = False) -> dict:
     their lag and test the coefficient = −1/(T − 1) with a cluster-robust covariance."""
     fe = fit(pdata, "fe", time_dummies=time_dummies)
     d = pdata.df
-    g, tc = d["_id"].to_numpy(), d["_t"].to_numpy()
+    g, _ = d["_id"].to_numpy(), d["_t"].to_numpy()
     e = fe.resid
     ok = np.r_[False, g[1:] == g[:-1]]                  # previous available observation of the same unit (plm)
     idx = np.where(ok)[0]
@@ -487,7 +485,6 @@ def wooldridge_ar(pdata: PanelData, time_dummies: bool = False) -> dict:
     Xc = np.column_stack([np.ones(len(idx)), xv])
     b, u, A = _ols(yv, Xc)
     gg = g[idx]
-    G = len(np.unique(gg))
     H = np.zeros((pdata.N, 2))
     np.add.at(H, gg, Xc * u[:, None])
     V = A @ (H.T @ H) @ A
@@ -869,8 +866,7 @@ def cce_pooled(pdata: PanelData) -> dict:
     d = pdata.df.copy()
     cols = [pdata.y] + pdata.x
     avg = d.groupby("_t")[cols].transform("mean")
-    k = len(pdata.x)
-    Ms, Xs, ys = [], [], []
+    _, Xs, ys = [], [], []
     for _, g in d.groupby("_id"):
         H = np.column_stack([np.ones(len(g))] + [avg.loc[g.index, c].to_numpy(float) for c in cols])
         M = np.eye(len(g)) - H @ np.linalg.pinv(H)

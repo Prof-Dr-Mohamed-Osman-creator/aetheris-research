@@ -441,7 +441,6 @@ def irf_bootstrap(r: VarResult, h: int = 10, kind: str = "orth", cumulative: boo
     """Residual (Efron) bootstrap percentile bands, as R vars::irf(boot = TRUE)."""
     rng = np.random.default_rng(seed)
     U0 = r.resid - r.resid.mean(0)
-    exog = r.Z[:, r.K * r.p:]
     keep = []
     for _ in range(runs):
         U = U0[rng.integers(0, r.obs, r.obs)]
@@ -741,7 +740,7 @@ def vecm(jo: dict, r: int) -> dict:
     """VECM for cointegration rank r: β normalised so that its first r rows are the identity (Phillips
     triangular form), α and Γ by OLS given β (as R urca::cajorls), Johansen standard errors for the free β."""
     core = jo["core"]
-    y, K, case, names = jo["y"], jo["K"], jo["case"], jo["names"]
+    _, K, case, names = jo["y"], jo["K"], jo["case"], jo["names"]
     n = len(names)
     if not 1 <= r < n:
         raise ValueError("The cointegration rank must be between 1 and n − 1.")

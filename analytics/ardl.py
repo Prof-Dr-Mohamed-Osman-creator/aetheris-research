@@ -296,7 +296,7 @@ def _bounds_stats(case: int, k: int, T: int, reps: int, seed: int) -> dict:
         x = rng.standard_normal((R, T, k)) if k else np.empty((R, T, 0))
         for integ in (0, 1):
             xx = (np.cumsum(x, 1) if integ else x)[:, :-1, :]
-            parts, nrest_front = [], 0
+            parts, _ = [], 0
             if case in (2, 3, 4, 5):
                 parts.append(np.ones((R, T - 1, 1)))
             if case in (4, 5):
