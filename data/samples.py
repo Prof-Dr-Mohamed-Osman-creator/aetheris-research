@@ -1555,3 +1555,86 @@ def farm_returns_demo() -> pd.DataFrame:
         "barley": [88.0, 94.0, 91.0, 97.0, 85.0, 96.0, 90.0, 99.0, 93.0, 89.0],
         "berseem": [96.0, 158.0, 74.0, 132.0, 176.0, 68.0, 112.0, 149.0, 85.0, 128.0],
     })
+
+
+def crop_goals_demo() -> tuple:
+    """A three-crop plan with four goals that cannot all be met, for the goal-programming page.
+
+    The profit target is set at 47,000 against an attainable maximum of 43,100 once water, labour and
+    the wheat-area floor are respected, so the goals genuinely cannot all be met and the forms have
+    something to disagree about: the weighted form buys the cheapest total, the lexicographic form
+    protects profit and the wheat area absolutely and lets water give way, and min-max spreads the
+    misses instead of minimising them. The wheat-area goal shares priority 1 with profit on purpose,
+    so the first lexicographic stage has two goals in it and the freezing step has something to bite
+    on.
+
+    Returns the goal table and the hard-constraint table, in the shape the page's editors expect.
+    """
+    goals = pd.DataFrame({
+        "goal": ["profit", "water use", "labour days", "wheat area"],
+        "wheat": [420.0, 3.0, 12.0, 1.0],
+        "cotton": [530.0, 5.0, 28.0, 0.0],
+        "maize": [310.0, 2.0, 10.0, 0.0],
+        "relation": [">=", "<=", "<=", ">="],
+        "target": [47000.0, 320.0, 1600.0, 30.0],
+        "penalty under": [1.0, 1.0, 1.0, 2.0],
+        "penalty over": [1.0, 1.0, 1.0, 1.0],
+        "priority": [1, 2, 3, 1],
+    })
+    hard = pd.DataFrame({"constraint": ["land"], "wheat": [1.0], "cotton": [1.0], "maize": [1.0],
+                         "relation": ["<="], "rhs": [100.0]})
+    return goals, hard
+
+
+def projects_demo() -> pd.DataFrame:
+    """Five indivisible projects with a value and a cost, for the non-convex Pareto demonstration.
+
+    Indivisibility is the whole point. With 32 possible subsets the efficient frontier is a set of
+    twenty isolated points, several of which sit in dips that no weighted sum can reach: the
+    weighted-sum method finds six of the twenty however finely the weights are scanned, while the
+    ε-constraint method finds all twenty once the grid is fine enough. That gap is the theory made
+    visible, and it is the reason the page offers both.
+    """
+    return pd.DataFrame({
+        "project": ["canal lining", "laser levelling", "drip conversion", "farm pond",
+                    "pumping station"],
+        "value": [60.0, 30.0, 45.0, 20.0, 70.0],
+        "cost": [30.0, 10.0, 25.0, 8.0, 45.0],
+    })
+
+
+def varieties_demo() -> pd.DataFrame:
+    """Five wheat varieties on five criteria, for the multi-criteria pages.
+
+    No variety dominates another — each is best at something — which is what a real shortlist looks
+    like and also why the methods are free to disagree on it. They do: the matrix is built so that
+    TOPSIS and VIKOR part company over the second place, and the winner changes when the weights move
+    by about a tenth, so the sensitivity page has something real to report rather than a reassuring
+    flat line.
+    """
+    return pd.DataFrame({
+        "variety": ["Giza 171", "Sakha 95", "Misr 3", "Shandaweel 1", "Gemmeiza 12"],
+        "yield (t/ha)": [7.2, 6.8, 6.4, 7.0, 6.1],
+        "water need (mm)": [520.0, 470.0, 440.0, 505.0, 430.0],
+        "rust resistance (1-9)": [8.0, 7.0, 6.0, 5.0, 9.0],
+        "seed cost (EGP/ha)": [2600.0, 2400.0, 2100.0, 2500.0, 2300.0],
+        "protein (%)": [12.4, 13.1, 12.8, 11.9, 13.4],
+    })
+
+
+def criteria_influence_demo() -> tuple:
+    """A five-criterion influence matrix for DEMATEL, with a clear split into drivers and driven.
+
+    Water and labour are made to influence much and be influenced little, and income the reverse —
+    income is where the effects of everything else land, which is exactly the finding a planner needs
+    and exactly what an importance weighting cannot show. Returns the criteria and the matrix.
+    """
+    crit = ["water", "soil quality", "labour", "yield", "income"]
+    M = np.array([
+        [0.0, 3.0, 1.0, 4.0, 2.0],      # water drives yield strongly
+        [2.0, 0.0, 1.0, 3.0, 2.0],      # soil quality likewise
+        [1.0, 2.0, 0.0, 3.0, 2.0],      # labour
+        [0.0, 1.0, 1.0, 0.0, 4.0],      # yield feeds income
+        [1.0, 1.0, 2.0, 1.0, 0.0],      # income buys inputs back
+    ])
+    return crit, M
