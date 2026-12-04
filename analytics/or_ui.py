@@ -12,6 +12,10 @@ import streamlit as st
 from analytics import charts as ch
 from analytics import decision as dcn
 from analytics import descriptive as ds
+from analytics import goalprog as gpm
+from analytics import mcdm as mcm
+from analytics import nlp as nlm
+from analytics import opt_report as opr
 from analytics import inventory as ivy
 from analytics import lp as lpm
 from analytics import milp as mim
@@ -121,6 +125,8 @@ def _flat(t):
 
 
 def _grid(df: pd.DataFrame, key: str, label=None, height: int = 220):
+    if not isinstance(df, pd.DataFrame):          # a stale session value of the wrong type
+        raise TypeError(f"The editable table {key!r} was given a {type(df).__name__}, not a table.")
     """An editable grid, so a problem can be typed in or pasted from a spreadsheet."""
     if label:
         st.caption(label)
@@ -161,7 +167,8 @@ def render_operations():
     guided = st.radio(tr("Mode", "الوضع"), ["guided", "expert"], horizontal=True, key="or_mode",
                       format_func=lambda m: tr("🧭 Guided (explanations)", "🧭 موجَّه (مع الشرح)")
                       if m == "guided" else tr("🎛️ Expert (all options)", "🎛️ خبير (كل الخيارات)")) == "guided"
-    pages = ["lp", "integer", "transport", "network", "project", "inventory", "queue", "decision"]
+    pages = ["lp", "integer", "transport", "network", "project", "inventory", "queue", "decision",
+             "nonlinear", "goal", "mcdm"]
     labels = {"lp": tr("📐 Linear programming", "📐 البرمجة الخطية"),
               "integer": tr("🔢 Integer programming", "🔢 البرمجة الصحيحة"),
               "transport": tr("🚚 Transportation & assignment", "🚚 النقل والتخصيص"),
@@ -169,13 +176,17 @@ def render_operations():
               "project": tr("📅 Project management", "📅 إدارة المشروعات"),
               "inventory": tr("📦 Inventory", "📦 المخزون"),
               "queue": tr("⏳ Queues", "⏳ صفوف الانتظار"),
-              "decision": tr("🎲 Decision & risk", "🎲 القرار والمخاطرة")}
+              "decision": tr("🎲 Decision & risk", "🎲 القرار والمخاطرة"),
+              "nonlinear": tr("〰️ Nonlinear programming", "〰️ البرمجة غير الخطية"),
+              "goal": tr("🎯 Goals & trade-offs", "🎯 الأهداف والمقايضات"),
+              "mcdm": tr("⚖️ Multi-criteria choice", "⚖️ القرار متعدد المعايير")}
     page = st.radio(tr("Model", "الأنموذج"), pages, horizontal=True, key="or_page",
                     format_func=lambda p: labels[p], label_visibility="collapsed")
     with guard():
         {"lp": _lp_page, "integer": _int_page, "transport": _tr_page,
          "network": _nw_page, "project": _pj_page, "inventory": _inv_page,
-         "queue": _q_page, "decision": _dec_page}[page](guided)
+         "queue": _q_page, "decision": _dec_page, "nonlinear": _nl_page,
+         "goal": _gp_page, "mcdm": _mc_page}[page](guided)
 
 
 # ==========================================================
@@ -3114,3 +3125,1969 @@ def _dec_sim(guided):
         tr("Drivers", "المحرّكات"): t}, "aetheris_monte_carlo", "or_sim", meth, refs, txt,
         tr("Monte Carlo risk analysis", "تحليل المخاطرة بمونت كارلو"))
     _code(srp.code("simulation"), "or_sim_code")
+
+
+# ==========================================================
+# 9. nonlinear programming  (v2.0.2)
+# ==========================================================
+_NL_EXAMPLES = {
+    "a quadratic bowl": ("(x1 - 3)**2 + 2*(x2 - 1)**2 + x1*x2", [0.0, 0.0],
+                         ("Convex with one optimum — the case where every method agrees and the only "
+                          "question is how fast.",
+                          "محدَّبة بحلٍّ واحد — الحالة التي تتفق فيها كل الطرق ولا يبقى إلا سؤال السرعة.")),
+    "Rosenbrock's valley": ("100*(x2 - x1**2)**2 + (1 - x1)**2", [-1.2, 1.0],
+                            ("The classic ill-conditioned test: the optimum sits in a curved valley, "
+                             "and steepest descent needs hundreds of iterations where Newton needs tens.",
+                             "اختبار سوء التكييف الكلاسيكي: الحل الأمثل في وادٍ منحنٍ، فيحتاج أشدّ "
+                             "الانحدار مئات التكرارات حيث يحتاج نيوتن عشرات.")),
+    "two hills and a saddle": ("x1**4 - 3*x1**2 + x2**2", [1.0, 0.5],
+                               ("Two minima and a saddle between them. The gradient vanishes at all "
+                                "three, so the second-order condition is what tells them apart.",
+                                "حدّان أدنيان ونقطة سرج بينهما. والتدرّج يتلاشى عند الثلاثة، فالشرط "
+                                "من الرتبة الثانية هو ما يفرّق بينها.")),
+    "a production surface": ("-(12*x1**0.5 + 9*x2**0.5 - 0.4*x1 - 0.3*x2)", [4.0, 4.0],
+                             ("Diminishing returns to two inputs, written as a minimisation of the "
+                              "negative profit — the usual shape in production economics.",
+                              "تناقص العوائد لمُدخلين، مكتوباً تصغيراً للربح السالب — الشكل المعتاد "
+                              "في اقتصاديات الإنتاج.")),
+}
+
+
+def _nl_page(guided):
+    sub = st.radio(tr("Problem", "المسألة"),
+                   ["unconstrained", "line", "lagrange", "kkt", "quadratic", "families"],
+                   horizontal=True, key="or_nl_sub",
+                   format_func=lambda s: {"unconstrained": tr("⛰️ Unconstrained", "⛰️ غير مقيدة"),
+                                          "line": tr("📏 Line search", "📏 البحث أحادي البعد"),
+                                          "lagrange": tr("🔗 Lagrange", "🔗 لاغرانج"),
+                                          "kkt": tr("✅ KKT conditions", "✅ شروط KKT"),
+                                          "quadratic": tr("◻️ Quadratic", "◻️ تربيعية"),
+                                          "families": tr("🧩 Special families",
+                                                         "🧩 عائلات خاصة")}[s])
+    {"unconstrained": _nl_free, "line": _nl_line, "lagrange": _nl_lag, "kkt": _nl_kkt,
+     "quadratic": _nl_quad, "families": _nl_fam}[sub](guided)
+
+
+def _nl_fn(key: str, default: str, names_default="x1, x2"):
+    """The shared function-entry box, with its parsed derivatives shown."""
+    txt = st.text_area(tr("The function f(x), in Python notation", "الدالة f(x) بترميز بايثون"),
+                       value=default, height=80, key=f"{key}_txt")
+    nm = st.text_input(tr("Variables, in order", "المتغيرات بالترتيب"), value=names_default,
+                       key=f"{key}_nm")
+    names = [v.strip() for v in str(nm).replace(",", " ").split() if v.strip()]
+    try:
+        fn = nlm.function(txt, names or None)
+    except ValueError as ex_:
+        st.error(str(ex_))
+        return None
+    with st.expander(tr("The function and its exact derivatives", "الدالة ومشتقاتها الدقيقة"),
+                     expanded=False):
+        st.latex(_nl_latex(fn))
+        c1, c2 = st.columns([1, 1])
+        with c1:
+            st.markdown("**" + tr("Gradient", "التدرّج") + "**")
+            _table(_flat(fn.gradient_written()))
+        with c2:
+            st.markdown("**" + tr("Hessian", "مصفوفة هِس") + "**")
+            _table(_flat(fn.hessian_written().reset_index(names="∂²f/∂")))
+        st.caption(tr(
+            "The derivatives are exact symbolic derivatives, not finite differences. That matters for "
+            "Newton's method in particular: a finite-difference Hessian is the usual reason a worked "
+            "example fails to reproduce.",
+            "المشتقات رمزية دقيقة لا فروقاً منتهية. وهذا مهم لطريقة نيوتن خاصة: فمصفوفة هِس بالفروق "
+            "المنتهية هي السبب المعتاد في تعذّر إعادة إنتاج مثالٍ محلول."))
+    return fn
+
+
+def _nl_latex(fn) -> str:
+    import sympy as _sp
+    try:
+        return f"f({', '.join(fn.names)}) = {_sp.latex(fn.expr)}"
+    except (TypeError, ValueError):
+        return fn.written()
+
+
+def _nl_free(guided):
+    if guided:
+        st.info(tr(
+            "Two conditions decide an unconstrained optimum, and both are reported because the first "
+            "alone is not enough: the gradient must vanish, and the Hessian must have the right "
+            "curvature. A point where the gradient vanishes and the curvature is mixed is a saddle "
+            "point, and no stopping rule built on the gradient can tell it from an optimum.",
+            "شرطان يحسمان الحل الأمثل غير المقيد، ويُعرض الاثنان لأن الأول وحده لا يكفي: يجب أن "
+            "يتلاشى التدرّج، وأن يكون لمصفوفة هِس الانحناء الصحيح. والنقطة التي يتلاشى عندها التدرّج "
+            "ويختلط انحناؤها نقطةُ سرج، ولا تستطيع قاعدة توقّفٍ مبنية على التدرّج تمييزها عن الحل "
+            "الأمثل."))
+    pick = st.selectbox(tr("Start from an example", "ابدأ من مثال"), list(_NL_EXAMPLES),
+                        key="or_nl_ex")
+    txt, start, blurb = _NL_EXAMPLES[pick]
+    st.caption(tr(*blurb))
+    fn = _nl_fn("or_nl", txt, ", ".join(f"x{i + 1}" for i in range(2)))
+    if fn is None:
+        return
+    st.markdown("##### " + tr("The analytic route: solve ∇f = 0 and classify",
+                              "الطريق التحليلي: حلّ ∇f = 0 وصنّف"))
+    sp = nlm.stationary_points(fn)
+    if len(sp["table"]):
+        _table(_flat(sp["table"]))
+    for n_ in sp["note"]:
+        st.info(n_)
+    st.markdown("##### " + tr("The iterative route, with its path", "الطريق التكراري ومساره"))
+    c1, c2, c3 = st.columns(3)
+    s0 = c1.text_input(tr("Starting point", "نقطة البداية"),
+                       value=", ".join(str(v) for v in start[:fn.n]) if fn.n <= len(start)
+                       else ", ".join("1" for _ in range(fn.n)), key="or_nl_start")
+    cap = int(c2.number_input(tr("Iteration limit", "حدّ التكرار"), 10, 100000, 500, step=10,
+                              key="or_nl_cap"))
+    tolx = float(c3.select_slider(tr("Gradient tolerance", "تسامح التدرّج"),
+                                  [1e-4, 1e-6, 1e-8, 1e-10, 1e-12], value=1e-8, key="or_nl_tol",
+                                  format_func=lambda v: f"{v:.0e}"))
+    try:
+        x0 = [float(v) for v in str(s0).replace(",", " ").split()]
+        if len(x0) != fn.n:
+            raise ValueError(f"The function has {fn.n} variables but {len(x0)} were given.")
+    except ValueError as ex_:
+        st.error(str(ex_))
+        return
+    cmp = nlm.compare_methods(fn, x0, tol=tolx, cap=cap)
+    _table(_flat(cmp["table"]))
+    for n_ in cmp["note"]:
+        st.info(n_)
+    which = st.radio(tr("Show the path of", "اعرض مسار"), ["newton", "bfgs", "gradient"],
+                     horizontal=True, key="or_nl_which",
+                     format_func=lambda m: {"newton": tr("Newton-Raphson", "نيوتن-رافسون"),
+                                            "bfgs": tr("BFGS", "BFGS"),
+                                            "gradient": tr("steepest descent",
+                                                            "أشدّ الانحدار")}[m])
+    run = cmp["runs"].get(which)
+    if run is None:
+        st.warning(tr("That method did not produce a path on this function.",
+                      "لم تُنتج تلك الطريقة مساراً على هذه الدالة."))
+        return
+    cc = st.columns(4)
+    cc[0].metric(tr("f at the optimum", "قيمة f عند الحل"), f"{run.f:,.8g}")
+    cc[1].metric("‖∇f‖", f"{run.gradient_norm:.3e}")
+    cc[2].metric(tr("Iterations", "التكرارات"), run.iterations)
+    cc[3].metric(tr("Converged", "تقارب"), tr("yes", "نعم") if run.converged else tr("no", "لا"))
+    _table(_flat(run.path.head(60)), height=320)
+    if len(run.path) > 60:
+        st.caption(tr(f"The first 60 of {len(run.path)} iterations are shown; the full path is in the "
+                      "Excel export.",
+                      f"تُعرض أول 60 تكرارة من {len(run.path)}؛ والمسار كامل في تصدير Excel."))
+    _nl_converge_chart(cmp["runs"])
+    if fn.n == 2:
+        _nl_contour(fn, cmp["runs"], which)
+    for n_ in run.note:
+        st.info(n_)
+    txt_i = " ".join(run.note)
+    _insight(txt_i)
+    meth, refs = _methodology("unconstrained", module=opr, method=run.method,
+                              iterations=run.iterations, converged=run.converged, f=run.f,
+                              gnorm=run.gradient_norm, n=fn.n,
+                              agrees=("agrees." in " ".join(run.note)), tag="free")
+    _exports({tr("Path", "المسار"): run.path, tr("Methods", "الطرق"): cmp["table"],
+              tr("Stationary points", "النقاط الحرجة"): sp["table"]},
+             "aetheris_unconstrained", "or_nl", meth, refs, txt_i,
+             tr("Unconstrained optimisation", "الأمثلية غير المقيدة"))
+    _code(opr.code("unconstrained", f=fn.text, start=x0), "or_nl_code")
+
+
+def _nl_converge_chart(runs):
+    fig = go.Figure()
+    for i, (k, r) in enumerate(runs.items()):
+        if r is None or not len(r.path):
+            continue
+        fig.add_trace(go.Scatter(x=r.path["iteration"], y=np.maximum(r.path["‖∇f‖"], 1e-18),
+                                 mode="lines", name=r.method,
+                                 line=dict(color=PAL[i % len(PAL)], width=3)))
+    ch.style_academic(fig, tr("How fast the gradient dies: the whole case for curvature information",
+                              "سرعة تلاشي التدرّج: كل الحجة لمعلومات الانحناء"),
+                      x_title=tr("iteration", "التكرارة"), y_title="‖∇f‖", rtl=is_ar())
+    fig.update_yaxes(type="log")
+    _chart(fig, "or_nl_conv", "convergence")
+    st.caption(tr(
+        "On a log scale a straight line is linear convergence and a curve bending downwards is "
+        "quadratic. Steepest descent gives the straight line, Newton the bend — and the gap between "
+        "them widens as the function becomes more ill-conditioned.",
+        "على المقياس اللوغاريتمي يكون الخط المستقيم تقارباً خطياً والمنحنى الهابط تقارباً تربيعياً. "
+        "فأشدّ الانحدار يعطي المستقيم ونيوتن يعطي الانحناء — وتتسع الفجوة بينهما بزيادة سوء التكييف."))
+
+
+def _nl_contour(fn, runs, which):
+    run = runs.get(which)
+    if run is None or not len(run.path):
+        return
+    xs = run.path[fn.names[0]].to_numpy(float)
+    ys = run.path[fn.names[1]].to_numpy(float)
+    pad = max(np.ptp(xs), np.ptp(ys), 1.0) * 0.35
+    gx = np.linspace(min(xs.min(), -pad) - pad, max(xs.max(), pad) + pad, 110)
+    gy = np.linspace(min(ys.min(), -pad) - pad, max(ys.max(), pad) + pad, 110)
+    Z = np.empty((len(gy), len(gx)))
+    for i, yv in enumerate(gy):
+        for j, xv in enumerate(gx):
+            try:
+                Z[i, j] = fn.f([xv, yv])
+            except (ValueError, FloatingPointError, ZeroDivisionError):
+                Z[i, j] = np.nan
+    finite = Z[np.isfinite(Z)]
+    if finite.size:
+        hi = np.nanpercentile(finite, 97)
+        Z = np.where(Z > hi, hi, Z)
+    fig = go.Figure(go.Contour(x=gx, y=gy, z=Z, ncontours=28, colorscale="Blues",
+                               contours=dict(showlines=True), showscale=False, opacity=0.85))
+    for i, (k, r) in enumerate(runs.items()):
+        if r is None or not len(r.path):
+            continue
+        fig.add_trace(go.Scatter(x=r.path[fn.names[0]], y=r.path[fn.names[1]],
+                                 mode="lines+markers", name=r.method,
+                                 line=dict(color=PAL[i % len(PAL)],
+                                           width=4 if k == which else 2,
+                                           dash=None if k == which else "dot"),
+                                 marker=dict(size=7 if k == which else 4)))
+    ch.style_academic(fig, tr("The search path across the contours", "مسار البحث على خطوط التساوي"),
+                      x_title=fn.names[0], y_title=fn.names[1], rtl=is_ar())
+    _chart(fig, "or_nl_contour", "search_path")
+    st.caption(tr(
+        "Steepest descent turns at a right angle to the contour at every step, which is why it "
+        "zig-zags across an elongated valley instead of running down it. Newton's path cuts across "
+        "because it uses the curvature; that picture is the argument for second derivatives.",
+        "ينعطف أشدّ الانحدار بزاوية قائمة على خط التساوي في كل خطوة، ولهذا يتعرّج عبر الوادي الممتد "
+        "بدل أن يجري فيه. ومسار نيوتن يقطعه لأنه يستخدم الانحناء؛ وهذه الصورة هي الحجة للمشتقات "
+        "الثانية."))
+
+
+def _nl_line(guided):
+    if guided:
+        st.info(tr(
+            "One variable, one interval, and the question of how few evaluations suffice. Golden "
+            "section keeps a constant 61.8% of the interval and reuses one test point, so each "
+            "iteration costs one new evaluation; Fibonacci is optimal when the budget is fixed in "
+            "advance; bisection on the derivative cannot diverge. All three assume the function has a "
+            "single valley on the interval — the assumption to check rather than hope for.",
+            "متغيّر واحد وفترة واحدة والسؤال: كم تقييماً يكفي. فالنسبة الذهبية تُبقي 61.8% ثابتة من "
+            "الفترة وتعيد استخدام نقطة اختبار، فتكلّف كل تكرارة تقييماً جديداً واحداً؛ وفيبوناتشي "
+            "أمثل حين تكون الميزانية محدَّدة مقدماً؛ والتنصيف على المشتقة لا يستطيع التباعد. وتفترض "
+            "الثلاث أن للدالة وادياً واحداً على الفترة — وهو افتراض يُفحص لا يُرجى."))
+    c1, c2, c3 = st.columns(3)
+    txt = c1.text_input(tr("f(x)", "f(x)"), value="(x - 1.3)**2 + 0.5*sin(3*x)", key="or_ls_f")
+    lo = float(c2.number_input(tr("Interval from", "الفترة من"), value=-4.0, key="or_ls_lo"))
+    hi = float(c3.number_input(tr("to", "إلى"), value=5.0, key="or_ls_hi"))
+    rule = st.radio(tr("Rule", "القاعدة"), ["golden", "fibonacci", "bisection"], horizontal=True,
+                    key="or_ls_rule",
+                    format_func=lambda r: {"golden": tr("golden section", "النسبة الذهبية"),
+                                           "fibonacci": tr("Fibonacci", "فيبوناتشي"),
+                                           "bisection": tr("bisection on f′",
+                                                            "التنصيف على f′")}[r])
+    try:
+        fn = nlm.function(txt, ["x"])
+    except ValueError as ex_:
+        st.error(str(ex_))
+        return
+    f1 = lambda t: fn.f([t])
+    d1 = lambda t: float(fn.g([t])[0])
+    try:
+        if rule == "golden":
+            tol = float(st.select_slider(tr("Stop when the interval is narrower than",
+                                            "توقّف عندما تضيق الفترة عن"),
+                                         [1e-2, 1e-4, 1e-6, 1e-8, 1e-10], value=1e-6,
+                                         key="or_ls_tol", format_func=lambda v: f"{v:.0e}"))
+            r = nlm.golden_section(f1, lo, hi, tol=tol)
+            width = float(r["table"]["width"].iloc[-1])
+        elif rule == "fibonacci":
+            n = int(st.slider(tr("Evaluations available", "التقييمات المتاحة"), 4, 60, 20,
+                              key="or_ls_n"))
+            r = nlm.fibonacci_search(f1, lo, hi, n=n)
+            width = float(r["final width"])
+        else:
+            r = nlm.bisection_search(d1, lo, hi)
+            width = float(r["table"]["width"].iloc[-1])
+    except ValueError as ex_:
+        st.warning(str(ex_))
+        return
+    cc = st.columns(4)
+    cc[0].metric(tr("Optimum at", "الحل الأمثل عند"), f"{r['x']:,.8g}")
+    cc[1].metric("f(x*)", f"{f1(r['x']):,.8g}")
+    cc[2].metric(tr("Iterations", "التكرارات"), r.get("iterations", len(r["table"])))
+    cc[3].metric(tr("Final interval", "الفترة النهائية"), f"{width:.3e}")
+    _table(_flat(r["table"].head(40)), height=320)
+    _nl_line_chart(f1, lo, hi, r, rule)
+    if "reference x" in r:
+        st.caption(tr(
+            f"An independent bounded solver puts the optimum at {r['reference x']:,.8g} against "
+            f"{r['x']:,.8g} here — the check that the rule was implemented correctly.",
+            f"يضع حلّالٌ مستقل مقيَّد الحل الأمثل عند {r['reference x']:,.8g} مقابل {r['x']:,.8g} "
+            "هنا — وهو التحقق من صحة تنفيذ القاعدة."))
+    for n_ in r["note"]:
+        st.info(n_)
+    txt_i = " ".join(r["note"])
+    _insight(txt_i)
+    meth, refs = _methodology("linesearch", module=opr,
+                              method={"golden": "golden-section", "fibonacci": "Fibonacci",
+                                      "bisection": "bisection"}[rule],
+                              x=r["x"], iterations=r.get("iterations", len(r["table"])),
+                              evaluations=r.get("evaluations", 0), width=width, tag=rule)
+    _exports({tr("Iterations", "التكرارات"): r["table"]}, "aetheris_line_search", "or_ls", meth,
+             refs, txt_i, tr("One-dimensional search", "البحث أحادي البعد"))
+    _code(opr.code("linesearch"), "or_ls_code")
+
+
+def _nl_line_chart(f1, lo, hi, r, rule):
+    xs = np.linspace(lo, hi, 500)
+    ys = [f1(v) for v in xs]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", name="f(x)",
+                             line=dict(color=PAL[0], width=3)))
+    t = r["table"]
+    for col, nm, colour in (("a", "a", "#999"), ("b", "b", "#999")):
+        if col in t:
+            fig.add_vline(x=float(t[col].iloc[-1]), line_dash="dot", line_color=colour)
+    if "x1" in t and "x2" in t:
+        fig.add_trace(go.Scatter(x=t["x1"], y=t["f(x1)"], mode="markers",
+                                 name=tr("test point x₁", "نقطة الاختبار x₁"),
+                                 marker=dict(color=PAL[2], size=8, symbol="circle-open")))
+        fig.add_trace(go.Scatter(x=t["x2"], y=t["f(x2)"], mode="markers",
+                                 name=tr("test point x₂", "نقطة الاختبار x₂"),
+                                 marker=dict(color=PAL[3], size=8, symbol="square-open")))
+    fig.add_trace(go.Scatter(x=[r["x"]], y=[f1(r["x"])], mode="markers",
+                             name=tr("optimum", "الحل الأمثل"),
+                             marker=dict(color="#c0392b", size=14, symbol="star")))
+    ch.style_academic(fig, tr("The function, the test points and the interval that survived",
+                              "الدالة ونقاط الاختبار والفترة الباقية"),
+                      x_title="x", y_title="f(x)", rtl=is_ar())
+    _chart(fig, f"or_ls_fig_{rule}", "line_search")
+    if "width" in t and len(t) > 2:
+        fig2 = go.Figure(go.Scatter(x=t["iteration"], y=t["width"], mode="lines+markers",
+                                    line=dict(color=PAL[1], width=3)))
+        ch.style_academic(fig2, tr("The interval closing, iteration by iteration",
+                                   "انغلاق الفترة تكرارةً بعد تكرارة"),
+                          x_title=tr("iteration", "التكرارة"), y_title=tr("width", "العرض"),
+                          rtl=is_ar())
+        fig2.update_yaxes(type="log")
+        _chart(fig2, f"or_ls_width_{rule}", "interval_width")
+        st.caption(tr(
+            "A straight line on the log scale means the interval shrinks by a constant factor every "
+            "iteration, which is exactly what the golden section guarantees and why its rate does not "
+            "depend on the function.",
+            "الخط المستقيم على المقياس اللوغاريتمي يعني تقلّص الفترة بمعامل ثابت في كل تكرارة، وهو "
+            "بالضبط ما تضمنه النسبة الذهبية وسبب استقلال معدلها عن الدالة."))
+
+
+def _nl_lag(guided):
+    if guided:
+        st.info(tr(
+            "An equality-constrained optimum is found by forming the Lagrangian L = f − Σ λᵢgᵢ and "
+            "solving for its stationary points. The multipliers are not a by-product: each one is the "
+            "rate at which the optimum would improve if that constraint were relaxed by a unit, which "
+            "is the same shadow price the simplex method reports for a linear programme.",
+            "يُوجد الحل الأمثل المقيَّد بمساواة بتشكيل دالة لاغرانج L = f − Σ λᵢgᵢ والحلّ لنقاطها "
+            "الحرجة. والمضاعفات ليست ناتجاً عرضياً: فكلٌّ منها معدل تحسُّن الحل الأمثل لو خُفِّف ذلك "
+            "القيد بوحدة، وهو السعر الظلي نفسه الذي تعرضه طريقة السمبلكس للبرمجة الخطية."))
+    ex = st.selectbox(tr("Example", "مثال"),
+                      ["utility and a budget", "output and a resource", "distance to a line"],
+                      key="or_lg_ex")
+    presets = {"utility and a budget": ("x**0.5 * y**0.5", "x, y", "2*x + 4*y = 100"),
+               "output and a resource": ("20*x**0.6 * y**0.4", "x, y", "x + y = 50"),
+               "distance to a line": ("(x - 4)**2 + (y - 3)**2", "x, y", "x + 2*y = 6")}
+    f0, nm0, g0 = presets[ex]
+    fn = _nl_fn("or_lg", f0, nm0)
+    if fn is None:
+        return
+    cons = st.text_area(tr("Equality constraints, one per line (g(x) = 0 or lhs = rhs)",
+                           "قيود المساواة، قيدٌ في كل سطر (g(x) = 0 أو طرفٌ = طرف)"),
+                        value=g0, height=90, key="or_lg_c")
+    sense = st.radio(tr("The problem is a", "المسألة"), ["max", "min"], horizontal=True,
+                     key="or_lg_sense",
+                     format_func=lambda s: tr("maximisation", "تعظيم") if s == "max"
+                     else tr("minimisation", "تصغير"))
+    try:
+        r = nlm.lagrange(fn, [c for c in str(cons).splitlines() if c.strip()])
+    except ValueError as ex_:
+        st.error(str(ex_))
+        return
+    st.latex(_nl_lagrangian_latex(r))
+    if not len(r["table"]):
+        st.warning(tr("The system has no real solution, so there is no interior candidate to report.",
+                      "لا حلَّ حقيقياً للنظام، فلا مرشَّح داخلي يُعرض."))
+        return
+    t = r["table"].copy()
+    if len(t) > 1:
+        pick = t["f"].idxmax() if sense == "max" else t["f"].idxmin()
+        t[tr("the chosen candidate", "المرشَّح المختار")] = [i == pick for i in t.index]
+    _table(_flat(t))
+    lam_cols = [c for c in r["table"].columns if c.startswith("λ")]
+    if lam_cols:
+        best = (r["table"]["f"].idxmax() if sense == "max" else r["table"]["f"].idxmin())
+        cc = st.columns(min(len(lam_cols) + 1, 4))
+        cc[0].metric(tr("Objective at the optimum", "دالة الهدف عند الحل"),
+                     f"{r['table']['f'].loc[best]:,.6g}")
+        for i, c in enumerate(lam_cols[:3]):
+            cc[i + 1].metric(f"{c}", f"{r['table'][c].loc[best]:,.6g}")
+        _nl_shadow_check(fn, cons, r, best, lam_cols, sense)
+    for n_ in r["note"]:
+        st.info(n_)
+    txt_i = " ".join(r["note"])
+    _insight(txt_i)
+    meth, refs = _methodology("lagrange", module=opr, candidates=len(r["table"]),
+                              multipliers=[r["table"][c].iloc[0] for c in lam_cols], tag="lag")
+    _exports({tr("Candidates", "المرشَّحون"): r["table"]}, "aetheris_lagrange", "or_lg", meth, refs,
+             txt_i, tr("Lagrange multipliers", "مضاعفات لاغرانج"))
+    _code(opr.code("lagrange"), "or_lg_code")
+
+
+def _nl_lagrangian_latex(r) -> str:
+    import sympy as _sp
+    try:
+        return "L = " + _sp.latex(_sp.sympify(r["lagrangian"]))
+    except (TypeError, ValueError, _sp.SympifyError):
+        return "L = " + str(r["lagrangian"])
+
+
+def _nl_shadow_check(fn, cons, r, best, lam_cols, sense):
+    """Confirm each multiplier numerically by relaxing its own constraint a little."""
+    lines = [c for c in str(cons).splitlines() if c.strip()]
+    rows = []
+    for i, line in enumerate(lines[:len(lam_cols)]):
+        if "=" not in line:
+            continue
+        lhs, rhs = line.split("=", 1)
+        try:
+            base = float(eval(rhs, {"__builtins__": {}}, {}))
+        except (ValueError, SyntaxError, NameError, TypeError, ZeroDivisionError):
+            continue
+        h = max(abs(base) * 1e-4, 1e-4)
+        try:
+            up = nlm.lagrange(fn, [f"{lhs}= {base + h}" if j == i else lines[j]
+                                   for j in range(len(lines))])
+        except ValueError:
+            continue
+        if not len(up["table"]):
+            continue
+        pick = up["table"]["f"].idxmax() if sense == "max" else up["table"]["f"].idxmin()
+        slope = (float(up["table"]["f"].loc[pick]) - float(r["table"]["f"].loc[best])) / h
+        rows.append({"constraint": line.strip(), "multiplier": float(r["table"][lam_cols[i]].loc[best]),
+                     "numerical ∂f*/∂b": slope,
+                     "difference": abs(slope - float(r["table"][lam_cols[i]].loc[best]))})
+    if rows:
+        st.markdown("##### " + tr("The multiplier is a shadow price — checked, not asserted",
+                                  "المضاعف سعرٌ ظلي — مفحوصاً لا مُدّعى"))
+        _table(_flat(pd.DataFrame(rows)))
+        st.caption(tr(
+            "The right-hand side of each constraint was raised by a small amount and the problem solved "
+            "again; the change in the optimum divided by that amount is what the multiplier claims to "
+            "be. The two columns agreeing is the check.",
+            "رُفع الطرف الأيمن لكل قيد بمقدارٍ صغير وأُعيد حلّ المسألة؛ وتغيّرُ الحل الأمثل مقسوماً "
+            "على ذلك المقدار هو ما يدّعيه المضاعف. واتفاق العمودين هو التحقق."))
+
+
+def _nl_kkt(guided):
+    if guided:
+        st.info(tr(
+            "With inequalities the conditions become Karush-Kuhn-Tucker's, and the page is built around "
+            "checking them rather than around the solve. Four conditions are reported separately: "
+            "stationarity, feasibility, the sign of the multipliers, and complementary slackness — the "
+            "condition that a constraint either binds or carries a zero multiplier and never both.",
+            "مع المتباينات تصير الشروط شروطَ كاروش-كون-تاكر، والصفحة مبنية على فحصها لا على الحل. "
+            "وتُعرض أربعة شروط منفصلة: السكونية، والجدوى، وإشارة المضاعفات، والتراخي التكاملي — وهو "
+            "الشرط القائل إن القيد إما مُلزِم أو يحمل مضاعفاً صفرياً ولا يكون الأمران معاً."))
+    fn = _nl_fn("or_kk", "(x1 - 4)**2 + (x2 - 3)**2", "x1, x2")
+    if fn is None:
+        return
+    c1, c2 = st.columns(2)
+    ineq = c1.text_area(tr("Inequalities, one per line (g(x) ≤ 0, or write lhs <= rhs)",
+                           "المتباينات، واحدة في كل سطر (g(x) ≤ 0 أو اكتب طرفاً <= طرفاً)"),
+                        value="x1 + x2 <= 5\n2*x1 + x2 <= 8", height=110, key="or_kk_i")
+    eq = c2.text_area(tr("Equalities, one per line (optional)", "قيود المساواة (اختيارية)"),
+                      value="", height=110, key="or_kk_e")
+    c1, c2 = st.columns(2)
+    nonneg = c1.checkbox(tr("Variables must be non-negative", "المتغيرات غير سالبة"), value=True,
+                         key="or_kk_nn")
+    s0 = c2.text_input(tr("Starting point", "نقطة البداية"),
+                       value=", ".join("1" for _ in range(fn.n)), key="or_kk_s")
+    try:
+        x0 = [float(v) for v in str(s0).replace(",", " ").split()]
+        r = nlm.kkt(fn, [l for l in str(ineq).splitlines() if l.strip()],
+                    [l for l in str(eq).splitlines() if l.strip()],
+                    start=x0 if len(x0) == fn.n else None,
+                    bounds=[(0, None)] * fn.n if nonneg else None)
+    except (ValueError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    cc = st.columns(3)
+    cc[0].metric(tr("f at the optimum", "قيمة f عند الحل"), f"{r['f']:,.8g}")
+    cc[1].metric(tr("Point", "النقطة"), ", ".join(f"{v:,.4g}" for v in r["x"]))
+    cc[2].metric(tr("All four conditions", "الشروط الأربعة"),
+                 tr("hold", "متحققة") if bool(r["checks"]["satisfied"].all())
+                 else tr("do NOT hold", "غير متحققة"))
+    st.markdown("##### " + tr("The four conditions, each with its residual",
+                              "الشروط الأربعة وبواقيها"))
+    _table(_flat(r["checks"]))
+    st.markdown("##### " + tr("Each constraint, and whether it binds", "كل قيد وهل هو مُلزِم"))
+    _table(_flat(r["table"]))
+    if len(r["table"]):
+        _nl_kkt_chart(r)
+    cvx = nlm.convexity(fn, points=np.atleast_2d(r["x"]) if fn.n > 2 else None)
+    st.caption(cvx["verdict"])
+    for n_ in r["note"]:
+        st.info(n_)
+    txt_i = " ".join(r["note"])
+    _insight(txt_i)
+    meth, refs = _methodology("kkt", module=opr, satisfied=bool(r["checks"]["satisfied"].all()),
+                              binding=r["table"].loc[r["table"]["status"] == "binding",
+                                                     "constraint"].tolist(),
+                              slack=r["table"].loc[r["table"]["status"] == "slack",
+                                                   "constraint"].tolist(),
+                              x=r["x"], f=r["f"], convex=cvx["strictly convex"], tag="kkt")
+    _exports({tr("Conditions", "الشروط"): r["checks"], tr("Constraints", "القيود"): r["table"]},
+             "aetheris_kkt", "or_kk", meth, refs, txt_i, tr("KKT conditions", "شروط KKT"))
+    _code(opr.code("kkt"), "or_kk_code")
+
+
+def _nl_kkt_chart(r):
+    t = r["table"]
+    fig = go.Figure(go.Bar(x=t["constraint"].astype(str), y=t["multiplier"].fillna(0),
+                           marker_color=[PAL[0] if s == "binding" else "#bbb"
+                                         for s in t["status"]],
+                           text=[s for s in t["status"]], textposition="outside"))
+    ch.style_academic(fig, tr("The multipliers: a slack constraint must carry exactly zero",
+                              "المضاعفات: القيد المتراخي يحمل صفراً بالضبط"),
+                      x_title="", y_title=tr("multiplier", "المضاعف"), rtl=is_ar())
+    _chart(fig, "or_kk_mult", "kkt_multipliers")
+    st.caption(tr(
+        "That pattern is complementary slackness drawn: every grey bar sits at zero, because a "
+        "constraint with room to spare is worth nothing at the margin. A grey bar away from zero would "
+        "mean the solve had not converged.",
+        "هذا النمط هو التراخي التكاملي مرسوماً: فكل عمودٍ رمادي عند الصفر، لأن القيد الذي فيه فسحةٌ لا "
+        "يساوي شيئاً عند الحد. والعمود الرمادي بعيداً عن الصفر يعني أن الحل لم يتقارب."))
+
+
+def _nl_quad(guided):
+    if guided:
+        st.info(tr(
+            "The quadratic programme is the one nonlinear family with a complete and usable theory, so "
+            "the first thing reported is the definiteness of Q: positive semi-definite makes the "
+            "problem convex, the KKT conditions sufficient and the optimum global. Mean-variance "
+            "portfolios, constrained least squares and MOTAD are all this problem in different "
+            "clothes.",
+            "البرمجة التربيعية هي العائلة غير الخطية الوحيدة ذات النظرية الكاملة القابلة للاستخدام، "
+            "فأول ما يُعرض هو تحديد إشارة Q: فموجبة نصف التحديد تجعل المسألة محدَّبة وشروط KKT كافية "
+            "والحل الأمثل شاملاً. ومحافظ المتوسط-التباين والمربعات الصغرى المقيَّدة وMOTAD كلها هذه "
+            "المسألة في ثيابٍ مختلفة."))
+    n = int(st.slider(tr("Number of variables", "عدد المتغيرات"), 2, 6, 2, key="or_qp_n"))
+    nm = [f"x{i + 1}" for i in range(n)]
+    st.markdown("##### " + tr("The objective ½xᵀQx + cᵀx", "دالة الهدف ½xᵀQx + cᵀx"))
+    base_q = np.eye(n) * 2.0
+    if n == 2:
+        base_q = np.array([[2.0, 0.5], [0.5, 1.0]])
+    Qd = _grid(pd.DataFrame(base_q, index=nm, columns=nm).reset_index(names="Q"), "or_qp_q",
+               height=40 + 36 * n)
+    cd = _grid(pd.DataFrame({"variable": nm, "c": [-3.0] + [-1.0] * (n - 1),
+                             "lower": [0.0] * n, "upper": [np.inf] * n}), "or_qp_c",
+               height=40 + 36 * n)
+    st.markdown("##### " + tr("Constraints", "القيود"))
+    cons = _grid(pd.DataFrame({**{v: [1.0] * 1 for v in nm}, "relation": ["="], "rhs": [1.0]}),
+                 "or_qp_a", height=120)
+    sense = st.radio(tr("Objective", "دالة الهدف"), ["min", "max"], horizontal=True, key="or_qp_s",
+                     format_func=lambda s: tr("minimise", "تصغير") if s == "min"
+                     else tr("maximise", "تعظيم"))
+    try:
+        Q = Qd[nm].to_numpy(float)
+        c = cd["c"].to_numpy(float)
+        lo = cd["lower"].to_numpy(float)
+        up = cd["upper"].to_numpy(float)
+        rows = cons.dropna(subset=["rhs"])
+        A_ub, b_ub, A_eq, b_eq = [], [], [], []
+        for _, row in rows.iterrows():
+            coef = [float(row[v]) for v in nm]
+            rel = str(row["relation"]).strip()
+            if rel == "<=":
+                A_ub.append(coef); b_ub.append(float(row["rhs"]))
+            elif rel == ">=":
+                A_ub.append([-v for v in coef]); b_ub.append(-float(row["rhs"]))
+            else:
+                A_eq.append(coef); b_eq.append(float(row["rhs"]))
+        r = nlm.quadratic(Q, c, A=A_ub or None, b=b_ub or None, Aeq=A_eq or None, beq=b_eq or None,
+                          lower=lo, upper=up, names=nm, sense=sense)
+    except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    cc = st.columns(3)
+    cc[0].metric(tr("Optimal value", "القيمة المثلى"), f"{r['value']:,.8g}")
+    cc[1].metric(tr("Curvature", "الانحناء"), r["curvature"].split(" (")[0])
+    cc[2].metric(tr("Smallest eigenvalue of Q", "أصغر قيمة ذاتية لـQ"),
+                 f"{float(r['eigenvalues'].min()):,.6g}")
+    _table(_flat(r["table"]))
+    _table(_flat(r["eigenvalues"].to_frame(tr("eigenvalue of Q", "قيمة ذاتية لـQ"))))
+    if n == 2:
+        _nl_quad_chart(Q, c, r, nm, sense, A_ub, b_ub, A_eq, b_eq, lo, up)
+    for n_ in r["note"]:
+        st.info(n_)
+    txt_i = " ".join(r["note"])
+    _insight(txt_i)
+    meth, refs = _methodology("quadratic", module=opr, curvature=r["curvature"], value=r["value"],
+                              global_opt=r["curvature"].startswith("convex"), tag="qp")
+    _exports({tr("Solution", "الحل"): r["table"],
+              tr("Eigenvalues", "القيم الذاتية"): r["eigenvalues"].to_frame("eigenvalue")},
+             "aetheris_quadratic", "or_qp", meth, refs, txt_i,
+             tr("Quadratic programming", "البرمجة التربيعية"))
+    _code(opr.code("quadratic"), "or_qp_code")
+
+
+def _nl_quad_chart(Q, c, r, nm, sense, A_ub, b_ub, A_eq, b_eq, lo, up):
+    x = r["x"]
+    pad = max(1.0, float(np.abs(x).max()) * 1.6)
+    g = np.linspace(min(0.0, float(lo.min())) - 0.2, pad, 160)
+    s = 1.0 if sense == "min" else -1.0
+    Z = np.array([[0.5 * (np.array([a, b]) @ (s * Q) @ np.array([a, b]))
+                   + (s * c) @ np.array([a, b]) for a in g] for b in g])
+    fig = go.Figure(go.Contour(x=g, y=g, z=Z, ncontours=26, colorscale="Blues", showscale=False,
+                               opacity=0.85))
+    for coef, rhs, dash in [(a, b, "solid") for a, b in zip(A_ub, b_ub)] \
+            + [(a, b, "dash") for a, b in zip(A_eq, b_eq)]:
+        a1, a2 = float(coef[0]), float(coef[1])
+        if abs(a2) > 1e-12:
+            fig.add_trace(go.Scatter(x=g, y=(rhs - a1 * g) / a2, mode="lines",
+                                     line=dict(color="#c0392b", width=2, dash=dash),
+                                     name=f"{a1:g}{nm[0]} + {a2:g}{nm[1]} = {rhs:g}"))
+        elif abs(a1) > 1e-12:
+            fig.add_vline(x=rhs / a1, line_color="#c0392b", line_dash=dash)
+    fig.add_trace(go.Scatter(x=[x[0]], y=[x[1]], mode="markers",
+                             name=tr("optimum", "الحل الأمثل"),
+                             marker=dict(color="#111", size=15, symbol="star")))
+    ch.style_academic(fig, tr("The quadratic surface, the constraints and the optimum",
+                              "السطح التربيعي والقيود والحل الأمثل"),
+                      x_title=nm[0], y_title=nm[1], rtl=is_ar())
+    _chart(fig, "or_qp_fig", "quadratic")
+    st.caption(tr(
+        "Closed elliptical contours mean Q is positive definite and the problem convex; contours that "
+        "open out into a saddle mean it is indefinite, and then the star is a local optimum and nothing "
+        "more.",
+        "خطوط التساوي الإهليلية المغلقة تعني أن Q موجبة التحديد والمسألة محدَّبة؛ وانفتاحها إلى سرج "
+        "يعني أنها غير محدَّدة الإشارة، وتكون النجمة حينها حلاًّ أمثل محلياً لا أكثر."))
+
+
+def _nl_fam(guided):
+    which = st.radio(tr("Family", "العائلة"), ["separable", "fractional", "geometric"],
+                     horizontal=True, key="or_fm_w",
+                     format_func=lambda w: {"separable": tr("Separable", "قابلة للفصل"),
+                                            "fractional": tr("Fractional (a ratio)",
+                                                              "كسرية (نسبة)"),
+                                            "geometric": tr("Geometric (posynomial)",
+                                                             "هندسية (كثيرة حدود موجبة)")}[w])
+    if which == "separable":
+        if guided:
+            st.info(tr(
+                "When the objective is a sum of functions of single variables, each curve can be "
+                "replaced by line segments and the whole problem becomes a linear programme. The page "
+                "solves it both ways, so the cost of the approximation is a number rather than an "
+                "assumption.",
+                "عندما تكون دالة الهدف مجموع دوالٍ لمتغيرات مفردة، يمكن استبدال كل منحنى بقطعٍ "
+                "مستقيمة فتصير المسألة كلها برمجةً خطية. والصفحة تحلّها بالطريقتين، فتكون تكلفة "
+                "التقريب رقماً لا افتراضاً."))
+        d = _grid(pd.DataFrame({"activity": ["wheat", "cotton", "maize"],
+                                "return curve f(x)": ["10*sqrt(x)", "14*sqrt(x)",
+                                                      "8*x - 0.05*x**2"]}),
+                  "or_sep_g", height=170)
+        c1, c2 = st.columns(2)
+        limit = float(c1.number_input(tr("Resource available", "المورد المتاح"), 1.0, value=100.0,
+                                      key="or_sep_l"))
+        seg = int(c2.slider(tr("Segments per curve", "القطع لكل منحنى"), 10, 1000, 200, step=10,
+                            key="or_sep_s"))
+        try:
+            d = d.dropna(subset=["return curve f(x)"])
+            r = nlm.separable(d["return curve f(x)"].tolist(), limit,
+                              names=d["activity"].astype(str).tolist(), grid=seg)
+        except (ValueError, KeyError, TypeError) as ex_:
+            st.error(str(ex_))
+            return
+        cc = st.columns(3)
+        cc[0].metric(tr("Exact optimum", "الحل الدقيق"), f"{r['exact value']:,.6f}")
+        cc[1].metric(tr("Piecewise-linear", "الخطي المتقطع"), f"{r['piecewise value']:,.6f}")
+        cc[2].metric(tr("Gap", "الفرق"), f"{r['gap']:.3e}")
+        _table(_flat(r["table"]))
+        _nl_sep_chart(d, r, limit)
+        meth_kind, kw = "separable", dict(segments=seg, gap=r["gap"], exact=r["exact value"])
+        sheets = {tr("Allocation", "التوزيع"): r["table"]}
+    elif which == "fractional":
+        if guided:
+            st.info(tr(
+                "A ratio objective — output per unit of water, cost per tonne, return per unit of risk "
+                "— is not linear, but the Charnes-Cooper substitution turns it into an ordinary linear "
+                "programme. The same transformation underlies data envelopment analysis.",
+                "دالة الهدف النسبية — المخرج لكل وحدة ماء، والتكلفة للطن، والعائد لكل وحدة مخاطرة — "
+                "ليست خطية، لكن تعويض تشارنز-كوبر يحوّلها إلى برمجة خطية عادية. والتحويل نفسه يقوم "
+                "تحت تحليل مغلف البيانات."))
+        d = _grid(pd.DataFrame({"variable": ["x1", "x2"], "numerator": [3.0, 2.0],
+                                "denominator": [1.0, 1.0]}), "or_fr_v", height=130)
+        c1, c2 = st.columns(2)
+        nk = float(c1.number_input(tr("Constant in the numerator", "ثابت البسط"), value=0.0,
+                                   key="or_fr_nk"))
+        dk = float(c2.number_input(tr("Constant in the denominator", "ثابت المقام"), value=3.0,
+                                   key="or_fr_dk"))
+        cons = _grid(pd.DataFrame({"x1": [1.0, 1.0], "x2": [1.0, 0.0], "relation": ["<=", "<="],
+                                   "rhs": [4.0, 2.0]}), "or_fr_c", height=130)
+        try:
+            d = d.dropna(subset=["numerator"])
+            rows = cons.dropna(subset=["rhs"])
+            r = nlm.fractional(d["numerator"].to_numpy(float), d["denominator"].to_numpy(float),
+                               rows[["x1", "x2"]].to_numpy(float), rows["rhs"].to_numpy(float),
+                               rel=rows["relation"].astype(str).tolist(),
+                               names=d["variable"].astype(str).tolist(), num_k=nk, den_k=dk)
+        except (ValueError, KeyError) as ex_:
+            st.error(str(ex_))
+            return
+        cc = st.columns(4)
+        cc[0].metric(tr("Best ratio", "أفضل نسبة"), f"{r['ratio']:,.6f}")
+        cc[1].metric(tr("Numerator", "البسط"), f"{r['numerator']:,.4f}")
+        cc[2].metric(tr("Denominator", "المقام"), f"{r['denominator']:,.4f}")
+        cc[3].metric("t = 1/(dᵀx + β)", f"{r['t']:,.6f}")
+        _table(_flat(r["table"]))
+        st.success(tr(
+            f"The ratio from the recovered solution and the transformed programme's objective agree"
+            f"{'' if r['agrees'] else ' — they do NOT'}: {r['ratio']:,.8g} against "
+            f"{r['objective of the transformed LP']:,.8g}.",
+            f"النسبة من الحل المستعاد ودالة هدف البرنامج المحوَّل "
+            f"{'متفقتان' if r['agrees'] else 'غير متفقتين'}: {r['ratio']:,.8g} مقابل "
+            f"{r['objective of the transformed LP']:,.8g}."))
+        meth_kind, kw = "fractional", dict(ratio=r["ratio"], numerator=r["numerator"],
+                                           denominator=r["denominator"], agrees=r["agrees"])
+        sheets = {tr("Solution", "الحل"): r["table"]}
+    else:
+        if guided:
+            st.info(tr(
+                "A posynomial — a sum of products of powers, with every coefficient positive — becomes "
+                "convex under x = e^z, so the optimum found is global. Design problems of the 'least "
+                "material for a given volume' kind are the classic application, and the shares each "
+                "term takes at the optimum are the method's real output.",
+                "كثيرة الحدود الموجبة — مجموع حواصل ضرب القوى بمعاملات موجبة كلها — تصير محدَّبة "
+                "بوضع x = e^z، فيكون الحل الموجود شاملاً. ومسائل التصميم من نوع «أقل مادة لحجمٍ "
+                "معلوم» هي التطبيق الكلاسيكي، والأنصبة التي يأخذها كل حدٍّ عند الحل هي المخرج "
+                "الحقيقي للطريقة."))
+        nv = int(st.slider(tr("Variables", "المتغيرات"), 1, 5, 3, key="or_ge_n"))
+        cols = [f"exponent of x{i + 1}" for i in range(nv)]
+        default = pd.DataFrame({"coefficient": [40.0, 20.0, 20.0, 10.0],
+                                **{cols[i]: [[-1, 1, 1, 0][min(i, 3)] if nv > i else 0] * 4
+                                   for i in range(nv)}})
+        if nv == 3:
+            default = pd.DataFrame({"coefficient": [40.0, 20.0, 20.0, 10.0],
+                                    cols[0]: [-1.0, 1.0, 1.0, 0.0],
+                                    cols[1]: [-1.0, 1.0, 0.0, 1.0],
+                                    cols[2]: [-1.0, 0.0, 1.0, 1.0]})
+        d = _grid(default, "or_ge_t", height=40 + 36 * 5)
+        try:
+            d = d.dropna(subset=["coefficient"])
+            terms = [(float(row["coefficient"]), [float(row[c]) for c in cols])
+                     for _, row in d.iterrows()]
+            r = nlm.geometric(terms, names=[f"x{i + 1}" for i in range(nv)])
+        except (ValueError, KeyError) as ex_:
+            st.error(str(ex_))
+            return
+        cc = st.columns(3)
+        cc[0].metric(tr("Optimal value", "القيمة المثلى"), f"{r['value']:,.6f}")
+        cc[1].metric(tr("Degree of difficulty", "درجة الصعوبة"), r["degree of difficulty"])
+        cc[2].metric(tr("Variables at the optimum", "المتغيرات عند الحل"),
+                     ", ".join(f"{v:,.4g}" for v in r["x"]))
+        _table(_flat(r["table"]))
+        fig = go.Figure(go.Bar(x=r["table"]["term"], y=r["table"]["share of the total"],
+                               marker_color=PAL[0],
+                               text=[f"{100 * v:.1f}%" for v in r["table"]["share of the total"]],
+                               textposition="outside"))
+        ch.style_academic(fig, tr("The share each term takes at the optimum — the dual variables",
+                                  "نصيب كل حدٍّ عند الحل الأمثل — متغيرات الثنوي"),
+                          x_title="", y_title=tr("share", "النصيب"), rtl=is_ar())
+        _chart(fig, "or_ge_fig", "geometric_shares")
+        st.caption(tr(
+            "These shares are the dual variables of the geometric programme, and the classical "
+            "solution method solves for them rather than for the variables. At a degree of difficulty "
+            "of zero they follow from the exponents alone, with no iteration at all.",
+            "هذه الأنصبة هي متغيرات الثنوي للبرمجة الهندسية، وطريقة الحل الكلاسيكية تحلّ لها لا "
+            "للمتغيرات. وعند درجة صعوبةٍ صفرية تتبع من الأُسُس وحدها بلا تكرارٍ أصلاً."))
+        meth_kind, kw = "geometric", dict(value=r["value"], dod=r["degree of difficulty"],
+                                          shares=list(r["shares"]))
+        sheets = {tr("Terms", "الحدود"): r["table"]}
+    for n_ in r["note"]:
+        st.info(n_)
+    txt_i = " ".join(r["note"])
+    _insight(txt_i)
+    meth, refs = _methodology(meth_kind, module=opr, tag=which, **kw)
+    _exports(sheets, f"aetheris_{which}", f"or_fm_{which}", meth, refs, txt_i,
+             {"separable": tr("Separable programming", "البرمجة القابلة للفصل"),
+              "fractional": tr("Fractional programming", "البرمجة الكسرية"),
+              "geometric": tr("Geometric programming", "البرمجة الهندسية")}[which])
+    _code(opr.code(which), f"or_fm_code_{which}")
+
+
+def _nl_sep_chart(d, r, limit):
+    fig = go.Figure()
+    xs = np.linspace(0, limit, 200)
+    import sympy as _sp
+    for i, (_, row) in enumerate(d.iterrows()):
+        try:
+            f = _sp.lambdify(_sp.Symbol("x"),
+                             _sp.sympify(str(row["return curve f(x)"]).replace("^", "**")), "numpy")
+            fig.add_trace(go.Scatter(x=xs, y=[float(f(v)) for v in xs], mode="lines",
+                                     name=str(row["activity"]),
+                                     line=dict(color=PAL[i % len(PAL)], width=3)))
+        except (TypeError, ValueError, _sp.SympifyError):
+            continue
+    for i, (_, row) in enumerate(r["table"].iterrows()):
+        fig.add_vline(x=float(row["exact solution"]), line_dash="dot",
+                      line_color=PAL[i % len(PAL)])
+    ch.style_academic(fig, tr("The response curves and where the resource was put",
+                              "منحنيات الاستجابة وموضع المورد"),
+                      x_title=tr("resource to the activity", "المورد للنشاط"),
+                      y_title=tr("return", "العائد"), rtl=is_ar())
+    _chart(fig, "or_sep_fig", "separable")
+    st.caption(tr(
+        "At the optimum the slopes of the curves are equal at the chosen points wherever the resource "
+        "is shared — the marginal return per unit must be the same everywhere, or moving a unit would "
+        "pay. That equality is the economic content of the solution and the quickest way to check it.",
+        "عند الحل الأمثل تتساوى ميول المنحنيات عند النقاط المختارة حيث يُتقاسم المورد — فالعائد "
+        "الحدّي للوحدة يجب أن يكون واحداً في كل مكان، وإلا لكان نقل وحدةٍ مُربحاً. وهذا التساوي هو "
+        "المحتوى الاقتصادي للحل وأسرع طريقة لفحصه."))
+
+
+# ==========================================================
+# 10. goal programming & multi-objective  (v2.0.2)
+# ==========================================================
+def _gp_page(guided):
+    sub = st.radio(tr("Approach", "المنهج"), ["goals", "multi"], horizontal=True, key="or_gp_sub",
+                   format_func=lambda s: tr("🎯 Goal programming", "🎯 برمجة الأهداف") if s == "goals"
+                   else tr("📈 Pareto frontier", "📈 حدود باريتو"))
+    (_gp_goals if sub == "goals" else _gp_multi)(guided)
+
+
+def _gp_demo():
+    return smp.crop_goals_demo()
+
+
+def _gp_goals(guided):
+    if guided:
+        st.info(tr(
+            "Several targets that cannot all be met. A deviation variable turns each target into a "
+            "constraint plus a penalty, so the model never reports infeasibility for a missed target — "
+            "it reports the miss, and the size of the miss is the finding. The three forms below trade "
+            "the goals off differently, and they generally give different plans from the same data.",
+            "عدة مستهدفات لا يمكن تحقيقها كلها. ومتغيّر الانحراف يحوّل كل مستهدف إلى قيدٍ وعقوبة، "
+            "فلا يعرض الأنموذج عدم جدوى لمستهدفٍ فائت — بل يعرض الفوات، ومقدار الفوات هو النتيجة. "
+            "والصور الثلاث أدناه تقايض بين الأهداف بطرقٍ مختلفة، وتعطي عادةً خططاً مختلفة من "
+            "البيانات نفسها."))
+    if st.button(tr("↩️ Load the farm example", "↩️ تحميل مثال المزرعة"), key="or_gp_load"):
+        g0, c0 = _gp_demo()
+        st.session_state["or_gp_gdata"] = g0
+        st.session_state["or_gp_cdata"] = c0
+    g0, c0 = _gp_demo()
+    st.markdown("##### " + tr("The goals", "الأهداف"))
+    gd = _grid(st.session_state.get("or_gp_gdata", g0).copy(), "or_gp_g", height=230)
+    st.markdown("##### " + tr("Hard constraints that cannot be violated",
+                              "القيود الصارمة التي لا تُخترق"))
+    cd = _grid(st.session_state.get("or_gp_cdata", c0).copy(), "or_gp_c", height=140)
+    c1, c2 = st.columns(2)
+    norm = c1.checkbox(tr("Normalise the deviations by their targets",
+                          "نسِّب الانحرافات إلى مستهدفاتها"), value=True, key="or_gp_norm")
+    show_all = c2.checkbox(tr("Compare all four forms", "قارن الصور الأربع"), value=True,
+                           key="or_gp_all")
+    try:
+        var_cols = [c for c in gd.columns if c not in ("goal", "relation", "target", "penalty under",
+                                                       "penalty over", "priority")]
+        gd = gd.dropna(subset=["target"])
+        g = gpm.goals(gd[var_cols].to_numpy(float), gd["target"].to_numpy(float),
+                      relations=gd["relation"].astype(str).str.strip().tolist(),
+                      weights_under=gd["penalty under"].to_numpy(float),
+                      weights_over=gd["penalty over"].to_numpy(float),
+                      priorities=gd["priority"].to_numpy(int),
+                      labels=gd["goal"].astype(str).tolist(), names=var_cols,
+                      A=cd[var_cols].to_numpy(float) if len(cd.dropna(subset=["rhs"])) else None,
+                      rel=cd.dropna(subset=["rhs"])["relation"].astype(str).str.strip().tolist()
+                      or None,
+                      b=cd.dropna(subset=["rhs"])["rhs"].to_numpy(float) if len(
+                          cd.dropna(subset=["rhs"])) else None,
+                      rows=cd.dropna(subset=["rhs"])["constraint"].astype(str).tolist() or None)
+    except (ValueError, KeyError) as ex_:
+        st.error(str(ex_))
+        return
+    with st.expander(tr("How the goals were read", "كيف قُرئت الأهداف"), expanded=False):
+        _table(_flat(g.table()))
+        st.caption(tr(
+            "Note the penalties: an 'at least' goal has its overshoot penalty set to zero and an 'at "
+            "most' goal its shortfall penalty, because penalising both would quietly turn the target "
+            "into an equality and over-constrain the plan. That is the commonest error in a goal "
+            "programme.",
+            "لاحظ العقوبات: فهدف «على الأقل» تُصفَّر عقوبة تجاوزه، وهدف «على الأكثر» تُصفَّر عقوبة "
+            "نقصه، لأن معاقبة الطرفين تحوّل المستهدف خفيةً إلى مساواة وتُفرط في تقييد الخطة. وهذا "
+            "أشيع خطأ في برمجة الأهداف."))
+    methods = ["weighted", "lexicographic", "chebyshev", "fuzzy"] if show_all else \
+        [st.radio(tr("Form", "الصورة"), ["weighted", "lexicographic", "chebyshev", "fuzzy"],
+                  horizontal=True, key="or_gp_m",
+                  format_func=lambda m: {"weighted": tr("weighted", "موزونة"),
+                                         "lexicographic": tr("lexicographic (priorities)",
+                                                              "تسلسلية (أولويات)"),
+                                         "chebyshev": tr("min-max", "الحد الأدنى-الأعظم"),
+                                         "fuzzy": tr("fuzzy", "ضبابية")}[m])]
+    tol = None
+    if "fuzzy" in methods:
+        tol = np.maximum(np.abs(g.targets) * float(st.slider(
+            tr("Fuzzy tolerance, as a share of each target", "التسامح الضبابي كنسبة من كل مستهدف"),
+            0.05, 1.0, 0.25, 0.05, key="or_gp_tol")), 1.0)
+    out, plans = {}, {}
+    for m in methods:
+        try:
+            if m == "weighted":
+                r = gpm.weighted(g, normalise=norm)
+            elif m == "lexicographic":
+                r = gpm.lexicographic(g)
+            elif m == "chebyshev":
+                r = gpm.chebyshev(g, normalise=norm)
+            else:
+                r = gpm.fuzzy(g, tolerances=tol)
+        except ValueError as ex_:
+            st.warning(f"{m}: {ex_}")
+            continue
+        out[m] = r
+        plans[m] = r["x"]
+    if not out:
+        return
+    if len(out) > 1:
+        st.markdown("##### " + tr("The plans each form proposes", "الخطط التي تقترحها كل صورة"))
+        comp = pd.DataFrame(plans, index=g.names).T.reset_index(names=tr("form", "الصورة"))
+        _table(_flat(comp))
+        _gp_compare_chart(out, g)
+        same = all(np.allclose(list(plans.values())[0], v, atol=1e-6) for v in plans.values())
+        st.caption(tr(
+            "The forms agree on the plan, which means the goals are not in enough conflict for the "
+            "choice of form to matter here."
+            if same else
+            "The forms disagree, and the disagreement is the result: the weighted form answers for the "
+            "total, the lexicographic for the ordering, and min-max and fuzzy for the worst-treated "
+            "goal. Which is right is the planner's choice, not the model's.",
+            "تتفق الصور على الخطة، ومعنى ذلك أن الأهداف ليست من التعارض بما يجعل اختيار الصورة "
+            "مهماً هنا."
+            if same else
+            "تختلف الصور، والاختلاف هو النتيجة: فالموزونة تُسأل عن المجموع، والتسلسلية عن الترتيب، "
+            "والحد الأدنى-الأعظم والضبابية عن الهدف الأسوأ حظاً. وأيُّها صحيح اختيارُ المخطِّط لا "
+            "الأنموذج."))
+    pick = st.radio(tr("Show in detail", "اعرض بالتفصيل"), list(out), horizontal=True,
+                    key="or_gp_pick",
+                    format_func=lambda m: {"weighted": tr("weighted", "موزونة"),
+                                           "lexicographic": tr("lexicographic", "تسلسلية"),
+                                           "chebyshev": tr("min-max", "الحد الأدنى-الأعظم"),
+                                           "fuzzy": tr("fuzzy", "ضبابية")}[m])
+    r = out[pick]
+    _table(_flat(r["plan"]))
+    _table(_flat(r["table"]))
+    if pick == "lexicographic":
+        st.markdown("##### " + tr("Priority level by priority level", "مستوى أولويةٍ بعد مستوى"))
+        _table(_flat(r["stages"]))
+    _gp_goal_chart(r, g, pick)
+    for n_ in r["note"]:
+        st.info(n_)
+    txt_i = " ".join(r["note"])
+    _insight(txt_i)
+    meth, refs = _methodology("goal", module=opr, method=pick, goals=g.m,
+                              met=int(r["table"]["met"].sum()),
+                              missed=r["table"].loc[~r["table"]["met"], "goal"].tolist(),
+                              normalised=norm, worst=r.get("worst deviation"),
+                              lam=r.get("lambda"), tag=pick)
+    sheets = {tr("Plan", "الخطة"): r["plan"], tr("Goals", "الأهداف"): r["table"]}
+    if pick == "lexicographic":
+        sheets[tr("Stages", "المراحل")] = r["stages"]
+    _exports(sheets, f"aetheris_goal_{pick}", f"or_gp_{pick}", meth, refs, txt_i,
+             tr("Goal programming", "برمجة الأهداف"))
+    _code(opr.code("goal"), "or_gp_code")
+
+
+def _gp_goal_chart(r, g, pick):
+    t = r["table"]
+    fig = go.Figure()
+    fig.add_trace(go.Bar(x=t["goal"].astype(str), y=100 * t["achieved"] / np.where(
+        np.abs(t["target"]) > 1e-12, t["target"], 1.0), marker_color=[
+        PAL[0] if m else "#c0392b" for m in t["met"]],
+        name=tr("achieved, % of target", "المحقَّق، % من المستهدف")))
+    fig.add_hline(y=100, line_dash="dash", line_color="#333",
+                  annotation_text=tr("the target", "المستهدف"))
+    ch.style_academic(fig, tr("How far each goal got, against its own target",
+                              "إلى أين وصل كل هدف مقابل مستهدفه"),
+                      x_title="", y_title=tr("% of target", "% من المستهدف"), rtl=is_ar())
+    _chart(fig, f"or_gp_fig_{pick}", "goal_achievement")
+    st.caption(tr(
+        "Measuring each goal against its own target is what makes them comparable on one axis; the raw "
+        "deviations are in different units and cannot be read side by side. A red bar is a goal the "
+        "plan could not meet, and its distance from the line is the cost of the others.",
+        "قياس كل هدفٍ بمستهدفه هو ما يجعلها قابلة للمقارنة على محورٍ واحد؛ فالانحرافات الخام بوحداتٍ "
+        "مختلفة لا تُقرأ متجاورة. والعمود الأحمر هدفٌ لم تستطع الخطة تحقيقه، وبُعده عن الخط هو تكلفة "
+        "الأهداف الأخرى."))
+
+
+def _gp_compare_chart(out, g):
+    names = {"weighted": tr("weighted", "موزونة"), "lexicographic": tr("lexicographic", "تسلسلية"),
+             "chebyshev": tr("min-max", "الحد الأدنى-الأعظم"), "fuzzy": tr("fuzzy", "ضبابية")}
+    fig = go.Figure()
+    for i, (m, r) in enumerate(out.items()):
+        t = r["table"]
+        pct = 100 * t["achieved"] / np.where(np.abs(t["target"]) > 1e-12, t["target"], 1.0)
+        fig.add_trace(go.Bar(x=t["goal"].astype(str), y=pct, name=names.get(m, m),
+                             marker_color=PAL[i % len(PAL)]))
+    fig.add_hline(y=100, line_dash="dash", line_color="#333")
+    ch.style_academic(fig, tr("Every form, on every goal — where they differ is the trade-off",
+                              "كل صورة على كل هدف — وحيث تختلف تكون المقايضة"),
+                      x_title="", y_title=tr("% of target", "% من المستهدف"), rtl=is_ar())
+    fig.update_layout(barmode="group")
+    _chart(fig, "or_gp_cmp", "goal_forms")
+
+
+def _gp_multi(guided):
+    if guided:
+        st.info(tr(
+            "Two objectives that conflict, and the set of plans where neither can be improved without "
+            "hurting the other. The ε-constraint method traces that frontier by optimising one "
+            "objective with the other held at a level and moving the level; the weighted-sum method is "
+            "simpler and has a blind spot, which the page demonstrates rather than describes.",
+            "هدفان متعارضان، ومجموعة الخطط التي لا يمكن تحسين أحدهما فيها دون الإضرار بالآخر. "
+            "وطريقة قيد إبسلون ترسم تلك الحدود بتحسين هدفٍ مع تثبيت الآخر عند مستوى وتحريك المستوى؛ "
+            "وطريقة المجموع الموزون أبسط ولها عيبٌ أعمى، تبيّنه الصفحة لا تصفه."))
+    kind = st.radio(tr("Variables", "المتغيرات"), ["continuous", "integer"], horizontal=True,
+                    key="or_mo_kind",
+                    format_func=lambda k: tr("divisible (a crop plan)", "قابلة للتجزئة (خطة محاصيل)")
+                    if k == "continuous" else tr("indivisible (choose projects)",
+                                                  "غير قابلة للتجزئة (اختيار مشروعات)"))
+    if kind == "continuous":
+        obj0 = pd.DataFrame({"objective": ["profit", "water use"], "sense": ["max", "min"],
+                             "wheat": [420.0, 3.0], "cotton": [530.0, 5.0], "maize": [310.0, 2.0]})
+        con0 = pd.DataFrame({"constraint": ["land", "labour"], "wheat": [1.0, 12.0],
+                             "cotton": [1.0, 28.0], "maize": [1.0, 10.0], "relation": ["<=", "<="],
+                             "rhs": [100.0, 1600.0]})
+        upper = None
+    else:
+        pj = smp.projects_demo()
+        names = pj["project"].astype(str).tolist()
+        obj0 = pd.DataFrame({"objective": ["value", "cost"], "sense": ["max", "min"],
+                             **{n: [float(pj["value"].iloc[i]), float(pj["cost"].iloc[i])]
+                                for i, n in enumerate(names)}})
+        con0 = pd.DataFrame({"constraint": ["how many at most"],
+                             **{n: [1.0] for n in names}, "relation": ["<="],
+                             "rhs": [float(len(names))]})
+        upper = np.ones(len(names))
+    od = _grid(obj0, "or_mo_o", height=140)
+    cd = _grid(con0, "or_mo_c", height=150)
+    c1, c2 = st.columns(2)
+    pts = int(c1.slider(tr("Grid points", "نقاط الشبكة"), 5, 120, 21 if kind == "continuous" else 60,
+                        key="or_mo_p"))
+    aug = c2.checkbox(tr("Augmented (drop weakly dominated points)",
+                         "معزَّزة (إسقاط النقاط المهيمَن عليها ضعيفاً)"), value=True,
+                      key="or_mo_aug")
+    try:
+        var_cols = [c for c in od.columns if c not in ("objective", "sense")]
+        od = od.dropna(subset=["sense"])
+        cd = cd.dropna(subset=["rhs"])
+        objm = od[var_cols].to_numpy(float)
+        senses = od["sense"].astype(str).str.strip().tolist()
+        labels = od["objective"].astype(str).tolist()
+        A = cd[var_cols].to_numpy(float)
+        b = cd["rhs"].to_numpy(float)
+        rel = cd["relation"].astype(str).str.strip().tolist()
+        integer = np.ones(len(var_cols)) if kind == "integer" else None
+        pay = gpm.payoff_table(objm, senses, A, b, rel, names=var_cols, labels=labels,
+                               upper=upper, integer=integer)
+    except (ValueError, KeyError) as ex_:
+        st.error(str(ex_))
+        return
+    st.markdown("##### " + tr("The payoff table: the ideal point and the cost of single-mindedness",
+                              "جدول العوائد: النقطة المثالية وتكلفة الأحادية"))
+    _table(_flat(pay["table"]))
+    _table(_flat(pay["conflict"]))
+    for n_ in pay["note"]:
+        st.info(n_)
+    try:
+        ec = gpm.epsilon_constraint(objm, senses, A, b, rel, names=var_cols, labels=labels,
+                                    upper=upper, integer=integer, points=pts, augment=aug)
+        ws = gpm.weighted_sum(objm, senses, A, b, rel, names=var_cols, labels=labels,
+                              upper=upper, integer=integer,
+                              points=max(pts, 41)) if len(labels) == 2 else None
+    except ValueError as ex_:
+        st.error(str(ex_))
+        return
+    st.markdown("##### " + tr("The Pareto frontier", "حدود باريتو"))
+    cc = st.columns(3)
+    cc[0].metric(tr("Efficient plans found", "الخطط الكفؤة الموجودة"), ec["efficient found"])
+    cc[1].metric(tr("Grid points solved", "نقاط الشبكة المحلولة"), len(ec["table"]))
+    if ws is not None:
+        cc[2].metric(tr("Distinct plans from weights", "خطط مختلفة من الأوزان"), len(ws["table"]))
+    _table(_flat(ec["frontier"][labels + var_cols]), height=320)
+    if len(labels) == 2:
+        _gp_front_chart(ec, ws, labels)
+        to = gpm.trade_off(ec["frontier"], labels)
+        if len(to["table"]):
+            st.markdown("##### " + tr("The rate of exchange along the frontier",
+                                      "معدل التبادل على الحدود"))
+            _table(_flat(to["table"]))
+            _gp_tradeoff_chart(to, labels)
+            for n_ in to["note"]:
+                st.info(n_)
+        _gp_mix_chart(ec, labels, var_cols)
+    for n_ in ec["note"]:
+        st.info(n_)
+    if ws is not None:
+        for n_ in ws["note"]:
+            st.info(n_)
+    txt_i = " ".join(ec["note"])
+    _insight(txt_i)
+    meth, refs = _methodology("multiobjective", module=opr, method="epsilon", k=len(labels),
+                              points=pts, efficient=ec["efficient found"],
+                              discrete=(kind == "integer"), enough=ec["grid is fine enough"],
+                              tag="mo")
+    sheets = {tr("Frontier", "الحدود"): ec["frontier"], tr("Payoff", "العوائد"): pay["table"],
+              tr("Conflict", "التعارض"): pay["conflict"]}
+    if ws is not None:
+        sheets[tr("Weighted sum", "المجموع الموزون")] = ws["table"]
+    _exports(sheets, "aetheris_pareto", "or_mo", meth, refs, txt_i,
+             tr("Multi-objective programming", "البرمجة متعددة الأهداف"))
+    _code(opr.code("multiobjective"), "or_mo_code")
+
+
+def _gp_front_chart(ec, ws, labels):
+    f = ec["frontier"]
+    fig = go.Figure()
+    dom = ec["table"][~ec["table"]["Pareto-efficient"]] if "Pareto-efficient" in ec["table"] \
+        else pd.DataFrame()
+    if len(dom):
+        fig.add_trace(go.Scatter(x=dom[labels[0]], y=dom[labels[1]], mode="markers",
+                                 name=tr("dominated", "مهيمَن عليها"),
+                                 marker=dict(color="#ccc", size=7, symbol="x")))
+    fig.add_trace(go.Scatter(x=f[labels[0]], y=f[labels[1]], mode="lines+markers",
+                             name=tr("ε-constraint frontier", "حدود قيد إبسلون"),
+                             line=dict(color=PAL[0], width=3), marker=dict(size=8)))
+    if ws is not None and len(ws["table"]):
+        fig.add_trace(go.Scatter(x=ws["table"][labels[0]], y=ws["table"][labels[1]],
+                                 mode="markers", name=tr("found by weighted sum",
+                                                          "ما وجده المجموع الموزون"),
+                                 marker=dict(color="#c0392b", size=15, symbol="circle-open",
+                                             line=dict(width=3))))
+    ch.style_academic(fig, tr("The frontier, and what the weighted sum can reach",
+                              "الحدود وما يستطيع المجموع الموزون بلوغه"),
+                      x_title=labels[0], y_title=labels[1], rtl=is_ar())
+    _chart(fig, "or_mo_front", "pareto_frontier")
+    if ws is not None and len(ws["table"]) < len(f):
+        st.caption(tr(
+            f"The weighted sum reaches {len(ws['table'])} of the {len(f)} efficient plans. Every "
+            "weighted-sum optimum lies on the convex hull of the attainable set, so a plan sitting in a "
+            "dip in the frontier maximises no weighted sum at all and no choice of weights will find "
+            "it. That is the whole case for the ε-constraint method.",
+            f"يبلغ المجموع الموزون {len(ws['table'])} من {len(f)} خطة كفؤة. فكل حلٍّ أمثل لمجموعٍ "
+            "موزون يقع على الغلاف المحدَّب لمجموعة ما يُنال، فالخطة الواقعة في انخفاضٍ في الحدود لا "
+            "تعظّم أي مجموعٍ موزون ولن يجدها أي اختيارٍ للأوزان. وهذه كل الحجة لطريقة قيد إبسلون."))
+
+
+def _gp_tradeoff_chart(to, labels):
+    t = to["table"]
+    col = f"{labels[1]} per unit of {labels[0]}"
+    fig = go.Figure(go.Scatter(x=t[f"from {labels[0]}"], y=t[col].abs(), mode="lines+markers",
+                               line=dict(color=PAL[1], width=3, shape="hv")))
+    ch.style_academic(fig, tr(f"What each extra unit of {labels[0]} costs in {labels[1]}",
+                              f"ما تكلّفه كل وحدةٍ إضافية من {labels[0]} في {labels[1]}"),
+                      x_title=labels[0], y_title=tr("rate of exchange", "معدل التبادل"), rtl=is_ar())
+    _chart(fig, "or_mo_trade", "trade_off_rate")
+    st.caption(tr(
+        "A step up in this line is a knee in the frontier: beyond it, every further unit of the first "
+        "objective costs more of the second than it did before. The plan at the knee is usually the one "
+        "worth proposing, and it is invisible in any single weighted solution.",
+        "الارتفاع في هذا الخط رُكبةٌ في الحدود: فبعدها تكلّف كل وحدةٍ إضافية من الهدف الأول من الثاني "
+        "أكثر مما كانت. والخطة عند الرُّكبة هي ما يستحق الاقتراح عادةً، وهي غير مرئية في أي حلٍّ "
+        "موزون منفرد."))
+
+
+def _gp_mix_chart(ec, labels, var_cols):
+    f = ec["frontier"].sort_values(labels[0])
+    fig = go.Figure()
+    for i, v in enumerate(var_cols):
+        if v in f:
+            fig.add_trace(go.Scatter(x=f[labels[0]], y=f[v], mode="lines", stackgroup="one",
+                                     name=str(v), line=dict(color=PAL[i % len(PAL)])))
+    ch.style_academic(fig, tr("How the plan itself changes along the frontier",
+                              "كيف تتغيّر الخطة نفسها على الحدود"),
+                      x_title=labels[0], y_title=tr("level of each activity", "مستوى كل نشاط"),
+                      rtl=is_ar())
+    _chart(fig, "or_mo_mix", "frontier_mix")
+    st.caption(tr(
+        "This is the frontier translated back into decisions. Reading across it shows which activity "
+        "gives way to which, which is what a planner has to act on — the frontier in objective space "
+        "says what is possible, and this says what to do.",
+        "هذه هي الحدود مترجَمةً إلى قرارات. وقراءتها تُبيّن أي نشاطٍ يُفسح لأيٍّ، وهذا ما يجب على "
+        "المخطِّط العمل به — فالحدود في فضاء الأهداف تقول ما هو ممكن، وهذه تقول ما يُفعل."))
+
+
+# ==========================================================
+# 11. multi-criteria decision making  (v2.0.2)
+# ==========================================================
+def _mc_page(guided):
+    sub = st.radio(tr("Step", "الخطوة"), ["rank", "ahp", "weights", "dematel", "compare"],
+                   horizontal=True, key="or_mc_sub",
+                   format_func=lambda s: {"rank": tr("📊 Rank the alternatives", "📊 ترتيب البدائل"),
+                                          "ahp": tr("🧮 AHP judgements", "🧮 أحكام AHP"),
+                                          "weights": tr("⚖️ Where the weights come from",
+                                                        "⚖️ من أين تأتي الأوزان"),
+                                          "dematel": tr("🔀 Cause and effect (DEMATEL)",
+                                                        "🔀 السبب والأثر (DEMATEL)"),
+                                          "compare": tr("🔍 Compare & stress-test",
+                                                        "🔍 المقارنة واختبار الصلابة")}[s])
+    {"rank": _mc_rank, "ahp": _mc_ahp, "weights": _mc_weights, "dematel": _mc_dem,
+     "compare": _mc_compare}[sub](guided)
+
+
+def _mc_demo():
+    return smp.varieties_demo().rename(columns={"variety": "alternative"})
+
+
+def _mc_spec(key: str, df: pd.DataFrame):
+    """The criteria strip: weight and direction for each column."""
+    crit = [c for c in df.columns if c != df.columns[0]]
+    default = pd.DataFrame({"criterion": crit,
+                            "weight": np.round(np.full(len(crit), 1.0 / len(crit)), 4),
+                            "direction": ["benefit" if not any(
+                                w in str(c).lower() for w in ("cost", "water", "need", "price",
+                                                              "تكلفة", "ماء"))
+                                else "cost" for c in crit]})
+    sp = _grid(st.session_state.get(f"{key}_spec", default), f"{key}_sp",
+               height=40 + 36 * len(crit))
+    return sp
+
+
+def _mc_build(key: str, guided):
+    """Read the decision matrix and criteria spec from the screen, or from the loaded dataset."""
+    src = "demo"
+    df = get_memory() if has_data() else None
+    if df is not None and len(ds.analysis_columns(df)) >= 2:
+        src = st.radio(tr("Scores come from", "الدرجات من"), ["demo", "data"], horizontal=True,
+                       key=f"{key}_src",
+                       format_func=lambda s: tr("this table", "هذا الجدول") if s == "demo"
+                       else tr("the loaded dataset", "البيانات المحمَّلة"))
+    if src == "data":
+        idc = st.selectbox(tr("Which column names the alternatives", "العمود الذي يسمّي البدائل"),
+                           list(df.columns), key=f"{key}_id")
+        cols = st.multiselect(tr("Criteria", "المعايير"), [c for c in ds.analysis_columns(df)
+                                                            if c != idc],
+                              default=[c for c in ds.analysis_columns(df) if c != idc][:5],
+                              key=f"{key}_cols")
+        if len(cols) < 2:
+            st.info(tr("Pick at least two criteria.", "اختر معيارين على الأقل."))
+            return None
+        d0 = df[[idc] + list(cols)].dropna().head(20).reset_index(drop=True)
+        d0.columns = ["alternative"] + list(cols)
+    else:
+        if st.button(tr("↩️ Load the wheat-variety example", "↩️ تحميل مثال أصناف القمح"),
+                     key=f"{key}_load"):
+            st.session_state[f"{key}_data"] = _mc_demo()
+        d0 = _grid(st.session_state.get(f"{key}_data", _mc_demo()).copy(), f"{key}_m", height=250)
+    sp = _mc_spec(key, d0)
+    try:
+        crit = sp["criterion"].astype(str).tolist()
+        d0 = d0.dropna(subset=[c for c in crit if c in d0.columns])
+        X = d0[crit].to_numpy(float)
+        d = mcm.decision(X, weights=sp["weight"].to_numpy(float),
+                         benefit=(sp["direction"].astype(str).str.strip().str.lower()
+                                  == "benefit").to_numpy(),
+                         alternatives=d0[d0.columns[0]].astype(str).tolist(), criteria=crit)
+    except (ValueError, KeyError) as ex_:
+        st.error(str(ex_))
+        return None
+    for n_ in d.note:
+        st.warning(n_)
+    return d
+
+
+def _mc_rank(guided):
+    if guided:
+        st.info(tr(
+            "A handful of alternatives scored on several criteria that pull in different directions. "
+            "Each method below turns that matrix into an order, and each does it on a different "
+            "principle — distance from an ideal, outranking flows, compensation between criteria. The "
+            "method is a modelling choice, so it is named with the result.",
+            "حفنة بدائل مقيَّمة على معايير تجرّ في اتجاهات مختلفة. وكل طريقة أدناه تحوّل تلك المصفوفة "
+            "إلى ترتيب، وكلٌّ تفعل ذلك على مبدأ مختلف — المسافة عن مثالي، وتدفقات التفوّق، والتعويض "
+            "بين المعايير. والطريقة اختيارٌ نمذجي، فتُسمّى مع النتيجة."))
+    d = _mc_build("or_mc", guided)
+    if d is None:
+        return
+    method = st.selectbox(tr("Method", "الطريقة"), list(mcm.METHODS), key="or_mc_meth")
+    kwargs = {}
+    if method == "VIKOR":
+        kwargs["v"] = float(st.slider("v " + tr("(1 = group utility, 0 = worst regret)",
+                                                "(1 = نفع الجماعة، 0 = أسوأ ندم)"),
+                                      0.0, 1.0, 0.5, 0.05, key="or_mc_v"))
+    elif method == "PROMETHEE II":
+        kwargs["preference"] = st.selectbox(tr("Preference function", "دالة التفضيل"),
+                                            ["linear", "usual", "ushape", "vshape", "level",
+                                             "gaussian"], key="or_mc_pref")
+    elif method == "ELECTRE I":
+        c1, c2 = st.columns(2)
+        kwargs["c_threshold"] = float(c1.slider(tr("Concordance threshold", "حدّ التوافق"),
+                                                0.3, 1.0, 0.7, 0.05, key="or_mc_ct"))
+        kwargs["d_threshold"] = float(c2.slider(tr("Discordance threshold", "حدّ عدم التوافق"),
+                                                0.0, 0.7, 0.3, 0.05, key="or_mc_dt"))
+    elif method == "WASPAS":
+        kwargs["lam"] = float(st.slider("λ " + tr("(1 = additive, 0 = multiplicative)",
+                                                  "(1 = جمعية، 0 = ضربية)"),
+                                        0.0, 1.0, 0.5, 0.05, key="or_mc_lam"))
+    try:
+        r = mcm.METHODS[method](d, **kwargs)
+    except (ValueError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    cc = st.columns(3)
+    cc[0].metric(tr("Ranked first", "الأول في الترتيب"), str(r["best"]))
+    cc[1].metric(tr("Alternatives", "البدائل"), d.m)
+    cc[2].metric(tr("Criteria", "المعايير"), d.n)
+    _table(_flat(r["table"]))
+    if "detail" in r:
+        with st.expander(tr("The working, step by step", "خطوات الحساب"), expanded=guided):
+            _table(_flat(r["detail"]))
+            if method == "TOPSIS":
+                c1, c2 = st.columns(2)
+                with c1:
+                    _table(_flat(r["ideal"].to_frame(tr("ideal", "المثالي"))))
+                with c2:
+                    _table(_flat(r["anti-ideal"].to_frame(tr("anti-ideal", "المضاد"))))
+            if method == "ELECTRE I":
+                c1, c2 = st.columns(2)
+                with c1:
+                    st.markdown("**" + tr("Concordance", "التوافق") + "**")
+                    _table(_flat(r["concordance"].reset_index(names="")))
+                with c2:
+                    st.markdown("**" + tr("Discordance", "عدم التوافق") + "**")
+                    _table(_flat(r["discordance"].reset_index(names="")))
+                st.success(tr("The kernel: ", "النواة: ") + ", ".join(map(str, r["kernel"])))
+            if method == "PROMETHEE II":
+                _table(_flat(r["partial order"]))
+    _mc_score_chart(r, d, method)
+    ax = mcm.dominance_axiom(d, [method])
+    if len(ax["table"]) and not bool(ax["table"]["holds"].all()):
+        st.error(tr("This ranking violates the dominance axiom: ",
+                    "هذا الترتيب يخالف بديهية الهيمنة: ") + str(ax["table"]["detail"].iloc[0]))
+    for n_ in r["note"]:
+        st.info(n_)
+    txt_i = " ".join(r["note"])
+    _insight(txt_i)
+    meth, refs = _methodology("ranking", module=opr, method=method, best=r["best"], tag=method)
+    sheets = {tr("Ranking", "الترتيب"): r["table"],
+              tr("Decision matrix", "مصفوفة القرار"): d.table(),
+              tr("Criteria", "المعايير"): d.spec()}
+    if "detail" in r:
+        sheets[tr("Working", "الحساب")] = r["detail"]
+    _exports(sheets, f"aetheris_{method.replace(' ', '_').lower()}", f"or_mc_{method[:4]}", meth,
+             refs, txt_i, tr("Multi-criteria ranking", "الترتيب متعدد المعايير"))
+    _code(opr.code("ranking"), "or_mc_code")
+
+
+def _mc_score_chart(r, d, method):
+    t = r["table"]
+    fig = go.Figure(go.Bar(y=t["alternative"].astype(str), x=t["score"], orientation="h",
+                           marker_color=[PAL[0] if i == 0 else "#9bb8d3" for i in range(len(t))],
+                           text=[f"#{int(v)}" for v in t["rank"]], textposition="outside"))
+    ch.style_academic(fig, tr(f"{method}: the score behind the order",
+                              f"{method}: الدرجة وراء الترتيب"),
+                      x_title=tr("score", "الدرجة"), y_title="", rtl=is_ar())
+    fig.update_yaxes(autorange="reversed")
+    _chart(fig, f"or_mc_sc_{method[:4]}", "mcdm_scores")
+    R = mcm.normalise(d, "minmax")
+    V = R.to_numpy(float) * d.weights
+    fig2 = go.Figure()
+    for j, c in enumerate(d.criteria):
+        fig2.add_trace(go.Bar(y=d.alternatives, x=V[:, j], orientation="h", name=str(c),
+                              marker_color=PAL[j % len(PAL)]))
+    ch.style_academic(fig2, tr("Where each alternative's score comes from",
+                               "من أين تأتي درجة كل بديل"),
+                      x_title=tr("weighted, normalised contribution", "المساهمة المنسَّبة الموزونة"),
+                      y_title="", rtl=is_ar())
+    fig2.update_layout(barmode="stack")
+    fig2.update_yaxes(autorange="reversed")
+    _chart(fig2, f"or_mc_contrib_{method[:4]}", "mcdm_contributions")
+    st.caption(tr(
+        "Reading the stack sideways shows which criterion is carrying each alternative. An alternative "
+        "that owes its place to one tall segment is a different proposition from one that is even "
+        "across the board, and a ranking alone hides that difference.",
+        "قراءة الأعمدة المكدَّسة عرضياً تُبيّن أي معيارٍ يحمل كل بديل. فالبديل الذي يرجع موضعه إلى "
+        "جزءٍ واحدٍ طويل عرضٌ مختلف عن البديل المتوازن في كل شيء، والترتيب وحده يخفي هذا الفرق."))
+
+
+def _mc_ahp(guided):
+    if guided:
+        st.info(tr(
+            "Weights from pairwise comparisons on Saaty's 1-to-9 scale: enter how many times more "
+            "important the row criterion is than the column one, and the reciprocal is filled in. Two "
+            "numbers come out — the priority vector, which is the answer, and the consistency ratio, "
+            "which is the diagnostic that makes AHP more than a questionnaire.",
+            "أوزانٌ من مقارنات ثنائية على مقياس ساعاتي من 1 إلى 9: أدخِل كم مرةً يكون معيار الصف أهمَّ "
+            "من معيار العمود، ويُملأ المقلوب تلقائياً. ويخرج رقمان — متجه الأولويات وهو الجواب، ونسبة "
+            "الاتساق وهي التشخيص الذي يجعل AHP أكثر من استبيان."))
+    crit_txt = st.text_input(tr("Criteria, separated by commas", "المعايير مفصولةً بفواصل"),
+                             value="yield, water, resistance, cost", key="or_ah_c")
+    crit = [c.strip() for c in str(crit_txt).split(",") if c.strip()]
+    n = len(crit)
+    if n < 2:
+        st.info(tr("At least two criteria are needed.", "يلزم معياران على الأقل."))
+        return
+    mode = st.radio(tr("Judgements", "الأحكام"), ["one", "group", "fuzzy"], horizontal=True,
+                    key="or_ah_mode",
+                    format_func=lambda m: {"one": tr("one expert", "خبير واحد"),
+                                           "group": tr("several experts", "عدة خبراء"),
+                                           "fuzzy": tr("fuzzy (a range)",
+                                                        "ضبابية (مدى)")}[m])
+    base = np.ones((n, n))
+    for i in range(n):
+        for j in range(i + 1, n):
+            base[i, j] = [3, 5, 2, 4, 7, 6, 9, 8][(i + j) % 8] / 2.0
+            base[j, i] = 1 / base[i, j]
+    if mode == "group":
+        k = int(st.slider(tr("How many experts", "عدد الخبراء"), 2, 5, 3, key="or_ah_k"))
+        mats, ok = [], True
+        tabs = st.tabs([tr(f"Expert {i + 1}", f"الخبير {i + 1}") for i in range(k)])
+        for i, tb in enumerate(tabs):
+            with tb:
+                shift = 1.0 + 0.5 * i
+                m0 = np.ones((n, n))
+                for a in range(n):
+                    for b in range(a + 1, n):
+                        m0[a, b] = max(1 / 9, min(9, base[a, b] * (shift if (a + b) % 2 else
+                                                                    1 / shift)))
+                        m0[b, a] = 1 / m0[a, b]
+                md = _grid(pd.DataFrame(np.round(m0, 4), index=crit, columns=crit)
+                           .reset_index(names="criterion"), f"or_ah_g{i}", height=40 + 36 * n)
+                try:
+                    mats.append(_mc_reciprocal(md[crit].to_numpy(float)))
+                except (ValueError, KeyError):
+                    ok = False
+        if not ok or len(mats) < 2:
+            return
+        try:
+            g = mcm.ahp_group(mats, crit)
+        except ValueError as ex_:
+            st.error(str(ex_))
+            return
+        r = g["ahp"]
+        st.markdown("##### " + tr("The combined matrix (geometric mean)",
+                                  "المصفوفة المجموعة (المتوسط الهندسي)"))
+        _table(_flat(g["combined matrix"].reset_index(names="criterion")))
+        _table(_flat(g["spread"]))
+        _mc_ahp_spread_chart(g, crit)
+        for n_ in g["note"]:
+            st.info(n_)
+        extra_kw = dict(experts=len(mats))
+        sheets = {tr("Priorities", "الأولويات"): r["table"], tr("Spread", "التفاوت"): g["spread"],
+                  tr("Combined", "المجموعة"): g["combined matrix"].reset_index(names="criterion")}
+    elif mode == "fuzzy":
+        st.caption(tr(
+            "Enter each judgement as three numbers l m u separated by spaces — the least, most likely "
+            "and greatest ratio the expert would accept. A single number is read as a crisp judgement.",
+            "أدخِل كل حكم ثلاثة أرقام l m u مفصولةً بمسافات — أقلّ النسب وأكثرها احتمالاً وأكبرها "
+            "مما يقبله الخبير. والرقم الواحد يُقرأ حكماً صريحاً."))
+        txt = pd.DataFrame([[("1 1 1" if i == j else
+                              f"{max(base[i, j] - 1, 1 / 9):.2f} {base[i, j]:.2f} "
+                              f"{min(base[i, j] + 1, 9):.2f}")
+                             for j in range(n)] for i in range(n)], index=crit, columns=crit)
+        fd = _grid(txt.reset_index(names="criterion"), "or_ah_f", height=40 + 36 * n)
+        try:
+            mat = [[[float(v) for v in str(fd.loc[i, c]).replace(",", " ").split()]
+                    for c in crit] for i in fd.index]
+            r = mcm.fuzzy_ahp(mat, crit)
+        except (ValueError, KeyError, TypeError, IndexError) as ex_:
+            st.error(tr(f"The fuzzy matrix could not be read: {ex_}",
+                        f"لم تُقرأ المصفوفة الضبابية: {ex_}"))
+            return
+        _table(_flat(r["table"]))
+        _mc_fuzzy_chart(r, crit)
+        for n_ in r["note"]:
+            st.info(n_)
+        r = {**r, "consistency ratio": r["crisp"]["consistency ratio"],
+             "acceptable": r["crisp"]["acceptable"], "weights": r["weights"]}
+        extra_kw = dict(fuzzy=True)
+        sheets = {tr("Fuzzy weights", "الأوزان الضبابية"): r["table"]}
+    else:
+        md = _grid(pd.DataFrame(np.round(base, 4), index=crit, columns=crit)
+                   .reset_index(names="criterion"), "or_ah_m", height=40 + 36 * n)
+        try:
+            A = _mc_reciprocal(md[crit].to_numpy(float))
+            r = mcm.ahp(A, crit)
+        except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+            st.error(str(ex_))
+            return
+        _table(_flat(r["table"]))
+        extra_kw = {}
+        sheets = {tr("Priorities", "الأولويات"): r["table"]}
+    cc = st.columns(3)
+    cc[0].metric(tr("Heaviest criterion", "أثقل معيار"), crit[int(np.argmax(r["weights"]))])
+    cc[1].metric(tr("Consistency ratio", "نسبة الاتساق"), f"{r['consistency ratio']:.4f}")
+    cc[2].metric(tr("Acceptable (≤ 0.10)", "مقبولة (≤ 0.10)"),
+                 tr("yes", "نعم") if r["acceptable"] else tr("no", "لا"))
+    _mc_ahp_chart(r, crit)
+    if mode == "one":
+        for n_ in r["note"]:
+            st.info(n_)
+    st.session_state["or_mc_ahp_weights"] = list(np.asarray(r["weights"], float))
+    st.caption(tr(
+        "These weights are kept for the ranking page, where they can be used in place of the equal "
+        "weights.",
+        "تُحفظ هذه الأوزان لصفحة الترتيب، حيث يمكن استخدامها بدل الأوزان المتساوية."))
+    txt_i = " ".join(r["note"])
+    _insight(txt_i)
+    meth, refs = _methodology("ahp", module=opr, n=n, cr=r["consistency ratio"],
+                              acceptable=r["acceptable"], top=crit[int(np.argmax(r["weights"]))],
+                              worst=(r["note"][-2].split("is ")[-1].rstrip(".")
+                                     if (not r["acceptable"] and len(r["note"]) > 2) else None),
+                              tag=mode, **extra_kw)
+    _exports(sheets, "aetheris_ahp", f"or_ah_{mode}", meth, refs, txt_i,
+             tr("Analytic hierarchy process", "العملية الهرمية التحليلية"))
+    _code(opr.code("ahp"), "or_ah_code")
+
+
+def _mc_reciprocal(A):
+    """Force the matrix to be reciprocal from its upper triangle, as AHP requires."""
+    A = np.atleast_2d(np.asarray(A, float)).copy()
+    n = A.shape[0]
+    if A.shape[0] != A.shape[1]:
+        raise ValueError("The comparison matrix must be square.")
+    for i in range(n):
+        A[i, i] = 1.0
+        for j in range(i + 1, n):
+            if not np.isfinite(A[i, j]) or A[i, j] <= 0:
+                raise ValueError("Every judgement above the diagonal must be a positive number.")
+            A[j, i] = 1.0 / A[i, j]
+    return A
+
+
+def _mc_ahp_chart(r, crit):
+    w = np.asarray(r["weights"], float)
+    order = np.argsort(-w)
+    fig = go.Figure(go.Bar(x=[crit[i] for i in order], y=w[order], marker_color=PAL[0],
+                           text=[f"{100 * v:.1f}%" for v in w[order]], textposition="outside"))
+    if "geometric mean" in r:
+        gm = np.asarray(r["geometric mean"], float)
+        fig.add_trace(go.Scatter(x=[crit[i] for i in order], y=gm[order], mode="markers",
+                                 name=tr("geometric-mean approximation", "تقريب المتوسط الهندسي"),
+                                 marker=dict(color="#c0392b", size=12, symbol="diamond-open",
+                                             line=dict(width=3))))
+    ch.style_academic(fig, tr("The derived priorities", "الأولويات المستخلصة"),
+                      x_title="", y_title=tr("weight", "الوزن"), rtl=is_ar())
+    _chart(fig, "or_ah_fig", "ahp_priorities")
+    if "geometric mean" in r:
+        st.caption(tr(
+            "The diamonds are the geometric-mean approximation. It coincides with the eigenvector "
+            "exactly when the matrix is perfectly consistent, so the gap between the two is itself a "
+            "reading of how much the judgements contradict one another.",
+            "المعيَّنات هي تقريب المتوسط الهندسي. ويتطابق مع المتجه الذاتي تماماً حين تكون المصفوفة "
+            "تامة الاتساق، فالفرق بينهما قراءةٌ في ذاته لمقدار تناقض الأحكام."))
+
+
+def _mc_ahp_spread_chart(g, crit):
+    s = g["spread"]
+    fig = go.Figure()
+    fig.add_trace(go.Bar(x=s["criterion"].astype(str), y=s["combined weight"], marker_color=PAL[0],
+                         name=tr("combined", "المجموع")))
+    fig.add_trace(go.Scatter(x=s["criterion"].astype(str), y=s["highest expert"], mode="markers",
+                             name=tr("highest expert", "أعلى خبير"),
+                             marker=dict(color="#c0392b", size=11, symbol="triangle-up")))
+    fig.add_trace(go.Scatter(x=s["criterion"].astype(str), y=s["lowest expert"], mode="markers",
+                             name=tr("lowest expert", "أدنى خبير"),
+                             marker=dict(color="#2980b9", size=11, symbol="triangle-down")))
+    ch.style_academic(fig, tr("The combination, and how far the experts are apart",
+                              "الجمع ومدى تباعد الخبراء"),
+                      x_title="", y_title=tr("weight", "الوزن"), rtl=is_ar())
+    _chart(fig, "or_ah_spread", "ahp_spread")
+    st.caption(tr(
+        "A combined weight sitting between two distant triangles is an average of disagreement, not a "
+        "consensus. Reporting the combination alone would present it as the latter.",
+        "الوزن المجموع الواقع بين مثلثين متباعدين متوسطُ خلافٍ لا توافق. وعرض الجمع وحده يقدّمه على "
+        "أنه الثاني."))
+
+
+def _mc_fuzzy_chart(r, crit):
+    t = r["table"]
+    fig = go.Figure()
+    fig.add_trace(go.Bar(x=t["criterion"].astype(str), y=t["weight"], marker_color=PAL[0],
+                         name=tr("fuzzy weight", "الوزن الضبابي")))
+    fig.add_trace(go.Scatter(x=t["criterion"].astype(str), y=t["crisp AHP weight"], mode="markers",
+                             name=tr("crisp AHP", "AHP الصريح"),
+                             marker=dict(color="#c0392b", size=12, symbol="diamond-open",
+                                         line=dict(width=3))))
+    ch.style_academic(fig, tr("Fuzzy weights against crisp ones on the same judgements",
+                              "الأوزان الضبابية مقابل الصريحة على الأحكام نفسها"),
+                      x_title="", y_title=tr("weight", "الوزن"), rtl=is_ar())
+    _chart(fig, "or_ah_fz", "fuzzy_ahp")
+
+
+def _mc_weights(guided):
+    if guided:
+        st.info(tr(
+            "Weights are the softest numbers in the analysis, and there are two honest ways to get "
+            "them: ask the decision maker, or read them off the data. The objective schemes measure "
+            "how much information each criterion carries; the subjective ones ask fewer and simpler "
+            "questions than a full comparison matrix. None of them is right, and the useful report is "
+            "the ranking under each.",
+            "الأوزان أضعف أرقام التحليل، ولها طريقان صادقان: سؤال متخذ القرار، أو قراءتها من "
+            "البيانات. فالطرق الموضوعية تقيس مقدار المعلومة التي يحملها كل معيار؛ والذاتية تسأل "
+            "أسئلةً أقلّ وأبسط من مصفوفة مقارنةٍ كاملة. ولا واحدة منها صحيحة، والتقرير المفيد هو "
+            "الترتيب بكلٍّ منها."))
+    scheme = st.radio(tr("Scheme", "الطريقة"), ["entropy", "critic", "bwm", "swara"],
+                      horizontal=True, key="or_wt_s",
+                      format_func=lambda s: {"entropy": tr("Entropy (objective)",
+                                                           "الإنتروبي (موضوعية)"),
+                                             "critic": tr("CRITIC (objective)",
+                                                          "CRITIC (موضوعية)"),
+                                             "bwm": tr("Best-Worst (subjective)",
+                                                       "الأفضل-الأسوأ (ذاتية)"),
+                                             "swara": tr("SWARA (subjective)",
+                                                         "SWARA (ذاتية)")}[s])
+    if scheme in ("entropy", "critic"):
+        d = _mc_build("or_wt", guided)
+        if d is None:
+            return
+        try:
+            r = mcm.entropy_weights(d) if scheme == "entropy" else mcm.critic_weights(d)
+        except (ValueError, np.linalg.LinAlgError) as ex_:
+            st.error(str(ex_))
+            return
+        _table(_flat(r["table"]))
+        if scheme == "critic":
+            with st.expander(tr("The correlations behind the conflict column",
+                                "الارتباطات وراء عمود التعارض")):
+                _table(_flat(r["correlation"].reset_index(names="")))
+        crit = d.criteria
+    else:
+        crit_txt = st.text_input(tr("Criteria, separated by commas", "المعايير مفصولةً بفواصل"),
+                                 value="yield, water, resistance, cost", key="or_wt_c")
+        crit = [c.strip() for c in str(crit_txt).split(",") if c.strip()]
+        if len(crit) < 3:
+            st.info(tr("At least three criteria are needed.", "تلزم ثلاثة معايير على الأقل."))
+            return
+        if scheme == "bwm":
+            c1, c2 = st.columns(2)
+            best = c1.selectbox(tr("The most important criterion", "أهم معيار"), crit,
+                                key="or_wt_b")
+            worst = c2.selectbox(tr("The least important", "أقلّها أهمية"), crit,
+                                 index=len(crit) - 1, key="or_wt_w")
+            st.caption(tr(
+                f"How many times more important is {best} than each of the others, and each of the "
+                f"others than {worst}, on a 1-to-9 scale?",
+                f"كم مرةً يكون {best} أهمَّ من كلٍّ من الباقي، وكلٌّ من الباقي أهمَّ من {worst}، على "
+                "مقياس من 1 إلى 9؟"))
+            bd = _grid(pd.DataFrame({"criterion": crit,
+                                     f"{best} over this": [1.0 if c == best else
+                                                           float(min(9, 2 + i)) for i, c in
+                                                           enumerate(crit)],
+                                     f"this over {worst}": [1.0 if c == worst else
+                                                            float(min(9, len(crit) - i))
+                                                            for i, c in enumerate(crit)]}),
+                       "or_wt_bg", height=40 + 36 * len(crit))
+            try:
+                r = mcm.bwm_weights(crit, crit.index(best), crit.index(worst),
+                                    bd[f"{best} over this"].to_numpy(float),
+                                    bd[f"this over {worst}"].to_numpy(float))
+            except (ValueError, KeyError) as ex_:
+                st.error(str(ex_))
+                return
+            _table(_flat(r["table"]))
+            cc = st.columns(2)
+            cc[0].metric("ξ*", f"{r['xi']:.6f}")
+            cc[1].metric(tr("Consistency ratio", "نسبة الاتساق"),
+                         f"{r['consistency ratio']:.4f}")
+        else:
+            st.caption(tr(
+                "List the criteria in order of importance, most important first, then say how much "
+                "less important each is than the one above it (0 means equally important). The first "
+                "row's value is ignored.",
+                "رتّب المعايير بالأهمية، الأهمّ أولاً، ثم بيّن كم يقلّ كلٌّ عن الذي فوقه (0 يعني "
+                "متساويين). وقيمة الصف الأول مُهمَلة."))
+            sd = _grid(pd.DataFrame({"criterion": crit,
+                                     "less important than the one above (sⱼ)":
+                                         [0.0] + [0.25] * (len(crit) - 1)}),
+                       "or_wt_sg", height=40 + 36 * len(crit))
+            try:
+                r = mcm.swara_weights(crit, sd["less important than the one above (sⱼ)"]
+                                      .to_numpy(float))
+            except (ValueError, KeyError) as ex_:
+                st.error(str(ex_))
+                return
+            _table(_flat(r["table"]))
+    w = np.asarray(r["weights"], float)
+    fig = go.Figure(go.Bar(x=crit, y=w, marker_color=PAL[0],
+                           text=[f"{100 * v:.1f}%" for v in w], textposition="outside"))
+    fig.add_hline(y=1.0 / len(crit), line_dash="dash", line_color="#666",
+                  annotation_text=tr("equal weights", "الأوزان المتساوية"))
+    ch.style_academic(fig, tr("The weights, against the equal-weight baseline",
+                              "الأوزان مقابل خط الأساس المتساوي"),
+                      x_title="", y_title=tr("weight", "الوزن"), rtl=is_ar())
+    _chart(fig, f"or_wt_fig_{scheme}", "weights")
+    st.caption(tr(
+        "The dashed line is what assuming nothing would give. A scheme that lands close to it is "
+        "telling you the criteria are of similar importance; one that departs far from it is making a "
+        "strong claim, and that claim should be defensible on its own terms.",
+        "الخط المتقطع هو ما يعطيه عدم افتراض شيء. فالطريقة التي تقترب منه تقول إن المعايير متقاربة "
+        "الأهمية؛ والتي تبعد عنه كثيراً تقدّم ادعاءً قوياً، وينبغي أن يكون الادعاء قابلاً للدفاع "
+        "بذاته."))
+    for n_ in r["note"]:
+        st.info(n_)
+    st.session_state[f"or_mc_w_{scheme}"] = list(w)
+    txt_i = " ".join(r["note"])
+    _insight(txt_i)
+    meth, refs = _methodology("weights", module=opr, scheme=scheme,
+                              top=crit[int(np.argmax(w))], n=len(crit), tag=scheme)
+    _exports({tr("Weights", "الأوزان"): r["table"]}, f"aetheris_weights_{scheme}",
+             f"or_wt_{scheme}", meth, refs, txt_i, tr("Criterion weights", "أوزان المعايير"))
+    _code(opr.code("weights"), f"or_wt_code_{scheme}")
+
+
+def _mc_dem(guided):
+    if guided:
+        st.info(tr(
+            "Pairwise comparison says how important each criterion is. DEMATEL asks a different "
+            "question — which of them causes which — and separates the drivers from the driven. That "
+            "distinction is what a policy needs: an intervention on a driver propagates, while one on "
+            "a driven criterion mostly registers what is happening elsewhere.",
+            "المقارنة الثنائية تقول كم يكون كل معيار مهماً. وDEMATEL تسأل سؤالاً آخر — أيُّها يسبّب "
+            "أيَّها — وتفصل المحرِّك عن المُحرَّك. وهذا التمييز هو ما تحتاجه السياسة: فالتدخل في "
+            "محرِّكٍ ينتشر، والتدخل في معيارٍ مُحرَّك يسجّل في الأغلب ما يجري في مكانٍ آخر."))
+    demo_crit, demo_M = smp.criteria_influence_demo()
+    crit_txt = st.text_input(tr("Criteria, separated by commas", "المعايير مفصولةً بفواصل"),
+                             value=", ".join(demo_crit), key="or_dm_c")
+    crit = [c.strip() for c in str(crit_txt).split(",") if c.strip()]
+    n = len(crit)
+    if n < 3:
+        st.info(tr("At least three criteria are needed.", "تلزم ثلاثة معايير على الأقل."))
+        return
+    st.caption(tr(
+        "How strongly does the row criterion influence the column one? 0 = none, 1 = low, 2 = medium, "
+        "3 = high, 4 = very high. The diagonal stays at zero.",
+        "ما قوة تأثير معيار الصف في معيار العمود؟ 0 = لا شيء، 1 = ضعيف، 2 = متوسط، 3 = قوي، "
+        "4 = قوي جداً. والقطر يبقى صفراً."))
+    if crit == demo_crit:
+        base = demo_M.copy()
+    else:
+        base = np.zeros((n, n))
+        for i in range(n):
+            for j in range(n):
+                if i != j:
+                    base[i, j] = float((i * 2 + j * 3) % 5)
+    md = _grid(pd.DataFrame(base, index=crit, columns=crit).reset_index(names="influences →"),
+               "or_dm_m", height=40 + 36 * n)
+    try:
+        A = md[crit].to_numpy(float)          # read-only under pandas 3; dematel clears the diagonal
+        thr = st.slider(tr("Draw an arrow when the total influence exceeds",
+                           "ارسم سهماً عندما يتجاوز التأثير الكلي"), 0.0, 1.0, 0.0, 0.01,
+                        key="or_dm_t")
+        r = mcm.dematel(A, crit, threshold=(float(thr) if thr > 0 else None))
+    except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    _table(_flat(r["table"]))
+    _mc_dem_chart(r, crit)
+    with st.expander(tr("The total-relation matrix", "مصفوفة العلاقة الكلية")):
+        _table(_flat(r["total relation"].reset_index(names="")))
+        st.caption(tr(
+            f"The closed form N(I − N)⁻¹ and the summed series N + N² + N³ + … agree to "
+            f"{r['series check']:.2e} — the check that the inverse was taken correctly, which is where "
+            "a sign slip would hide.",
+            f"الصورة المغلقة N(I − N)⁻¹ والمتسلسلة المجموعة N + N² + N³ + … تتفقان إلى "
+            f"{r['series check']:.2e} — وهو التحقق من صحة أخذ المعكوس، وهو موضع اختفاء أي زلّة إشارة."))
+    if len(r["links"]):
+        _table(_flat(r["links"].sort_values("total influence", ascending=False).head(15)))
+    for n_ in r["note"]:
+        st.info(n_)
+    txt_i = " ".join(r["note"])
+    _insight(txt_i)
+    t = r["table"]
+    meth, refs = _methodology("dematel", module=opr,
+                              drivers=t.loc[t["relation D − R"] > 0, "criterion"].tolist(),
+                              prominent=t.loc[t["prominence D + R"].idxmax(), "criterion"],
+                              gap=r["series check"], tag="dem")
+    _exports({tr("Roles", "الأدوار"): r["table"],
+              tr("Total relation", "العلاقة الكلية"): r["total relation"].reset_index(names="")},
+             "aetheris_dematel", "or_dm", meth, refs, txt_i, tr("DEMATEL", "DEMATEL"))
+    _code(opr.code("dematel"), "or_dm_code")
+
+
+def _mc_dem_chart(r, crit):
+    t = r["table"]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=t["prominence D + R"], y=t["relation D − R"], mode="markers+text",
+                             text=t["criterion"].astype(str), textposition="top center",
+                             marker=dict(size=16, color=[PAL[0] if v > 0 else "#c0392b"
+                                                          for v in t["relation D − R"]])))
+    fig.add_hline(y=0, line_dash="dash", line_color="#333")
+    ch.style_academic(fig, tr("The cause-and-effect map: above the line drives, below is driven",
+                              "خريطة السبب والأثر: ما فوق الخط محرِّك وما تحته مُحرَّك"),
+                      x_title=tr("prominence (D + R): how entangled", "البروز (D + R): مقدار التشابك"),
+                      y_title=tr("relation (D − R): driver or driven",
+                                 "العلاقة (D − R): محرِّك أم مُحرَّك"), rtl=is_ar())
+    _chart(fig, "or_dm_fig", "dematel_map")
+    st.caption(tr(
+        "The four quadrants are the finding. High prominence and a positive relation is a core driver — "
+        "where an intervention pays. High prominence and a negative relation is a central effect, which "
+        "is what to measure rather than what to push. Low prominence on either side is a criterion that "
+        "can be dropped without much loss.",
+        "الأرباع الأربعة هي النتيجة. فالبروز العالي مع علاقةٍ موجبة محرِّكٌ جوهري — وهو حيث يُجدي "
+        "التدخل. والبروز العالي مع علاقةٍ سالبة أثرٌ مركزي، وهو ما يُقاس لا ما يُدفع. والبروز المنخفض "
+        "على أي الجانبين معيارٌ يمكن إسقاطه بلا خسارةٍ كبيرة."))
+
+
+def _mc_compare(guided):
+    if guided:
+        st.info(tr(
+            "This is the part of a multi-criteria analysis that is usually left out, and the part that "
+            "decides whether the result means anything. The same matrix goes through every method, the "
+            "weights are perturbed, and the one axiom all methods must obey is checked. A first place "
+            "that survives all of it is a finding; one that holds under a single method is a property "
+            "of that method.",
+            "هذا هو الجزء الذي يُسقَط عادةً من التحليل متعدد المعايير، وهو الجزء الذي يحدّد إن كانت "
+            "للنتيجة معنى. فالمصفوفة نفسها تمرّ على كل الطرق، وتُزاح الأوزان، وتُفحص البديهية "
+            "الوحيدة التي يجب أن تطيعها كل الطرق. والمركز الأول الذي ينجو من ذلك كله نتيجة؛ والذي "
+            "يثبت بطريقةٍ واحدة خاصيةٌ لتلك الطريقة."))
+    d = _mc_build("or_cp", guided)
+    if d is None:
+        return
+    if st.session_state.get("or_mc_ahp_weights") and len(
+            st.session_state["or_mc_ahp_weights"]) == d.n:
+        if st.checkbox(tr("Use the AHP weights from the judgements page",
+                          "استخدم أوزان AHP من صفحة الأحكام"), value=False, key="or_cp_useahp"):
+            d = mcm.decision(d.X, st.session_state["or_mc_ahp_weights"], d.benefit, d.alternatives,
+                             d.criteria)
+    try:
+        ra = mcm.run_all(d)
+        ax = mcm.dominance_axiom(d)
+    except (ValueError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    st.markdown("##### " + tr("Every method, side by side", "كل الطرق متجاورة"))
+    _table(_flat(ra["ranks"]))
+    _mc_tau_chart(ra)
+    st.markdown("##### " + tr("The consensus, and how stable each place is",
+                              "التوافق ومدى ثبات كل مركز"))
+    _table(_flat(ra["consensus"]))
+    _mc_consensus_chart(ra, d)
+    for n_ in ra["note"]:
+        st.info(n_)
+    st.markdown("##### " + tr("The dominance axiom — the one universal check",
+                              "بديهية الهيمنة — الفحص الشامل الوحيد"))
+    if len(ax["table"]):
+        _table(_flat(ax["table"][["method", "dominating pairs", "violations", "holds"]]))
+    for n_ in ax["note"]:
+        (st.error if "violate" in n_ else st.info)(n_)
+    st.markdown("##### " + tr("Does the ranking survive the weights?",
+                              "هل ينجو الترتيب من الأوزان؟"))
+    c1, c2 = st.columns(2)
+    mth = c1.selectbox(tr("Test which method", "اختبر أي طريقة"), list(mcm.METHODS),
+                       index=list(mcm.METHODS).index("TOPSIS"), key="or_cp_method")
+    span = float(c2.select_slider(tr("Move each weight by up to ±", "حرّك كل وزن حتى ±"),
+                                  [0.1, 0.2, 0.3, 0.5, 0.75, 1.0], value=0.5, key="or_cp_span",
+                                  format_func=lambda v: f"±{100 * v:.0f}%"))
+    try:
+        rs = mcm.rank_sensitivity(d, mth, span=span)
+        wsch = mcm.weight_schemes(d, mth)
+    except (ValueError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    cc = st.columns(2)
+    cc[0].metric(tr("Weight settings that change the winner", "إعدادات تغيّر الفائز"),
+                 len(rs["flips"]))
+    cc[1].metric(tr("Winner under the base weights", "الفائز بالأوزان الأساسية"),
+                 str(rs["base"]["best"]))
+    if len(rs["flips"]):
+        _table(_flat(rs["flips"]))
+    _mc_sens_chart(rs, d, mth)
+    for n_ in rs["note"]:
+        st.info(n_)
+    st.markdown("##### " + tr("And does it survive the weighting scheme?",
+                              "وهل ينجو من طريقة الترجيح؟"))
+    _table(_flat(wsch["weights"]))
+    _table(_flat(wsch["ranks"]))
+    for n_ in wsch["note"]:
+        st.info(n_)
+    txt_i = " ".join(ra["note"] + rs["note"])
+    _insight(txt_i)
+    off = ra["tau"].to_numpy()[~np.eye(len(ra["tau"]), dtype=bool)]
+    meth, refs = _methodology("ranking", module=opr, method=mth,
+                              best=ra["consensus"]["alternative"].iloc[0],
+                              n_methods=len(ra["tau"]),
+                              unanimous=(len(set(ra["firsts"].values())) == 1),
+                              tau=float(off.mean()) if off.size else None,
+                              ties=sum(1 for n_ in ra["note"] if "shared" in n_), tag="cmp")
+    meth2, refs2 = _methodology("sensitivity", module=opr, method=mth,
+                                base=rs["base"]["best"], span=span, flips=len(rs["flips"]),
+                                smallest=(float(rs["flips"]["weight change %"].abs().min())
+                                          if len(rs["flips"]) else None),
+                                criteria=sorted(rs["flips"]["criterion"].unique())
+                                if len(rs["flips"]) else None, tag="sens")
+    _exports({tr("Ranks", "الرتب"): ra["ranks"], tr("Kendall τ", "تاو كندال"):
+              ra["tau"].reset_index(names=""), tr("Consensus", "التوافق"): ra["consensus"],
+              tr("Dominance axiom", "بديهية الهيمنة"): ax["table"],
+              tr("Weight schemes", "طرق الترجيح"): wsch["ranks"],
+              tr("Rank flips", "انقلابات الترتيب"): rs["flips"]},
+             "aetheris_mcdm_comparison", "or_cp", meth + "\n\n" + meth2, refs + refs2, txt_i,
+             tr("Method comparison and sensitivity", "مقارنة الطرق وتحليل الحساسية"))
+    _code(opr.code("sensitivity"), "or_cp_code")
+
+
+def _mc_tau_chart(ra):
+    tau = ra["tau"]
+    fig = go.Figure(go.Heatmap(z=tau.to_numpy(), x=list(tau.columns), y=list(tau.index),
+                               colorscale="RdBu", zmid=0, zmin=-1, zmax=1,
+                               text=np.round(tau.to_numpy(), 2),
+                               texttemplate="%{text}", showscale=True))
+    ch.style_academic(fig, tr("Kendall's τ: how far the methods agree on the whole order",
+                              "تاو كندال: مدى اتفاق الطرق على الترتيب كله"),
+                      x_title="", y_title="", rtl=is_ar())
+    _chart(fig, "or_cp_tau", "method_agreement")
+    st.caption(tr(
+        "A τ of 1 is an identical order and 0 is no relation at all. A block of methods agreeing with "
+        "each other and disagreeing with another block usually means the two blocks normalise "
+        "differently — the disagreement is in the arithmetic, not in the data.",
+        "تاو تساوي 1 ترتيبٌ مطابق و0 لا علاقة أصلاً. وكتلةُ طرقٍ تتفق فيما بينها وتختلف مع كتلةٍ "
+        "أخرى تعني عادةً أن الكتلتين تنسّبان بطرقٍ مختلفة — فالاختلاف في الحساب لا في البيانات."))
+
+
+def _mc_consensus_chart(ra, d):
+    c = ra["consensus"]
+    fig = go.Figure()
+    fig.add_trace(go.Bar(y=c["alternative"].astype(str), x=c["mean rank across methods"],
+                         orientation="h", marker_color=PAL[0],
+                         error_x=dict(type="data", symmetric=False,
+                                      array=c["worst rank seen"] - c["mean rank across methods"],
+                                      arrayminus=c["mean rank across methods"] - c["best rank seen"],
+                                      visible=True),
+                         name=tr("mean rank", "الرتبة المتوسطة")))
+    ch.style_academic(fig, tr("Mean rank across the methods, with the full range each one spans",
+                              "الرتبة المتوسطة بين الطرق مع المدى الكامل لكلٍّ"),
+                      x_title=tr("rank (1 is best)", "الرتبة (1 هي الأفضل)"), y_title="",
+                      rtl=is_ar())
+    fig.update_yaxes(autorange="reversed")
+    _chart(fig, "or_cp_cons", "consensus_ranks")
+    st.caption(tr(
+        "A short bar with no whiskers is an alternative every method agrees about. A long whisker is one "
+        "whose position is an artefact of the method chosen, and it should never be reported with a "
+        "single rank number.",
+        "العمود القصير بلا خطوط بديلٌ تتفق عليه كل الطرق. والخط الطويل بديلٌ موضعه من صنع الطريقة "
+        "المختارة، ولا ينبغي عرضه برقم رتبةٍ واحد أبداً."))
+
+
+def _mc_sens_chart(rs, d, mth):
+    t = rs["table"]
+    if not len(t):
+        return
+    fig = go.Figure()
+    for i, a in enumerate(d.alternatives):
+        col = f"rank of {a}"
+        if col not in t:
+            continue
+        sub = t[t["criterion"] == d.criteria[0]]
+        fig.add_trace(go.Scatter(x=sub["weight"], y=sub[col], mode="lines+markers", name=str(a),
+                                 line=dict(color=PAL[i % len(PAL)], width=3, shape="hv")))
+    fig.add_vline(x=float(d.weights[0]), line_dash="dash", line_color="#333",
+                  annotation_text=tr("the weight used", "الوزن المستخدم"))
+    ch.style_academic(fig, tr(f"How the ranking moves as {d.criteria[0]}'s weight changes",
+                              f"كيف يتحرك الترتيب بتغيّر وزن {d.criteria[0]}"),
+                      x_title=tr(f"weight on {d.criteria[0]}", f"وزن {d.criteria[0]}"),
+                      y_title=tr("rank", "الرتبة"), rtl=is_ar())
+    fig.update_yaxes(autorange="reversed", dtick=1)
+    _chart(fig, "or_cp_sens", "rank_sensitivity")
+    st.caption(tr(
+        "Lines that cross inside the plausible range of the weight are the whole point of this chart: "
+        "where they cross, the recommendation changes, and a reader who sees only the ranking at the "
+        "dashed line cannot know how close the call was.",
+        "الخطوط التي تتقاطع داخل المدى المعقول للوزن هي كل مقصود هذا الرسم: فحيث تتقاطع تتغيّر "
+        "التوصية، والقارئ الذي لا يرى إلا الترتيب عند الخط المتقطع لا يعلم كم كان الاختيار متقارباً."))
