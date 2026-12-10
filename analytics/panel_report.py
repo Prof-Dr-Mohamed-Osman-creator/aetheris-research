@@ -94,10 +94,14 @@ def interpret_gmm(r, lang: str = "en") -> str:
     return "<br>".join(P)
 
 
-def methodology(kind: str, lang: str = "en", **kw) -> tuple:
+def methodology(topic: str, lang: str = "en", **kw) -> tuple:
+    """The first parameter is named `topic`, not `kind`, so a reporter below may take a `kind` of
+    its own without colliding with it. That collision is silent in the worst way: Streamlit's
+    guard turns the TypeError into a warning and the page renders empty.
+    """
     ar = lang == "ar"
     R = REFS
-    if kind == "static":
+    if topic == "static":
         txt = ("قُدِّرت النماذج الساكنة للبيانات الطولية: التجميعي والآثار الثابتة (أحادية وثنائية الاتجاه) والآثار العشوائية "
                "(سوامي-أرورا) والبيني والفروق الأولى. واختير النموذج باختبار F للآثار الفردية واختبار بروش-باجان LM واختبار "
                "هاوسمان (وصيغته المتينة القائمة على الانحدار المساعد لموندلاك)، وفُحصت البواقي باختبارات الاعتماد المقطعي "
@@ -113,7 +117,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "cluster-robust, Driscoll-Kraay or Beck-Katz panel-corrected standard errors are used accordingly, and "
                "feasible GLS with unit-specific variances is reported.")
         refs = [R[k] for k in ("baltagi", "wooldridge", "hausman", "bp", "mundlak", "sa", "pesaran_cd", "drukker", "py", "dk", "bk", "croissant")]
-    elif kind == "unitroot":
+    elif topic == "unitroot":
         txt = ("اختُبرت جذور الوحدة في البيانات الطولية باختبارات الجيل الأول: ليفين-لين-تشو (ميل مشترك)، وإم-بيساران-شين "
                "وفيشر لمادالا-وو واختبارات تشوي (ميول غير متجانسة)، واختبار هادري للسكون، وباختبار الجيل الثاني CIPS "
                "لبيساران الذي يراعي الاعتماد المقطعي. ثم اختُبر التكامل المشترك باختبارات كاو وبيدروني (سبع إحصاءات) "
@@ -123,7 +127,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "second-generation CIPS test of Pesaran, robust to cross-sectional dependence. Cointegration is then tested "
                "with the Kao, Pedroni (seven statistics) and Westerlund error-correction tests.")
         refs = [R[k] for k in ("llc", "ips", "mw", "choi", "hadri", "cips", "kao", "pedroni99", "pedroni04", "westerlund")]
-    elif kind == "gmm":
+    elif topic == "gmm":
         txt = ("لأن المتغير التابع المبطأ يرتبط بالآثار الثابتة، قُدِّر النموذج الديناميكي بطريقة العزوم المعممة: "
                + ("GMM للفروق لأريلانو-بوند" if kw.get("transformation") == "d" else "GMM النظامي لبلونديل-بوند") +
                (" على خطوتين مع تصحيح ويندماير للأخطاء المعيارية" if kw.get("model") == "twosteps" else " على خطوة واحدة مع أخطاء متينة") +
@@ -136,7 +140,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "second-order serial correlation and the Hansen test of over-identifying restrictions, keeping the instrument "
                "count below the number of units.")
         refs = [R[k] for k in ("ab", "bb", "windmeijer", "roodman")]
-    elif kind == "pardl":
+    elif topic == "pardl":
         txt = ("قُدِّر نموذج ARDL للبيانات الطولية بثلاث طرق: المتوسط الجماعي المجمّع (PMG) بالإمكان الأعظم الذي يفرض تجانس "
                "معاملات الأجل الطويل ويترك سرعة التعديل والديناميكية القصيرة مختلفة بين الوحدات، والمتوسط الجماعي (MG) "
                "دون قيود، والآثار الثابتة الديناميكية (DFE)، واختير بينها باختبار هاوسمان.") if ar else (
@@ -145,7 +149,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "across units, the unrestricted mean group (MG) and the dynamic fixed-effects (DFE) estimator; Hausman tests "
                "choose between them.")
         refs = [R[k] for k in ("pss99", "ps95")]
-    elif kind == "advanced":
+    elif topic == "advanced":
         txt = ("وللتعامل مع العوامل المشتركة غير المشاهدة قُدِّرت نماذج الآثار المرتبطة الشائعة (CCE) لبيساران والآثار الثابتة "
                "التفاعلية لباي، وقُدِّر نموذج العتبة لهانسن مع اختبار البوتستراب، ونموذج VAR للبيانات الطولية بطريقة GMM على "
                "الانحرافات الأمامية المتعامدة مع دوال الاستجابة وسببية جرانجر، واختُبرت السببية بطريقة دوميترسكو-هورلن.") if ar else (

@@ -273,6 +273,7 @@ def advise(df: pd.DataFrame, goal: str, outcome: str | None = None, lang: str = 
 _KB = {}
 
 
+_KB_TOPICS: dict = {}        # which modules contributed, for the library's own test
 def knowledge_base(lang: str = "en") -> list:
     if lang in _KB:
         return _KB[lang]
@@ -286,8 +287,18 @@ def knowledge_base(lang: str = "en") -> list:
         kinds = list(getattr(mod, "TEXT", {}).keys())
         if not kinds:
             try:
-                src = inspect.getsource(mod.methodology)
-                kinds = sorted(set(re.findall(r'kind (?:==|in) \(?"([a-z_0-9]+)"', src)))
+                # The topics are discovered from the dispatcher's own source, so the pattern is
+                # built from the first parameter's actual name rather than assuming it. It used to
+                # assume "kind"; renaming that parameter emptied this library for five modules
+                # without any error, and the only symptom was a retrieval returning the wrong
+                # module's answer. The name is read from the signature so a rename cannot do that
+                # again, and _KB_TOPICS below records the count for the test that guards it.
+                fn = mod.methodology
+                arg = list(inspect.signature(fn).parameters)[0]
+                src = inspect.getsource(fn)
+                kinds = sorted(set(re.findall(rf'{arg} (?:==|in) \(?"([a-z_0-9]+)"', src)))
+                if not kinds:                       # a dict dispatcher: {"topic": _fn, ...}[topic]
+                    kinds = sorted(set(re.findall(r'"([a-z_0-9]+)":\s*_[a-z_0-9]+', src)))
             except Exception:  # noqa: BLE001
                 kinds = []
         for k in kinds:
@@ -298,6 +309,7 @@ def knowledge_base(lang: str = "en") -> list:
             if txt:
                 docs.append({"id": f"{modname}:{k}", "text": rs.strip_html(txt), "refs": refs})
     _KB[lang] = docs
+    _KB_TOPICS[lang] = {d["id"].split(":")[0] for d in docs}
     return docs
 
 

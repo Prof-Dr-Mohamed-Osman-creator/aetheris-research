@@ -203,7 +203,11 @@ if page == "home":
             "measurement by data envelopment analysis — radial and slacks-based scores that separate weak "
             "from strong efficiency, scale efficiency and returns to scale, super- and cross-efficiency, "
             "undesirable outputs, cost and allocative efficiency, Malmquist productivity, the "
-            "Simar-Wilson bootstrap and the determinants of efficiency.",
+            "Simar-Wilson bootstrap and the determinants of efficiency; and the supply chain — exact and "
+            "bounded routing, vehicle routing with capacity and time windows, five rival answers to "
+            "where a facility should go, exact dynamic lot-sizing, flow-shop and job-shop "
+            "scheduling, a bi-level policy model that traces the farmer's step response to a "
+            "subsidy, and network design.",
             "البرمجة الخطية والصحيحة بجداول السمبلكس مكتوبةً خطوةً خطوة، والمسألة الثنائية، وتحليل الحساسية "
             "الكامل؛ والنقل والشحن العابر والتخصيص بالطريقة المجرية؛ والشبكات (أقصر مسار، وأصغر شجرة ممتدة، "
             "وأقصى تدفق بأصغر قطع، والتدفق الأقل تكلفة) وإدارة المشروعات (فوائض المسار الحرج، واحتمالات الإنجاز "
@@ -220,7 +224,10 @@ if page == "home":
             "البيانات — درجات شعاعية ومعتمدة على الفوائض تفصل الكفاءة الضعيفة عن القوية، "
             "وكفاءة الحجم وعائد السعة، والكفاءة الفائقة والتقاطعية، والمخرجات غير "
             "المرغوبة، وكفاءة التكلفة والتخصيص، وإنتاجية مالمكويست، وبوتستراب "
-            "سيمار-ويلسون ومحددات الكفاءة.")),
+            "سيمار-ويلسون ومحددات الكفاءة؛ وسلسلة التوريد — التوجيه الدقيق والمحدود، وتوجيه "
+            "المركبات بالسعة ونوافذ الزمن، وخمسة أجوبةٍ متنافسة عن موضع المنشأة، وتحديد حجم "
+            "الدفعة الدينامي بالضبط، وجدولة ورش التدفق والمهامّ، وأنموذجٌ ذو مستويين يرسم "
+            "استجابة المزارع الدرجية للدعم، وتصميم الشبكة.")),
         ("📄", tr("Report Studio", "استوديو التقارير"),
          tr("Every analysis is captured with its tables, charts, interpretation and references; arrange them into one report with numbered APA tables "
             "and figures and export to Word, PDF, LaTeX, HTML or Markdown — in Arabic (RTL) or English.",

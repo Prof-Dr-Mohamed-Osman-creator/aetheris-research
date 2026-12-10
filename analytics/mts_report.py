@@ -63,10 +63,14 @@ def _p(p):
 # ==========================================================
 # Methodology
 # ==========================================================
-def methodology(kind: str, lang: str = "en", **kw) -> tuple:
+def methodology(topic: str, lang: str = "en", **kw) -> tuple:
+    """The first parameter is named `topic`, not `kind`, so a reporter below may take a `kind` of
+    its own without colliding with it. That collision is silent in the worst way: Streamlit's
+    guard turns the TypeError into a warning and the page renders empty.
+    """
     ar = lang == "ar"
     R = REFS
-    if kind == "var":
+    if topic == "var":
         txt = ("قُدِّر نموذج الانحدار الذاتي المتجهي (VAR) بطريقة المربعات الصغرى معادلةً بمعادلة بعد التحقق من سكون المتغيرات، "
                "واختيرت فترة الإبطاء بمعايير AIC وHQ وSC وFPE على عينة مشتركة، وتُحقق من استقرار النموذج بجذور مصفوفة "
                "المرافقة، ومن خلو البواقي من الارتباط الذاتي باختبار بورتمانتو واختبار بروش-جودفري (LM) وتصحيح إدجرتون-شوكور، "
@@ -81,14 +85,14 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "impulse responses are computed with bootstrap confidence bands, together with forecast-error variance "
                "decompositions.")
         refs = [R[k] for k in ("sims", "lutkepohl", "granger", "ty", "pesaran_shin98", "pfaff")]
-    elif kind == "svar":
+    elif topic == "svar":
         txt = ("حُددت الصدمات الهيكلية بقيود قصيرة الأجل على مصفوفتي A وB (نموذج أميسانو-جياناني) وقُدِّرت بالإمكان الأعظم "
                "بخوارزمية Scoring، مع اختبار نسبة الإمكان للقيود الزائدة عن التعريف، أو بقيود طويلة الأجل لبلانشارد-كواه.") if ar else (
                "Structural shocks are identified with short-run restrictions on the A and B matrices (Amisano-Giannini) and "
                "estimated by maximum likelihood with the scoring algorithm, with a likelihood-ratio test of the over-identifying "
                "restrictions, or with Blanchard-Quah long-run restrictions.")
         refs = [R[k] for k in ("amisano", "bq", "lutkepohl", "pfaff")]
-    elif kind == "coint":
+    elif topic == "coint":
         txt = ("اختُبر التكامل المشترك بطريقة إنجل-جرانجر (اختبار ADF على بواقي انحدار المستوى مع قيم ماكينون 2010)، "
                "وبطريقة جوهانسن (اختبارا الأثر والقيمة الذاتية العظمى) مع اختيار الحالة المناسبة للحدود المحددة، وقيم حرجة "
                "واحتمالية من التوزيعات التقاربية بمحاكاة مونت كارلو، وباختبار جريجوري-هانسن الذي يسمح بانكسار هيكلي واحد "
@@ -100,7 +104,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "one unknown structural break. The long-run relation is estimated by FMOLS, DOLS and CCR, which correct the OLS "
                "bias caused by serial correlation and endogeneity.")
         refs = [R[k] for k in ("eg", "mackinnon10", "johansen88", "johansen95", "mhm", "gh", "ph", "sw", "park")]
-    elif kind == "vecm":
+    elif topic == "vecm":
         txt = (f"قُدِّر نموذج تصحيح الخطأ المتجهي (VECM) برتبة تكامل مشترك r = {kw.get('r', 1)} بطريقة جوهانسن، مع تطبيع "
                "متجهات التكامل بالصيغة المثلثية لفيليبس، وتقدير معاملات سرعة التعديل α والديناميكية قصيرة الأجل Γ، واختبار "
                "الضعف الخارجي (α = 0) وقيود الأجل الطويل على β باختبارات نسبة الإمكان.") if ar else (
@@ -109,7 +113,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "coefficients α and the short-run dynamics Γ are estimated, and weak exogeneity (zero rows of α) and long-run "
                "restrictions on β are tested with likelihood-ratio tests.")
         refs = [R[k] for k in ("johansen95", "jj90", "lutkepohl", "pfaff")]
-    elif kind == "ardl":
+    elif topic == "ardl":
         txt = ("طُبِّق نهج الانحدار الذاتي ذي الإبطاءات الموزعة (ARDL) لبيساران وشين وسميث (2001) لأنه يصلح لمتغيرات من "
                "الدرجة I(0) أو I(1) أو خليط منهما ولعينات صغيرة نسبياً. اختيرت الإبطاءات بمعيار AIC على عينة مشتركة، "
                "واختُبرت علاقة الأجل الطويل باختبار الحدود F (وt حيث ينطبق) مع قيم حرجة تقاربية وأخرى للعينة الفعلية "
@@ -122,7 +126,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "long-run coefficients (delta-method standard errors) and the restricted error-correction model are then "
                "estimated, with residual and stability (CUSUM, CUSUMSQ) diagnostics.")
         refs = [R[k] for k in ("pss", "ps99", "narayan", "natsiopoulos")]
-    elif kind == "nardl":
+    elif topic == "nardl":
         txt = ("لالتقاط عدم تماثل الأثر قُسِّم المتغير المفسر إلى مجموعين جزئيين للتغيرات الموجبة والسالبة (شين ويو وجرينوود-نيمو "
                "2014)، واختُبر التماثل في الأجلين الطويل والقصير باختبار والد، وحُسبت المضاعفات الديناميكية التراكمية مع "
                "فترات ثقة بالبوتستراب.") if ar else (
@@ -130,14 +134,14 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "(Shin, Yu & Greenwood-Nimmo 2014); long- and short-run symmetry are tested with Wald tests, and cumulative "
                "dynamic multipliers are reported with bootstrap confidence bands.")
         refs = [R[k] for k in ("syg", "pss")]
-    elif kind == "qardl":
+    elif topic == "qardl":
         txt = ("قُدِّر نموذج ARDL الكمي (QARDL) لتشو وكيم وشين (2015) عند عدة كميات للتوزيع الشرطي بانحدار كمي دقيق، "
                "واشتُقت معاملات الأجل الطويل وسرعة التعديل لكل كمية بطريقة دلتا من مصفوفة التباين المتينة (nid).") if ar else (
                "The quantile ARDL (QARDL) of Cho, Kim and Shin (2015) is estimated at several quantiles of the conditional "
                "distribution by exact quantile regression; long-run coefficients and the speed of adjustment at each quantile "
                "are obtained with the delta method from the robust (nid) covariance matrix.")
         refs = [R[k] for k in ("cks", "koenker")]
-    elif kind == "garch":
+    elif topic == "garch":
         txt = ("نُمذجت التقلبات الشرطية للعوائد بعائلة نماذج GARCH: GARCH لبولرسليف، وGJR-GARCH لالتقاط أثر الرافعة "
                "(استجابة أكبر للصدمات السالبة)، وEGARCH لنيلسون، مع توزيعات طبيعي وستيودنت t وخطأ معمم وt ملتوي، وقُدِّرت "
                "بالإمكان الأعظم مع أخطاء معيارية متينة لبولرسليف-وولدريدج. وفُحصت البواقي المعيارية باختبارات ليونج-بوكس "

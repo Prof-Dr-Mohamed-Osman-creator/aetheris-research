@@ -635,15 +635,15 @@
 | أخرى: البحث المحلي التكراري، والجوار المتغير (VNS)، ونحل العسل الاصطناعي (ABC)، وخوارزمية الذئب الرمادي (GWO) | ILS, VNS, artificial bee colony, grey wolf optimiser |
 | لوحة المقارنة: منحنيات التقارب، وأفضل حل وأسوئه ومتوسطه عبر التكرارات، وضبط المعلمات | Convergence curves, multi-run statistics, parameter tuning |
 
-### 5.16 تحسين الشبكات وسلاسل الإمداد المتقدمة — Advanced Network & Supply Chain
+### 5.16 تحسين الشبكات وسلاسل الإمداد المتقدمة — Advanced Network & Supply Chain ✅ v2.0.5
 | النموذج / الطريقة | Model / method |
 |---|---|
-| **توجيه المركبات** (VRP) بقيود السعة (CVRP) والنوافذ الزمنية (VRPTW)، والبائع المتجول (TSP) | VRP, CVRP, VRPTW, TSP |
-| **تحديد مواقع التسهيلات**: P-Median، وP-Center، وتغطية المجموعات، والتغطية القصوى، والمواقع غير المقيدة السعة | Facility location: p-median, p-center, set covering, maximal covering, UFLP |
+| ✅ **توجيه المركبات** (VRP) بقيود السعة (CVRP) والنوافذ الزمنية (VRPTW)، والبائع المتجول (TSP) دقيقاً بهيلد-كارب دون ١٢ محطة ومحدوداً بشجرة-١ فوقها | VRP, CVRP, VRPTW; TSP exact by Held-Karp below 12 stops, 1-tree bounded above |
+| ✅ **تحديد مواقع التسهيلات**: P-Median، وP-Center، وتغطية المجموعات، والتغطية القصوى، والمواقع غير المقيدة السعة — مع ثمن العدالة بين الهدفين | Facility location: p-median, p-center, set covering, maximal covering, UFLP — with the price of equity between the objectives |
 | التدفق الأقصى وأقصر مسار والتدفق الأقل تكلفة على الشبكات الكبيرة (انظر 5.7) | Max flow, shortest path, min-cost flow (see 5.7) |
-| **التحسين ثنائي المستوى** (القائد-التابع): سياسات الدعم والتسعير والضرائب | Bi-level (Stackelberg) optimisation: subsidy, pricing, tax policy |
-| **التخطيط والجدولة المتكاملة وأحجام الدفعات**: Wagner-Whitin، والمسائل ذات السعة (CLSP)، وجدولة الورش (Job-shop / Flow-shop) | Lot-sizing (Wagner-Whitin, CLSP), job-shop / flow-shop scheduling |
-| تصميم سلاسل الإمداد، وتوجيه المخزون، وسلاسل الإمداد الغذائية وسلاسل التبريد | Supply-chain network design, inventory routing, food & cold chains |
+| ✅ **التحسين ثنائي المستوى** (القائد-التابع): سياسات الدعم والتسعير والضرائب، بحلّ التابع بالضبط على شبكةٍ ورسم الاستجابة الدرجية ونقاط التحوّل | Bi-level (Stackelberg): the follower solved exactly on a grid, with the step response and its switch points |
+| ✅ **أحجام الدفعات والجدولة**: Wagner-Whitin دقيقاً، والمسألة ذات السعة (CLSP) كبرنامجٍ مختلط، وقاعدة جونسون (دقيقة لآلتين) وNEH وورشة المهامّ بنموذجٍ فاصل | Lot-sizing: exact Wagner-Whitin, CLSP as a MILP; Johnson's rule (exact for 2 machines), NEH, disjunctive job shop |
+| ✅ تصميم شبكة الإمداد (فتح المنشآت وتوجيه الكميات معاً) · ⬜ توجيه المخزون وسلاسل التبريد | ✅ Supply-chain network design (openings and flows together) · ⬜ inventory routing, cold chains |
 
 ### 5.17 بحوث العمليات المعتمدة على الذكاء الاصطناعي — AI-Driven Operations Research 🧠
 | النموذج / الطريقة | Model / method |

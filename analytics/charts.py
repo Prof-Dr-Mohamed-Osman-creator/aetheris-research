@@ -231,8 +231,14 @@ def style_academic(fig: go.Figure, title: str = "", x_title: str | None = None, 
     if x_title is not None:
         fig.update_xaxes(title_text=x_title)
     if y_title is not None:
-        if _has_secondary(fig):  # dual-axis / Pareto: keep the right-hand axis title
-            fig.update_yaxes(title_text=y_title, secondary_y=False)
+        if _has_secondary(fig):
+            # Dual-axis / Pareto: title the left-hand axis only and leave the right-hand one
+            # alone. This is written against layout.yaxis rather than update_yaxes(
+            # secondary_y=False), because that argument needs a figure built by make_subplots
+            # with a secondary_y spec and raises on a plain go.Figure whose second axis was
+            # declared through layout.yaxis2 — which is how most dual-axis figures here are
+            # built. The layout form works for both kinds.
+            fig.update_layout(yaxis=dict(title=dict(text=y_title)))
         else:
             fig.update_yaxes(title_text=y_title)
     if source:
