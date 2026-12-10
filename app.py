@@ -210,7 +210,11 @@ if page == "home":
             "subsidy, and network design; and complex systems — stock-and-flow simulation with the "
             "tests that decide whether to believe it, causal-loop polarity, the bullwhip against "
             "its closed form, agent-based segregation, diffusion, epidemics, cobweb markets and "
-            "land use, social network centrality and communities, and cellular automata.",
+            "land use, social network centrality and communities, and cellular automata; and "
+            "optimisation when the numbers are not known — robust counterparts (box, budgeted, "
+            "ellipsoidal) with the price of robustness, chance constraints with and without a "
+            "distributional assumption, Wasserstein and moment ambiguity sets, sample-average "
+            "approximation, and fuzzy programming with soft constraints and α-cuts.",
             "البرمجة الخطية والصحيحة بجداول السمبلكس مكتوبةً خطوةً خطوة، والمسألة الثنائية، وتحليل الحساسية "
             "الكامل؛ والنقل والشحن العابر والتخصيص بالطريقة المجرية؛ والشبكات (أقصر مسار، وأصغر شجرة ممتدة، "
             "وأقصى تدفق بأصغر قطع، والتدفق الأقل تكلفة) وإدارة المشروعات (فوائض المسار الحرج، واحتمالات الإنجاز "
@@ -233,7 +237,11 @@ if page == "home":
             "استجابة المزارع الدرجية للدعم، وتصميم الشبكة؛ والأنظمة المعقدة — محاكاة المخزونات "
             "والتدفقات مع الاختبارات التي تحدّد هل نصدّقها، وقطبية الحلقات السببية، وأثر السوط في "
             "مقابل صيغته المغلقة، والتفصّل والانتشار والأوبئة وأسواق نسيج العنكبوت واستخدام "
-            "الأراضي بالوكلاء، ومركزية الشبكات الاجتماعية ومجتمعاتها، والأوتوماتا الخلوية.")),
+            "الأراضي بالوكلاء، ومركزية الشبكات الاجتماعية ومجتمعاتها، والأوتوماتا الخلوية؛ "
+            "والتحسين حين لا تكون الأرقام معلومة — المُكافِئات الحصينة (الصندوقية والمُوازَنة "
+            "والإهليلجية) مع ثمن الحصانة، والقيود الاحتمالية بافتراضٍ توزيعي وبدونه، ومجموعات "
+            "غموض واسرشتاين والعزوم، والتقريب بمتوسط العينة، والبرمجة الضبابية بقيودٍ مرنة "
+            "وقطوع ألفا.")),
         ("📄", tr("Report Studio", "استوديو التقارير"),
          tr("Every analysis is captured with its tables, charts, interpretation and references; arrange them into one report with numbered APA tables "
             "and figures and export to Word, PDF, LaTeX, HTML or Markdown — in Arabic (RTL) or English.",

@@ -86,7 +86,8 @@ def test_every_card_describes_its_wing_in_both_languages():
     ("Operations Research", ["linear", "game", "markov", "stochastic", "queue", "inventory",
                              "efficiency", "envelopment", "routing", "lot-sizing",
                              "network design", "agent-based", "cellular automata",
-                             "causal-loop"]),
+                             "causal-loop", "robust counterparts", "chance constraints",
+                             "fuzzy programming"]),
     ("Inferential Statistics", ["manova", "sem", "power"]),
     ("Social & Psychological Statistics", ["reliability", "validity", "factor", "cluster"]),
 ])

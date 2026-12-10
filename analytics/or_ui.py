@@ -34,6 +34,9 @@ from analytics import sysdyn as sdn
 from analytics import abm as abmm
 from analytics import netsci as nsc
 from analytics import complex_report as cxr
+from analytics import robust as rbt
+from analytics import fuzzy as fzz
+from analytics import robust_report as rbr
 from analytics import transport as trp
 from analytics import ts_ui as tu
 from analytics.doe_ui import _chart, _lang, _table, PAL
@@ -213,7 +216,12 @@ def render_operations():
         "causal-loop polarity derived from the diagram, the bullwhip against its closed form, "
         "agent-based segregation, diffusion against Bass, epidemics against the final-size "
         "relation, cobweb markets against their stability condition, land use, network "
-        "centrality and communities, and cellular automata.",
+        "centrality and communities, and cellular automata. And optimisation when the numbers "
+        "are not known — robust counterparts with the price of robustness beside every "
+        "answer, Γ read off a violation bound rather than guessed, chance constraints with "
+        "and without a distributional assumption, Wasserstein ambiguity (which turns out to "
+        "be norm regularisation exactly), sample-average approximation with a held-out "
+        "test, and fuzzy programming with soft constraints and α-cuts.",
         "الأمثلية والجدولة: البرمجة الخطية بجداول السمبلكس مكتوبةً خطوةً خطوة، والمسألة الثنائية، وتحليل "
         "الحساسية الكامل؛ والبرمجة الصحيحة والمختلطة بالفرع والحد وشجرته، وقطوع جومري، والعائلات المعتادة "
         "(الحقيبة، والتكلفة الثابتة، وتغطية المجموعات، وتحديد المواقع)؛ والنقل بالركن الشمالي الغربي وأقل "
@@ -247,13 +255,16 @@ def render_operations():
         "السببية مشتقةً من المخطط، وأثر السوط في مقابل صيغته المغلقة، والتفصّل بالوكلاء، "
         "والانتشار في مقابل باس، والأوبئة في مقابل علاقة الحجم النهائي، وأسواق نسيج "
         "العنكبوت في مقابل شرط استقرارها، واستخدام الأراضي، ومركزية الشبكات ومجتمعاتها، "
-        "والأوتوماتا الخلوية."))
+        "والأوتوماتا الخلوية. والتحسين حين لا تكون الأرقام معلومة — المُكافِئات الحصينة مع "
+        "ثمن الحصانة بجانب كل جواب، وΓ تُقرأ من حدّ انتهاكٍ لا تُخمَّن، والقيود الاحتمالية "
+        "بافتراضٍ توزيعي وبدونه، وغموض واسرشتاين (الذي يتبين أنه تنظيمٌ بالمعيار بالضبط)، "
+        "والتقريب بمتوسط العينة باختبارٍ محجوز، والبرمجة الضبابية بقيودٍ مرنة وقطوع ألفا."))
     guided = st.radio(tr("Mode", "الوضع"), ["guided", "expert"], horizontal=True, key="or_mode",
                       format_func=lambda m: tr("🧭 Guided (explanations)", "🧭 موجَّه (مع الشرح)")
                       if m == "guided" else tr("🎛️ Expert (all options)", "🎛️ خبير (كل الخيارات)")) == "guided"
     pages = ["lp", "integer", "transport", "network", "project", "inventory", "queue", "decision",
              "nonlinear", "goal", "mcdm", "game", "markov", "dynamic", "efficiency",
-             "supply", "complex"]
+             "supply", "complex", "robust"]
     labels = {"lp": tr("📐 Linear programming", "📐 البرمجة الخطية"),
               "integer": tr("🔢 Integer programming", "🔢 البرمجة الصحيحة"),
               "transport": tr("🚚 Transportation & assignment", "🚚 النقل والتخصيص"),
@@ -270,7 +281,8 @@ def render_operations():
               "dynamic": tr("🪜 Dynamic & stochastic", "🪜 الدينامية والاحتمالية"),
               "efficiency": tr("📊 Efficiency & performance", "📊 الكفاءة والأداء"),
               "supply": tr("🚚 Routing & supply chain", "🚚 التوجيه وسلسلة التوريد"),
-              "complex": tr("🌀 Complex systems", "🌀 الأنظمة المعقدة")}
+              "complex": tr("🌀 Complex systems", "🌀 الأنظمة المعقدة"),
+              "robust": tr("🛡️ Robust & fuzzy", "🛡️ الحصين والضبابي")}
     page = st.radio(tr("Model", "الأنموذج"), pages, horizontal=True, key="or_page",
                     format_func=lambda p: labels[p], label_visibility="collapsed")
     with guard():
@@ -279,7 +291,8 @@ def render_operations():
          "queue": _q_page, "decision": _dec_page, "nonlinear": _nl_page,
          "goal": _gp_page, "mcdm": _mc_page, "game": _gm_page, "markov": _mk_page,
          "dynamic": _dy_page, "efficiency": _ef_page,
-         "supply": _sc_page, "complex": _cx_page}[page](guided)
+         "supply": _sc_page, "complex": _cx_page,
+         "robust": _rb_page}[page](guided)
 
 
 # ==========================================================
@@ -9357,3 +9370,732 @@ def _cx_ca_chart(grid, title, tag, square=False):
         fig.update_yaxes(scaleanchor="x")
     fig.update_layout(height=460)
     _chart(fig, f"or_cx_{tag}_fig", "automaton")
+
+
+# ==========================================================
+# 18. robust, distributionally robust and fuzzy optimisation
+# ==========================================================
+def _rb_page(guided):
+    sub = st.radio(tr("Step", "الخطوة"),
+                   ["robust", "chance", "dro", "sample", "fuzzy", "compare"],
+                   horizontal=True, key="or_rb_sub",
+                   format_func=lambda s: {
+                       "robust": tr("🛡️ Robust counterparts", "🛡️ المُكافِئات الحصينة"),
+                       "chance": tr("🎲 Chance constraints", "🎲 القيود الاحتمالية"),
+                       "dro": tr("📦 Ambiguity sets", "📦 مجموعات الغموض"),
+                       "sample": tr("📋 From a sample", "📋 من عيّنة"),
+                       "fuzzy": tr("〰️ Fuzzy & soft", "〰️ الضبابي والمرن"),
+                       "compare": tr("⚖️ All five, tested", "⚖️ الخمسة مُختبَرة")}[s])
+    {"robust": _rb_counter, "chance": _rb_chance, "dro": _rb_dro, "sample": _rb_saa,
+     "fuzzy": _rb_fuzzy, "compare": _rb_compare}[sub](guided)
+
+
+def _rb_inputs(key, with_tolerance=False):
+    """The uncertain problem, edited in one grid: nominal coefficients and their half-widths."""
+    d = smp.uncertain_farm_demo()
+    frame = pd.DataFrame({tr("constraint", "القيد"): d["rows"]})
+    for j, cr in enumerate(d["crops"]):
+        frame[cr] = [row[j] for row in d["A"]]
+    for j, cr in enumerate(d["crops"]):
+        frame[f"± {cr}"] = [row[j] for row in d["A_hat"]]
+    frame[tr("limit", "الحدّ")] = d["b"]
+    if with_tolerance:
+        frame[tr("tolerance", "التفاوت")] = d["tolerances"]
+    g = _grid(frame, f"{key}_m", height=250,
+              label=tr("One row per constraint. The '±' columns are the half-width of the "
+                       "uncertainty in each coefficient — zero means that coefficient is known "
+                       "exactly, which is the usual case for an accounting identity.",
+                       "صفٌّ لكل قيد. وأعمدة «±» هي نصف عرض اللايقين في كل معامل — والصفر يعني "
+                       "أن المعامل معلومٌ بالضبط، وهي حال المتطابقات المحاسبية عادةً."))
+    k = len(d["crops"])
+    mg = _grid(pd.DataFrame({tr("crop", "المحصول"): d["crops"],
+                             tr("margin per feddan", "الهامش للفدان"): d["margin"],
+                             tr("most feddan", "أقصى فدان"): d["upper"]}),
+               f"{key}_c", height=200)
+    A = g.iloc[:, 1:1 + k].to_numpy(float)
+    Ah = g.iloc[:, 1 + k:1 + 2 * k].to_numpy(float)
+    b = g.iloc[:, 1 + 2 * k].to_numpy(float)
+    tol = g.iloc[:, 2 + 2 * k].to_numpy(float) if with_tolerance else None
+    return {"c": mg.iloc[:, 1].to_numpy(float), "A": A, "A_hat": Ah, "b": b,
+            "upper": mg.iloc[:, 2].to_numpy(float),
+            "names": [str(x) for x in mg.iloc[:, 0]],
+            "rows": [str(x) for x in g.iloc[:, 0]], "tolerances": tol}
+
+
+def _rb_build(d):
+    return rbt.Uncertain(c=d["c"], A=d["A"], b=d["b"], A_hat=d["A_hat"], sense="max",
+                         names=d["names"], rows=d["rows"], upper=d["upper"])
+
+
+def _rb_counter(guided):
+    if guided:
+        st.info(tr(
+            "A linear programme takes its coefficients as facts, and they are not facts. Worse: "
+            "its optimal solution sits on as many constraints as it has variables, so the optimum "
+            "is the point in the feasible region with the least room on every side at once — "
+            "precisely the solution most likely to be infeasible when a number moves. Adding a "
+            "safety margin afterwards does not fix that, because where to put the margin is "
+            "itself the decision and has to enter the optimisation. Three uncertainty sets are "
+            "offered: the box protects against everything going wrong at once, the budgeted set "
+            "against at most Γ coefficients doing so, and the ellipsoid against a given number of "
+            "standard deviations. Γ is not a taste — it can be read off the violation probability "
+            "you are willing to accept.",
+            "يأخذ البرنامج الخطي معاملاته وقائع، وهي ليست وقائع. والأسوأ أن حلّه الأمثل يقع على "
+            "عددٍ من القيود بقدر متغيراته، فالأمثل هو نقطة منطقة الجدوى الأقلّ فسحةً من كل جانبٍ "
+            "في وقتٍ واحد — وهو بعينه الحلّ الأرجح أن يصير غير مجدٍ متى تحرك رقم. وإضافة هامش "
+            "أمانٍ لاحقاً لا تُصلح ذلك، لأن موضع الهامش هو القرار نفسه ولا بدّ أن يدخل في "
+            "التحسين. وتُعرَض ثلاث مجموعاتٍ للايقين: الصندوقية تحمي من أن يسوء كل شيءٍ معاً، "
+            "والمُوازَنة من أن يفعل ذلك Γ معاملاً على الأكثر، والإهليلجية من عددٍ معطىً من "
+            "الانحرافات المعيارية. وΓ ليست ذوقاً — بل تُقرأ من احتمال الانتهاك الذي تقبله."))
+    d = _rb_inputs("or_rb_r")
+    try:
+        u = _rb_build(d)
+    except (ValueError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    nu = int(np.count_nonzero(d["A_hat"]))
+    kind = st.radio(tr("Uncertainty set", "مجموعة اللايقين"),
+                    ["box", "budgeted", "ellipsoidal"], horizontal=True, key="or_rb_r_k",
+                    format_func=lambda k: {
+                        "box": tr("box — everything at once", "صندوقية — كل شيءٍ معاً"),
+                        "budgeted": tr("budgeted — at most Γ deviate",
+                                       "مُوازَنة — Γ على الأكثر"),
+                        "ellipsoidal": tr("ellipsoidal — Ω standard deviations",
+                                          "إهليلجية — Ω انحرافاً معيارياً")}[k])
+    gamma = omega = None
+    c1, c2 = st.columns(2)
+    if kind == "budgeted":
+        nmax = max(int(np.count_nonzero(d["A_hat"], axis=1).max()), 1)
+        gamma = c1.slider("Γ", 0.0, float(nmax), min(2.0, float(nmax)), 0.25, key="or_rb_r_g")
+        eps = c2.slider(tr("…or pick Γ from a violation target", "…أو اختر Γ من هدف انتهاك"),
+                        0.0, 0.5, 0.0, 0.01, key="or_rb_r_e")
+        if eps > 0:
+            try:
+                pick = rbt.gamma_for_risk(nmax, float(eps))
+                gamma = pick["gamma"]
+                c2.caption(tr(f"Γ = {gamma:.3f} delivers a bound of {pick['achieved']:.4f}",
+                              f"Γ = {gamma:.3f} تحقق حدّاً {pick['achieved']:.4f}"))
+            except ValueError as ex_:
+                c2.warning(str(ex_))
+    elif kind == "ellipsoidal":
+        omega = c1.slider("Ω", 0.1, 4.0, 1.0, 0.1, key="or_rb_r_o")
+        c2.caption(tr(f"Ω ≤ 1 inscribes the ellipsoid in the box; Ω = √k ≈ "
+                      f"{np.sqrt(max(nu, 1)):.2f} circumscribes it and costs more.",
+                      f"Ω ≤ 1 تجعل الإهليلج محتوىً في الصندوق؛ وΩ = √k ≈ "
+                      f"{np.sqrt(max(nu, 1)):.2f} تجعله محيطاً به فيكلّف أكثر."))
+    try:
+        r = rbt.robust(u, kind=kind, gamma=gamma, omega=omega if omega else 1.0)
+    except (ValueError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Robust objective", "الهدف الحصين"), f"{r['objective']:,.0f}")
+    m2.metric(tr("Nominal objective", "الهدف الاسمي"), f"{r['nominal objective']:,.0f}")
+    m3.metric(tr("Price of robustness", "ثمن الحصانة"), f"{r['price of robustness']:,.0f}",
+              delta=f"{r['price %']:.2f}%", delta_color="inverse")
+    m4.metric(tr("Uncertain coefficients", "معاملات غير مؤكدة"), str(nu))
+    _table(_flat(r["table"].round(3)))
+    _rb_prot_chart(r)
+    _table(_flat(r["solution"].round(3)))
+    if kind == "budgeted" and gamma is not None:
+        with st.expander(tr("Γ against the violation probability it guarantees",
+                            "Γ في مقابل احتمال الانتهاك الذي تضمنه")):
+            nmax = max(int(np.count_nonzero(d["A_hat"], axis=1).max()), 1)
+            gs = np.linspace(0, nmax, min(nmax * 4 + 1, 41))
+            bd = pd.DataFrame([{"Γ": float(g),
+                                tr("bound", "الحدّ"): rbt.violation_bound(nmax, g)["bound"],
+                                tr("normal approximation", "التقريب الطبيعي"):
+                                    rbt.violation_bound(nmax, g)["approximation"]} for g in gs])
+            _table(_flat(bd.round(5)))
+            _rb_bound_chart(bd, gamma)
+            vb = rbt.violation_bound(nmax, gamma)
+            for n_ in vb["note"]:
+                st.info(n_)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("robust", module=rbr, tag="r", kind=kind,
+                              objective=r["objective"], nominal_obj=r["nominal objective"],
+                              price=r["price of robustness"], pct=r["price %"],
+                              gamma=gamma, omega=omega, n_uncertain=nu,
+                              tight=int((r["table"]["room left"] <= 1e-7).sum()))
+    _code(rbr.code("robust"), "or_rb_r_code")
+    _exports({tr("protection", "الحماية"): r["table"].round(4),
+              tr("solution", "الحلّ"): r["solution"].round(4)}, f"robust_{kind}", "or_rb_r",
+             meth, refs, note, tr("Robust counterpart", "المُكافِئ الحصين"))
+
+
+def _rb_prot_chart(r):
+    t = r["table"]
+    fig = go.Figure()
+    fig.add_bar(y=t["constraint"].astype(str), x=t["nominal use"], orientation="h",
+                name=tr("nominal use", "الاستخدام الاسمي"), marker_color=PAL[0])
+    fig.add_bar(y=t["constraint"].astype(str), x=t["protection"], orientation="h",
+                name=tr("protection", "الحماية"), marker_color="#c9a227")
+    fig.add_scatter(y=t["constraint"].astype(str), x=t["limit"], mode="markers",
+                    name=tr("limit", "الحدّ"),
+                    marker=dict(size=13, color="#111", symbol="line-ns-open",
+                                line=dict(width=3, color="#111")))
+    ch.style_academic(fig, tr("Where each constraint stands, and what the protection costs it",
+                              "موضع كل قيد وما تكلّفه الحماية"),
+                      x_title="", y_title="", rtl=is_ar())
+    fig.update_layout(barmode="stack", height=max(300, 60 * len(t)))
+    _chart(fig, "or_rb_r_fig", "protection")
+
+
+def _rb_bound_chart(bd, gamma):
+    fig = go.Figure()
+    fig.add_scatter(x=bd["Γ"], y=bd.iloc[:, 1], mode="lines+markers",
+                    name=tr("exact bound", "الحدّ الدقيق"),
+                    line=dict(color=PAL[0], width=2))
+    fig.add_scatter(x=bd["Γ"], y=bd.iloc[:, 2], mode="lines",
+                    name=tr("normal approximation", "التقريب الطبيعي"),
+                    line=dict(color="#c0392b", width=1.6, dash="dash"))
+    fig.add_vline(x=float(gamma), line=dict(color="#111", dash="dot"),
+                  annotation_text=tr("chosen", "المختار"))
+    ch.style_academic(fig, tr("The violation probability Γ guarantees",
+                              "احتمال الانتهاك الذي تضمنه Γ"),
+                      x_title="Γ", y_title=tr("probability", "الاحتمال"), rtl=is_ar())
+    _chart(fig, "or_rb_r_fig2", "bound")
+
+
+def _rb_chance(guided):
+    if guided:
+        st.info(tr(
+            "A chance constraint asks for feasibility with a stated probability rather than with "
+            "certainty. For normally distributed coefficients the counterpart is exact: the mean "
+            "use plus a multiple of its standard deviation must stay within the limit, and the "
+            "only approximation is the normality itself. Switching to 'assume nothing' replaces "
+            "the normal quantile with the Chebyshev-Scarf constant, which holds for every "
+            "distribution with the same mean and covariance — it is attained by a two-point law, "
+            "so it cannot be improved without assuming more. The ratio between the two multipliers "
+            "is the price of assuming normality, and it is rarely under two.",
+            "يطلب القيد الاحتمالي الجدوى باحتمالٍ مُعلَن لا باليقين. ولمعاملاتٍ موزَّعة طبيعياً "
+            "يكون المُكافِئ دقيقاً: فالاستخدام المتوسط زائداً مضاعفاً من انحرافه المعياري يجب أن "
+            "يبقى داخل الحدّ، والتقريب الوحيد هو الطبيعية نفسها. والتحويل إلى «لا تفترض شيئاً» "
+            "يستبدل بالربيع الطبيعي ثابت شيبيشيف-سكارف الذي يصحّ لكل توزيعٍ له المتوسط والتغاير "
+            "نفساهما — وهو محقَّقٌ بقانونٍ ذي نقطتين فلا يمكن تحسينه دون افتراض المزيد. والنسبة "
+            "بين المضاعفين هي ثمن افتراض الطبيعية، ونادراً ما تقلّ عن اثنين."))
+    d = _rb_inputs("or_rb_c")
+    c1, c2, c3 = st.columns(3)
+    eps = c1.slider("ε", 0.001, 0.49, 0.05, 0.005, key="or_rb_c_e")
+    dist = c2.radio(tr("Distribution", "التوزيع"), ["normal", "any"], horizontal=True,
+                    key="or_rb_c_d",
+                    format_func=lambda x: tr("normal", "طبيعي") if x == "normal"
+                    else tr("assume nothing", "لا تفترض شيئاً"))
+    joint = c3.checkbox(tr("All constraints together, not each alone",
+                           "كل القيود معاً لا كلٌّ وحده"), False, key="or_rb_c_j")
+    keep = [i for i in range(len(d["b"])) if d["A_hat"][i].any()]
+    if not keep:
+        st.warning(tr("No constraint has any uncertainty declared, so there is nothing for a "
+                      "chance constraint to do. Put a non-zero half-width in a '±' column.",
+                      "لا قيد فيه لايقينٌ مُعلَن، فلا شيء يفعله القيد الاحتمالي. ضع نصف عرضٍ غير "
+                      "صفري في أحد أعمدة «±»."))
+        return
+    # a declared half-width is read as about two standard deviations of a symmetric deviation
+    sd_frac = st.slider(tr("A '±' half-width is this many standard deviations",
+                           "نصف العرض «±» يساوي هذا العدد من الانحرافات المعيارية"),
+                        1.0, 3.0, 2.0, 0.5, key="or_rb_c_s")
+    sd = np.asarray(d["A_hat"], float) / float(sd_frac)
+    try:
+        r = rbt.chance(d["c"], d["A"], d["b"], A_sd=sd, epsilon=float(eps), sense="max",
+                       joint=bool(joint), names=d["names"], rows=d["rows"], upper=d["upper"],
+                       distribution=dist)
+    except (ValueError, TypeError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Objective", "الهدف"), f"{r['objective']:,.0f}")
+    m2.metric(tr("Multiplier used", "المضاعف المستعمل"), f"{r['kappa']:.3f}")
+    m3.metric(tr("Normal would be", "الطبيعي"), f"{r['kappa normal']:.3f}")
+    m4.metric(tr("Assuming nothing", "دون افتراض"), f"{r['kappa any']:.3f}",
+              delta=f"{r['kappa any'] / max(r['kappa normal'], 1e-9):.2f}×", delta_color="off")
+    _table(_flat(r["table"].round(3)))
+    _rb_chance_chart(r, float(eps))
+    _table(_flat(r["solution"].round(3)))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("chance", module=rbr, tag="c", epsilon=float(eps),
+                              epsilon_each=r["epsilon each"], joint=bool(joint),
+                              m=len(d["b"]), kappa=r["kappa"],
+                              kappa_normal=r["kappa normal"], kappa_any=r["kappa any"],
+                              distribution=dist)
+    _code(rbr.code("chance"), "or_rb_c_code")
+    _exports({tr("margins", "الهوامش"): r["table"].round(4),
+              tr("solution", "الحلّ"): r["solution"].round(4)}, "chance_constrained",
+             "or_rb_c", meth, refs, note, tr("Chance constraints", "القيود الاحتمالية"))
+
+
+def _rb_chance_chart(r, eps):
+    es = np.r_[np.linspace(0.001, 0.05, 12), np.linspace(0.06, 0.45, 14)]
+    rows = []
+    for e in es:
+        rows.append({"ε": float(e), tr("normal", "طبيعي"): float(rbt._z(1 - e)),
+                     tr("assume nothing", "دون افتراض"): float(np.sqrt((1 - e) / e))})
+    t = pd.DataFrame(rows)
+    fig = go.Figure()
+    fig.add_scatter(x=t["ε"], y=t.iloc[:, 1], mode="lines", name=tr("normal", "طبيعي"),
+                    line=dict(color=PAL[0], width=2))
+    fig.add_scatter(x=t["ε"], y=t.iloc[:, 2], mode="lines",
+                    name=tr("assume nothing (Chebyshev-Scarf)", "دون افتراض (شيبيشيف-سكارف)"),
+                    line=dict(color="#c0392b", width=2, dash="dash"))
+    fig.add_vline(x=float(eps), line=dict(color="#111", dash="dot"),
+                  annotation_text=tr("chosen ε", "ε المختارة"))
+    ch.style_academic(fig, tr("The safety multiplier, and what assuming normality saves",
+                              "مضاعف الأمان وما يوفّره افتراض الطبيعية"),
+                      x_title="ε", y_title=tr("standard deviations", "انحرافات معيارية"),
+                      rtl=is_ar())
+    fig.update_yaxes(type="log")
+    _chart(fig, "or_rb_c_fig", "chance")
+
+
+def _rb_dro(guided):
+    if guided:
+        st.info(tr(
+            "Distributionally robust optimisation sits between robust and stochastic: a "
+            "distribution is assumed, but only its moments or its distance from the sample, and "
+            "the worst case is taken over every distribution consistent with that. It is the "
+            "honest answer when a sample exists but is small. The Wasserstein form has a closed "
+            "solution for a linear loss — the sample mean plus the radius times a norm of the "
+            "decision — and that identity is worth pausing on: distributionally robust "
+            "optimisation over a Wasserstein ball *is* norm regularisation. The penalty added to "
+            "a regression for stability turns out to be the exact price of distributional "
+            "ambiguity, and two literatures that developed separately are describing the same "
+            "object.",
+            "يقف التحسين الحصين الموزَّع بين الحصين والعشوائي: فيُفترَض توزيعٌ لكن عزومه أو مسافته "
+            "عن العينة فقط، ويُؤخَذ أسوأ حالةٍ على كل توزيعٍ متسقٍ مع ذلك. وهو الجواب الصادق متى "
+            "وُجدت عينةٌ صغيرة. ولصيغة واسرشتاين حلٌّ مغلق لخسارةٍ خطية — متوسط العينة زائد نصف "
+            "القطر مضروباً في معيارٍ للقرار — وتلك المتطابقة تستحق وقفة: فالتحسين الحصين الموزَّع "
+            "على كرة واسرشتاين *هو* تنظيمٌ بالمعيار. فالجزاء المضاف إلى انحدارٍ لأجل الاستقرار "
+            "يتبين أنه ثمن الغموض التوزيعي بالضبط، وأدبياتٌ نشأت منفصلةً تصف الشيء نفسه."))
+    d = _rb_inputs("or_rb_d")
+    S = smp.uncertain_samples_demo()
+    which = st.radio(tr("Ambiguity set", "مجموعة الغموض"), ["wasserstein", "moment"],
+                     horizontal=True, key="or_rb_d_k",
+                     format_func=lambda k: tr("Wasserstein — around the sample",
+                                              "واسرشتاين — حول العينة") if k == "wasserstein"
+                     else tr("moments — mean and covariance only",
+                             "العزوم — المتوسط والتغاير فقط"))
+    keep = [i for i in range(len(d["b"])) if np.asarray(d["A_hat"])[i].any()]
+    row = st.selectbox(tr("Which constraint carries the ambiguity", "أي قيدٍ يحمل الغموض"),
+                       keep, key="or_rb_d_r", format_func=lambda i: d["rows"][i]) if keep else None
+    if row is None:
+        st.warning(tr("No constraint has uncertainty declared.", "لا قيد فيه لايقينٌ مُعلَن."))
+        return
+    if which == "wasserstein":
+        c1, c2 = st.columns(2)
+        rho = c1.slider("ρ", 0.0, 2000.0, 200.0, 25.0, key="or_rb_d_rho")
+        nm = c2.radio(tr("Transport cost norm", "معيار كلفة النقل"), ["1", "2", "inf"],
+                      horizontal=True, key="or_rb_d_n")
+        try:
+            r = rbt.dro(d["c"], S[:, row, :], A_fixed=[np.ones(len(d["c"]))],
+                        b_fixed=[float(d["b"][1])], radius=float(rho), norm=nm, sense="max",
+                        names=d["names"], upper=d["upper"], kind="wasserstein")
+        except (ValueError, TypeError) as ex_:
+            st.error(str(ex_))
+            return
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric(tr("Sample mean use", "استخدام متوسط العينة"), f"{r['sample mean']:,.0f}")
+        m2.metric(tr("Ambiguity penalty", "جزاء الغموض"), f"{r['penalty']:,.0f}")
+        m3.metric(tr("Worst case", "أسوأ حالة"), f"{r['worst case']:,.0f}")
+        m4.metric(tr("Dual norm", "المعيار المرافق"), f"‖x‖_{r['dual norm']}")
+        _table(_flat(r["table"].round(3)))
+        _rb_dro_chart(d, S, row, nm)
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        _insight(note)
+        meth, refs = _methodology("dro", module=rbr, tag="d", kind="wasserstein",
+                                  radius=float(rho), norm=nm, dual=r["dual norm"],
+                                  samples=r["samples"], sample_mean=r["sample mean"],
+                                  penalty=r["penalty"], worst=r["worst case"])
+        sheets = {tr("solution", "الحلّ"): r["table"].round(4)}
+    else:
+        eps = st.slider("ε", 0.001, 0.4, 0.05, 0.005, key="or_rb_d_e")
+        try:
+            r = rbt.dro(d["c"], S[:, row, :], b_fixed=[float(d["b"][row])], kind="moment",
+                        epsilon=float(eps), sense="max", names=d["names"], upper=d["upper"])
+        except (ValueError, TypeError, np.linalg.LinAlgError) as ex_:
+            st.error(str(ex_))
+            return
+        m1, m2, m3 = st.columns(3)
+        m1.metric(tr("Objective", "الهدف"), f"{r['objective']:,.0f}")
+        m2.metric(tr("Multiplier (distribution-free)", "المضاعف (دون توزيع)"),
+                  f"{r['kappa any']:.3f}")
+        m3.metric(tr("Normal would be", "الطبيعي"), f"{r['kappa normal']:.3f}")
+        _table(_flat(r["table"].round(3)))
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        _insight(note)
+        meth, refs = _methodology("dro", module=rbr, tag="d", kind="moment",
+                                  epsilon=float(eps))
+        sheets = {tr("margins", "الهوامش"): r["table"].round(4)}
+    _code(rbr.code("dro"), "or_rb_d_code")
+    _exports(sheets, f"dro_{which}", "or_rb_d", meth, refs, note,
+             tr("Distributionally robust", "الحصين الموزَّع"))
+
+
+def _rb_dro_chart(d, S, row, nm):
+    vals = S[:, row, :]
+    fig = go.Figure()
+    for j, nmj in enumerate(d["names"]):
+        fig.add_histogram(x=vals[:, j], name=str(nmj), opacity=0.6, nbinsx=24,
+                          marker_color=PAL[j % len(PAL)])
+        fig.add_vline(x=float(np.asarray(d["A"])[row, j]),
+                      line=dict(color=PAL[j % len(PAL)], dash="dot"))
+    ch.style_academic(fig, tr("What the sample actually looks like — the dotted lines are the "
+                              "nominal values",
+                              "ما تبدو عليه العينة فعلاً — والخطوط المنقّطة هي القيم الاسمية"),
+                      x_title=tr("coefficient", "المعامل"), y_title=tr("draws", "السحبات"),
+                      rtl=is_ar())
+    fig.update_layout(barmode="overlay")
+    _chart(fig, "or_rb_d_fig", "samples")
+
+
+def _rb_saa(guided):
+    if guided:
+        st.info(tr(
+            "Here the scenarios are the distribution: no shape is assumed, and the requirement is "
+            "that at least a stated share of the observed draws be satisfied. A binary variable "
+            "per scenario records whether it is, which makes the problem a mixed-integer "
+            "programme — the honest cost of not assuming a shape, and the reason the sample has "
+            "to be small enough to solve and large enough to mean something. The in-sample "
+            "satisfaction rate is optimistically biased, and not slightly: these are the "
+            "scenarios the solution was fitted to satisfy. The held-out test below is the only "
+            "thing here that estimates the true violation probability.",
+            "هنا السيناريوهات هي التوزيع: فلا يُفترَض شكل، والمطلوب أن تُستوفى حصةٌ مُعلَنة من "
+            "السحبات المرصودة على الأقل. ومتغيرٌ ثنائي لكل سيناريو يسجّل أذلك، فتصير المسألة "
+            "برنامجاً مختلطاً — وهي كلفة عدم افتراض شكلٍ بصدق، وسبب وجوب أن تكون العينة صغيرةً "
+            "بما يُحلّ وكبيرةً بما يعني شيئاً. ومعدل الاستيفاء داخل العينة متحيّزٌ تفاؤلياً ولا "
+            "قليلاً: فهذه هي السيناريوهات التي لوئم الحلّ على استيفائها. والاختبار المحجوز أدناه "
+            "هو الشيء الوحيد هنا الذي يقدّر احتمال الانتهاك الحقيقي."))
+    d = _rb_inputs("or_rb_s")
+    S = smp.uncertain_samples_demo()
+    c1, c2, c3 = st.columns(3)
+    eps = c1.slider("ε", 0.0, 0.5, 0.1, 0.01, key="or_rb_s_e")
+    ntrain = c2.slider(tr("Scenarios used to fit", "سيناريوهات الملاءمة"), 20, len(S) - 10, 80,
+                       5, key="or_rb_s_n")
+    st.caption(tr(f"The remaining {len(S) - ntrain} scenarios are held out and never seen by the "
+                  "optimisation.",
+                  f"والـ{len(S) - ntrain} الباقية محجوزةٌ لا يراها التحسين."))
+    train, test = S[:int(ntrain)], S[int(ntrain):]
+    try:
+        r = rbt.saa(d["c"], train, d["b"], epsilon=max(float(eps), 1e-6), sense="max",
+                    names=d["names"], upper=d["upper"])
+    except (ValueError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    viol = float(np.mean([bool((test[k] @ r["x"] > np.asarray(d["b"], float) + 1e-7).any())
+                          for k in range(len(test))]))
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Objective", "الهدف"), f"{r['objective']:,.0f}")
+    m2.metric(tr("Satisfied in sample", "مُستوفىً في العينة"),
+              f"{r['satisfied']}/{len(train)}", delta=f"{r['rate']:.1%}", delta_color="off")
+    m3.metric(tr("Violated out of sample", "مُنتهَكٌ خارج العينة"), f"{viol:.1%}",
+              delta=tr("target was", "الهدف كان") + f" {eps:.0%}",
+              delta_color="inverse" if viol > eps + 1e-9 else "normal")
+    m4.metric(tr("big-M", "ثابت M"), f"{r['big_m']:,.0f}")
+    if viol > eps + 1e-9:
+        st.warning(tr(
+            f"The held-out violation rate is {viol:.1%} against the {eps:.0%} enforced in sample. "
+            "That gap is the optimistic bias, and it is the reason an in-sample rate should never "
+            "be reported as the risk — the solution was fitted to satisfy exactly those draws.",
+            f"معدل الانتهاك المحجوز {viol:.1%} في مقابل {eps:.0%} المفروضة في العينة. وتلك "
+            "الفجوة هي التحيّز التفاؤلي، وهي سبب ألّا يُعلَن معدل العينة خطراً أبداً — فالحلّ "
+            "لوئم على استيفاء تلك السحبات بالضبط."))
+    _table(_flat(r["solution"].round(3)))
+    _rb_saa_chart(r, test, np.asarray(d["b"], float))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("saa", module=rbr, tag="s", n_scenarios=len(train),
+                              satisfied=r["satisfied"], required=r["required"], rate=r["rate"],
+                              epsilon=max(float(eps), 1e-6), big_m=r["big_m"],
+                              objective=r["objective"], out_of_sample=viol)
+    _code(rbr.code("saa"), "or_rb_s_code")
+    _exports({tr("scenarios", "السيناريوهات"): r["table"],
+              tr("solution", "الحلّ"): r["solution"].round(4)}, "sample_average", "or_rb_s",
+             meth, refs, note, tr("Sample average", "متوسط العينة"))
+
+
+def _rb_saa_chart(r, test, b):
+    worst_in = r["table"]["worst margin"].to_numpy()
+    worst_out = np.array([float(np.min(b - test[k] @ r["x"])) for k in range(len(test))])
+    fig = go.Figure()
+    fig.add_histogram(x=worst_in, name=tr("fitted scenarios", "سيناريوهات الملاءمة"),
+                      marker_color=PAL[0], opacity=0.7, nbinsx=24)
+    fig.add_histogram(x=worst_out, name=tr("held out", "المحجوزة"), marker_color="#c0392b",
+                      opacity=0.7, nbinsx=24)
+    fig.add_vline(x=0.0, line=dict(color="#111", dash="dash"),
+                  annotation_text=tr("infeasible below this", "غير مجدٍ دون هذا"))
+    ch.style_academic(fig, tr("How much room is left in each scenario — and the held-out ones "
+                              "are the honest half",
+                              "كم تبقى من فسحةٍ في كل سيناريو — والمحجوزة هي النصف الصادق"),
+                      x_title=tr("smallest margin", "أصغر هامش"),
+                      y_title=tr("scenarios", "سيناريوهات"), rtl=is_ar())
+    fig.update_layout(barmode="overlay")
+    _chart(fig, "or_rb_s_fig", "saa")
+
+
+def _rb_fuzzy(guided):
+    if guided:
+        st.info(tr(
+            "A constraint written as a single number is almost never what anybody means. What is "
+            "meant is that one figure is comfortable, a larger one tolerable with complaint, and "
+            "a larger one still out of the question. A crisp programme cannot express that, so "
+            "the usual response is to pick a number and add a margin by hand — which hides the "
+            "judgement in a constant where nobody can argue with it. Zimmermann's formulation "
+            "puts the judgement in the model: each constraint gets a tolerance, its satisfaction "
+            "falls linearly across it, and the programme maximises the least satisfied. λ is what "
+            "comes back, and it is a degree of acceptability rather than a probability — λ = 0.8 "
+            "does not mean an 80% chance of anything.",
+            "القيد المكتوب رقماً واحداً لا يكاد يكون ما يعنيه أحد. فالمعنيّ أن رقماً مريح، وأكبر "
+            "منه مقبولٌ مع تذمّر، وأكبر منه مرفوضٌ أصلاً. ولا يستطيع البرنامج الحادّ التعبير عن "
+            "ذلك، فالرد المعتاد اختيار رقمٍ وإضافة هامشٍ يدوياً — فيُخفي الحكم في ثابتٍ لا يستطيع "
+            "أحد مجادلته. وصياغة زيمرمان تضع الحكم في النموذج: فلكل قيدٍ تفاوت، وينزل استيفاؤه "
+            "خطياً عبره، ويعظّم البرنامج أقلّها استيفاءً. وλ هي ما يعود، وهي درجة قبولٍ لا احتمال "
+            "— فλ = 0.8 لا تعني فرصةً بنسبة 80% لأي شيء."))
+    d = _rb_inputs("or_rb_f", with_tolerance=True)
+    t1, t2, t3 = st.tabs([tr("〰️ Soft constraints", "〰️ قيودٌ مرنة"),
+                          tr("🔺 Fuzzy coefficients", "🔺 معاملاتٌ ضبابية"),
+                          tr("🎚️ How much the tolerances matter",
+                             "🎚️ كم تهمّ التفاوتات")])
+    sheets, note, meth, refs = {}, [], "", []
+    with t1:
+        try:
+            r = fzz.soft(d["c"], d["A"], d["b"], d["tolerances"], sense="max",
+                         names=d["names"], rows=d["rows"], upper=d["upper"])
+        except (ValueError, TypeError) as ex_:
+            st.error(str(ex_))
+            r = None
+        if r is not None:
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("λ", f"{r['lambda']:.4f}")
+            m2.metric(tr("Objective", "الهدف"), f"{r['objective']:,.0f}")
+            m3.metric(tr("Crisp optimum (band's floor)", "الأمثل الحادّ (أرض النطاق)"),
+                      f"{r['z_lower']:,.0f}")
+            m4.metric(tr("Fully stretched (band's ceiling)", "ممدودٌ كاملاً (سقف النطاق)"),
+                      f"{r['z_upper']:,.0f}")
+            _table(_flat(r["table"].round(3)))
+            _rb_fuzzy_chart(r)
+            _table(_flat(r["solution"].round(3)))
+            for n_ in r["note"]:
+                st.info(n_)
+            note += r["note"]
+            sheets[tr("satisfaction", "الاستيفاء")] = r["table"].round(4)
+            worst = r["table"].loc[r["table"]["satisfaction"].idxmin()]
+            meth, refs = _methodology("soft", module=rbr, tag="f", lam=r["lambda"],
+                                      objective=r["objective"], z_lower=r["z_lower"],
+                                      z_upper=r["z_upper"],
+                                      obj_satisfaction=r["objective satisfaction"],
+                                      worst_constraint=str(worst["constraint"]),
+                                      worst_satisfaction=float(worst["satisfaction"]),
+                                      m=len(d["b"]))
+    with t2:
+        spread = st.slider(tr("Each coefficient is this fraction uncertain either way",
+                              "كل معامل غير مؤكدٍ بهذه النسبة في الجهتين"),
+                           0.02, 0.5, 0.15, 0.01, key="or_rb_f_sp")
+        A = np.asarray(d["A"], float)
+        b = np.asarray(d["b"], float)
+        certain = ~np.asarray(d["A_hat"], float).any(axis=1)
+        sp = A * float(spread)
+        sp[certain] = 0.0
+        bsp = b * float(spread)
+        bsp[certain] = 0.0
+        try:
+            ac = fzz.alpha_cuts(d["c"], A - sp, A, A + sp, b - bsp, b, b + bsp,
+                                alphas=np.linspace(0, 1, 6), sense="max", names=d["names"],
+                                rows=d["rows"], upper=d["upper"])
+            _table(_flat(ac["table"].round(2)))
+            _rb_alpha_chart(ac)
+            for n_ in ac["note"]:
+                st.info(n_)
+            note += ac["note"]
+            sheets[tr("alpha cuts", "قطوع ألفا")] = ac["table"].round(4)
+            t0 = ac["table"]
+            w0 = t0[np.isclose(t0["alpha"], 0.0)]
+            a1 = t0[np.isclose(t0["alpha"], 1.0)]
+            m2_, r2_ = _methodology("alphacuts", module=rbr, tag="a", crisp=ac["crisp"],
+                                    width0=float(w0["width"].iloc[0]) if len(w0) else None,
+                                    relative=100 * float(w0["width"].iloc[0])
+                                    / max(abs(ac["crisp"]), 1e-9) if len(w0) else None,
+                                    gap1=float(max(abs(a1["pessimistic"].iloc[0] - ac["crisp"]),
+                                                   abs(a1["optimistic"].iloc[0] - ac["crisp"])))
+                                    if len(a1) else None,
+                                    levels=len(t0),
+                                    infeasible=int((~t0["feasible both ends"]).sum()))
+            meth = (meth + "\n\n" + m2_) if meth else m2_
+            refs = list(refs) + [x for x in r2_ if x not in refs]
+        except (ValueError, TypeError) as ex_:
+            st.warning(str(ex_))
+    with t3:
+        try:
+            sw = fzz.tolerance_sweep(d["c"], d["A"], d["b"], d["tolerances"], sense="max",
+                                     rows=d["rows"], upper=d["upper"])
+            _table(_flat(sw["table"].round(4)))
+            _rb_sweep_chart(sw)
+            for n_ in sw["note"]:
+                st.info(n_)
+            note += sw["note"]
+            sheets[tr("tolerance sweep", "مسح التفاوت")] = sw["table"].round(5)
+            ok = sw["table"].dropna()
+            if len(ok) > 2:
+                sat = ok[ok["lambda"] > 0.999]
+                m3_, r3_ = _methodology("sweep", module=rbr, tag="w",
+                                        low=float(ok["objective"].iloc[0]),
+                                        high=float(ok["objective"].iloc[-1]),
+                                        steep=abs(float(ok["objective"].iloc[-1])
+                                                  - float(ok["objective"].iloc[0]))
+                                        > 0.05 * abs(float(ok["objective"].median())),
+                                        saturates_at=float(sat["tolerance ×"].iloc[0])
+                                        if len(sat) else None)
+                meth = (meth + "\n\n" + m3_) if meth else m3_
+                refs = list(refs) + [x for x in r3_ if x not in refs]
+        except (ValueError, TypeError) as ex_:
+            st.warning(str(ex_))
+    if not sheets:
+        return
+    txt = " ".join(note)
+    _insight(txt)
+    _code(rbr.code("soft"), "or_rb_f_code")
+    _exports(sheets, "fuzzy_programme", "or_rb_f", meth, refs, txt,
+             tr("Fuzzy programming", "البرمجة الضبابية"))
+
+
+def _rb_fuzzy_chart(r):
+    t = r["table"]
+    fig = go.Figure()
+    fig.add_bar(y=t["constraint"].astype(str), x=t["satisfaction"], orientation="h",
+                marker_color=[PAL[0] if v > r["lambda"] + 1e-9 else "#c0392b"
+                              for v in t["satisfaction"]],
+                name=tr("satisfaction", "الاستيفاء"))
+    fig.add_vline(x=float(r["lambda"]), line=dict(color="#111", dash="dash"),
+                  annotation_text="λ")
+    ch.style_academic(fig, tr("How satisfied each constraint is — λ is the worst of them, in red",
+                              "مدى استيفاء كل قيد — وλ أسوأها، بالأحمر"),
+                      x_title=tr("membership", "العضوية"), y_title="", rtl=is_ar())
+    fig.update_xaxes(range=[0, 1.02])
+    fig.update_layout(height=max(280, 60 * len(t)))
+    _chart(fig, "or_rb_f_fig", "fuzzy")
+
+
+def _rb_alpha_chart(ac):
+    t = ac["table"]
+    fig = go.Figure()
+    fig.add_scatter(x=t["alpha"], y=t["optimistic"], mode="lines+markers",
+                    name=tr("optimistic", "متفائل"), line=dict(color=PAL[0], width=2))
+    fig.add_scatter(x=t["alpha"], y=t["pessimistic"], mode="lines+markers",
+                    name=tr("pessimistic", "متشائم"), fill="tonexty",
+                    fillcolor="rgba(31,59,87,0.12)", line=dict(color="#c0392b", width=2))
+    if np.isfinite(ac["crisp"]):
+        fig.add_hline(y=float(ac["crisp"]), line=dict(color="#111", dash="dot"),
+                      annotation_text=tr("crisp optimum", "الأمثل الحادّ"))
+    ch.style_academic(fig, tr("The band narrows to the crisp optimum at α = 1 — which is the check",
+                              "يضيق النطاق إلى الأمثل الحادّ عند α = 1 — وذلك هو التحقق"),
+                      x_title="α", y_title=tr("objective", "الدالة الهدفية"), rtl=is_ar())
+    _chart(fig, "or_rb_a_fig", "alphacuts")
+
+
+def _rb_sweep_chart(sw):
+    t = sw["table"].dropna()
+    fig = go.Figure()
+    fig.add_scatter(x=t["tolerance ×"], y=t["objective"], mode="lines+markers",
+                    name=tr("objective", "الدالة الهدفية"), line=dict(color=PAL[0], width=2))
+    fig.add_scatter(x=t["tolerance ×"], y=t["lambda"], mode="lines+markers", name="λ",
+                    line=dict(color=PAL[2], width=2), yaxis="y2")
+    fig.update_layout(yaxis2=dict(title="λ", overlaying="y", side="right", showgrid=False,
+                                  range=[0, 1.02]))
+    ch.style_academic(fig, tr("Scaling every tolerance together", "تحجيم كل التفاوتات معاً"),
+                      x_title=tr("× the stated tolerances", "× التفاوتات المُعلَنة"),
+                      y_title=tr("objective", "الدالة الهدفية"), rtl=is_ar())
+    _chart(fig, "or_rb_w_fig", "sweep")
+
+
+def _rb_compare(guided):
+    if guided:
+        st.info(tr(
+            "Five approaches, each solved on its own terms, then every solution scored on the "
+            "same fresh realisations it never saw. That last step is what makes the table worth "
+            "anything: an approach that looks best in its own objective and turns out infeasible "
+            "a quarter of the time is not best, and nothing in the five optimisation outputs says "
+            "so. What the table cannot supply is the cost of infeasibility — what it actually "
+            "means to run short of water in August — and that is the number the decision turns "
+            "on. It belongs to the planner, and picking a default here would be worse than "
+            "leaving it blank.",
+            "خمسة مناهج، حُلّ كلٌّ منها بشرطه، ثم قُيّم كل حلٍّ على التحقيقات الجديدة نفسها التي "
+            "لم يرها. وتلك الخطوة الأخيرة هي ما يجعل للجدول قيمة: فمنهجٌ يبدو الأفضل في دالته "
+            "ويتبيّن أنه غير مجدٍ في ربع الحالات ليس الأفضل، ولا شيء في مُخرَجات التحسين الخمسة "
+            "يقول ذلك. والذي لا يستطيع الجدول تقديمه هو كلفة عدم الجدوى — ما يعنيه فعلاً نقص "
+            "المياه في أغسطس — وهو الرقم الذي يتوقف عليه القرار. وهو للمخطِّط، واختيار قيمةٍ "
+            "افتراضية هنا أسوأ من تركه فارغاً."))
+    d = _rb_inputs("or_rb_p")
+    try:
+        u = _rb_build(d)
+    except (ValueError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    c1, c2, c3 = st.columns(3)
+    nmax = max(int(np.count_nonzero(d["A_hat"], axis=1).max()), 1)
+    gamma = c1.slider("Γ", 0.0, float(nmax), min(2.0, float(nmax)), 0.25, key="or_rb_p_g")
+    omega = c2.slider("Ω", 0.1, 3.0, 1.0, 0.1, key="or_rb_p_o")
+    eps = c3.slider("ε", 0.01, 0.5, 0.1, 0.01, key="or_rb_p_e")
+    draws = st.select_slider(tr("Fresh realisations to test on", "تحقيقات جديدة للاختبار"),
+                             [500, 2000, 5000], value=2000, key="or_rb_p_d")
+    S = smp.uncertain_samples_demo()
+    try:
+        r = rbt.compare(u, samples=S, epsilon=float(eps), gamma=float(gamma),
+                        omega=float(omega), draws=int(draws))
+    except (ValueError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    t = r["table"]
+    det = t[t["approach"] == "deterministic"].iloc[0]
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Deterministic objective", "الهدف الحتمي"), f"{det['objective']:,.0f}")
+    m2.metric(tr("…and it fails this often", "…ويخفق بهذا القدر"),
+              f"{det['violated %']:.1f}%", delta=tr("of realisations", "من التحقيقات"),
+              delta_color="off")
+    safe = t[(t["violated %"] <= 1e-9) & np.isfinite(t["objective"])]
+    if len(safe):
+        best = safe.loc[safe["objective"].idxmax()]
+        m3.metric(tr("Best that never fails", "أفضل ما لا يخفق"), str(best["approach"]),
+                  delta=f"−{abs(det['objective'] - best['objective']):,.0f}",
+                  delta_color="inverse")
+    _table(_flat(t.round(3)))
+    _rb_frontier_chart(t)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("compare", module=rbr, tag="p", draws=int(draws),
+                              det_obj=float(det["objective"]),
+                              det_viol=float(det["violated %"]),
+                              best_safe=str(best["approach"]) if len(safe) else None,
+                              best_safe_obj=float(best["objective"]) if len(safe) else None,
+                              price=abs(float(det["objective"]) - float(best["objective"]))
+                              if len(safe) else None,
+                              partial=int(((t["violated %"] > 1e-9)
+                                           & (t["violated %"] < det["violated %"])).sum()))
+    _code(rbr.code("compare"), "or_rb_p_code")
+    _exports({tr("comparison", "المقارنة"): t.round(4)}, "robust_comparison", "or_rb_p", meth,
+             refs, note, tr("Five approaches compared", "خمسة مناهج مقارنة"))
+
+
+def _rb_frontier_chart(t):
+    ok = t.dropna(subset=["objective", "violated %"])
+    fig = go.Figure()
+    fig.add_scatter(x=ok["violated %"], y=ok["objective"], mode="markers+text",
+                    text=ok["approach"].astype(str), textposition="top center",
+                    textfont=dict(size=10),
+                    marker=dict(size=15, color=[PAL[i % len(PAL)] for i in range(len(ok))]),
+                    name=tr("approaches", "المناهج"))
+    ch.style_academic(fig, tr("The frontier: more objective, more risk of infeasibility",
+                              "الجبهة: هدفٌ أكبر، وخطر عدم جدوى أكبر"),
+                      x_title=tr("violated % of realisations", "% التحقيقات المُنتهَكة"),
+                      y_title=tr("objective", "الدالة الهدفية"), rtl=is_ar())
+    _chart(fig, "or_rb_p_fig", "frontier")
