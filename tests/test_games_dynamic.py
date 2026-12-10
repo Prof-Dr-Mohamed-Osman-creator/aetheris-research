@@ -8,6 +8,7 @@ from scratch is preferred — a library that shared our bug would agree with us 
 from __future__ import annotations
 
 import itertools
+import pathlib
 
 import numpy as np
 import pytest
@@ -900,14 +901,21 @@ def test_each_new_sub_page_renders_without_an_exception(page, sub, lang, mode):
     assert at.session_state["or_page"] == page
 
 
-def test_the_wing_lists_fourteen_models_including_the_three_new_ones():
+def test_the_wing_lists_every_model_it_dispatches_including_the_three_new_ones():
+    """The count is read from the wing's own page list, so adding a model does not break this."""
+    import re
+    src = (pathlib.Path(__file__).resolve().parents[1] / "analytics" / "or_ui.py").read_text()
+    m = re.search(r"pages = \[(.*?)\]", src, re.S)
+    assert m, "the page list moved"
+    pages = [p.strip().strip("\"'") for p in m.group(1).replace("\n", " ").split(",") if p.strip()]
     at = _app()
     at.run()
     assert not at.exception
     sel = [r for r in at.radio if r.key == "or_page"]
     assert sel, "the model selector is missing"
     labels = [str(o) for o in sel[0].options]
-    assert len(labels) == 14, labels
+    assert len(labels) == len(pages), (
+        f"the wing dispatches {len(pages)} models but the selector shows {len(labels)}")
     for want in ("Game theory", "Markov chains & MDP", "Dynamic & stochastic"):
         assert any(want in lb for lb in labels), (want, labels)
 

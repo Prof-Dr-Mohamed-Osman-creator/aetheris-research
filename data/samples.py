@@ -1784,3 +1784,126 @@ def crop_scenarios_demo() -> dict:
                        "beet at the quota price", "beet above the quota"],
             "scenarios": [scen(1.2, "a wet season"), scen(1.0, "a normal season"),
                           scen(0.8, "a dry season")]}
+
+
+def dea_farms_demo() -> pd.DataFrame:
+    """Twenty-four farms with inputs, outputs, prices and characteristics — the whole efficiency page.
+
+    Every model on the page needs something to find, so the frame is constructed rather than drawn.
+    A Cobb-Douglas frontier sets the maximum output for each farm's inputs; most farms are placed
+    below it by a margin that rises with schooling and falls at the extremes of size, so scale
+    analysis finds increasing returns among the smallest and decreasing among the largest instead of
+    putting everyone at the optimum.
+
+    Two farms are then placed deliberately. F08 sits exactly on the frontier and is fully efficient.
+    F09 is given F08's land and output exactly, and half as much water again: it cannot be improved
+    proportionally, because cutting every input by the same fraction would take its land below F08's,
+    so the radial model scores it 1 — yet it is plainly wasting water. That is weak efficiency, built
+    on purpose, because it is the distinction between the radial and the slacks-based model and a
+    demonstration dataset that fails to produce it teaches the opposite of what it claims.
+
+    Input prices vary across farms, so cost efficiency separates from technical efficiency rather
+    than duplicating it. Schooling genuinely raises efficiency and distance to market genuinely does
+    not, so a second-stage regression has both a signal and a decoy.
+    """
+    rng = np.random.default_rng(20_260_412)
+    n = 24
+    area = np.array([2.0, 3.0, 4.0, 5.5, 7.0, 9.0, 11.0, 13.0, 13.0, 16.0, 19.0, 22.0,
+                     26.0, 30.0, 34.0, 38.0, 2.5, 6.0, 10.0, 15.0, 21.0, 28.0, 33.0, 42.0])
+    schooling = np.array([6, 9, 12, 16, 12, 9, 16, 12, 12, 6, 16, 9,
+                          12, 6, 16, 12, 9, 12, 6, 16, 12, 9, 16, 6], float)
+    water = np.round(area * rng.uniform(2.8, 3.6, n), 2)
+    fert = np.round(area * rng.uniform(0.14, 0.22, n), 3)
+
+    def frontier(a, w, f):
+        return 3.05 * a ** 0.58 * w ** 0.24 * f ** 0.15
+
+    # the shortfall: better schooling closes it, and both extremes of size widen it
+    size_gap = 0.055 * (np.log(area) - np.log(11.0)) ** 2
+    shortfall = np.clip(0.26 - 0.012 * (schooling - 6) + size_gap, 0.02, 0.42)
+    crop = np.round(frontier(area, water, fert) * (1 - shortfall), 2)
+    crop[7] = round(float(frontier(area[7], water[7], fert[7])), 2)      # F08: on the frontier
+    # F09: F08's land and output exactly, 50% more water -> radially efficient, visibly wasteful
+    area[8], crop[8] = area[7], crop[7]
+    water[8] = round(float(water[7] * 1.5), 2)
+    fert[8] = fert[7]
+    # the second output must answer to the same management, or it hands out efficiency for free:
+    # a farm whose livestock revenue is unrelated to its inputs can reach the frontier on that
+    # dimension alone, and the sample stops discriminating
+    livestock = np.round(4.4 * area ** 0.82 * (1 - 0.85 * shortfall)
+                         * rng.uniform(0.96, 1.04, n), 2)
+    livestock[7] = round(float(4.4 * area[7] ** 0.82), 2)
+    livestock[8] = livestock[7]
+    return pd.DataFrame({
+        "farm": [f"F{i + 1:02d}" for i in range(n)],
+        "governorate": (["Beheira"] * 6 + ["Sharqia"] * 6 + ["Fayoum"] * 6 + ["Minya"] * 6),
+        "area (feddan)": area,
+        "water (000 m3)": water,
+        "fertiliser (t)": fert,
+        "crop output (t)": crop,
+        "livestock revenue (000 LE)": livestock,
+        "price of land": np.round(rng.uniform(5.0, 9.0, n), 2),
+        "price of water": np.round(rng.uniform(0.9, 1.6, n), 3),
+        "price of fertiliser": np.round(rng.uniform(11.0, 17.0, n), 2),
+        "schooling (years)": schooling,
+        "distance to market (km)": np.round(rng.uniform(3, 45, n), 1),
+        "co2 (t)": np.round(fert * rng.uniform(2.1, 3.4, n) + area * 0.09, 2),
+    })
+
+
+def dea_panel_demo() -> pd.DataFrame:
+    """The same farms over five seasons, for the Malmquist index and window analysis.
+
+    Productivity rises for two separable reasons, so the decomposition has two distinguishable parts
+    to recover rather than one: the frontier moves out by 3% a season (technical change) while the
+    farms behind it close a fifth of their gap each season (catching up). Two farms are missing a
+    season each, so the unbalanced-panel warning fires on a real case instead of being theoretical.
+    """
+    rng = np.random.default_rng(20_260_413)
+    base = dea_farms_demo()
+    rows = []
+    for k, season in enumerate([2021, 2022, 2023, 2024, 2025]):
+        shift = 1.03 ** k
+        closed = 1.0 - 0.8 ** k            # the share of the gap already closed
+        for _i, r in base.iterrows():
+            a = r["area (feddan)"] * rng.uniform(0.97, 1.04)
+            w = r["water (000 m3)"] * rng.uniform(0.94, 1.07)
+            f = r["fertiliser (t)"] * rng.uniform(0.93, 1.08)
+            front = 3.05 * a ** 0.58 * w ** 0.24 * f ** 0.15
+            gap0 = 1 - r["crop output (t)"] / (3.05 * r["area (feddan)"] ** 0.58
+                                               * r["water (000 m3)"] ** 0.24
+                                               * r["fertiliser (t)"] ** 0.15)
+            rows.append({"farm": r["farm"], "season": season,
+                         "area (feddan)": round(a, 3), "water (000 m3)": round(w, 2),
+                         "fertiliser (t)": round(f, 3),
+                         "crop output (t)": round(float(front * shift
+                                                        * (1 - gap0 * (1 - closed))
+                                                        * rng.uniform(0.985, 1.015)), 2)})
+    df = pd.DataFrame(rows)
+    df = df.drop(df[(df["farm"] == "F07") & (df["season"] == 2023)].index)
+    df = df.drop(df[(df["farm"] == "F18") & (df["season"] == 2024)].index)
+    return df.reset_index(drop=True)
+
+
+def dea_network_demo() -> pd.DataFrame:
+    """Twelve cooperatives with a two-stage process, for the network model.
+
+    Stage one turns land, labour and capital into tonnes collected; stage two turns those tonnes
+    into revenue through grading, storage and sale. Four cooperatives are built to be good at one
+    stage and poor at the other, so the black-box score averages the two into something that
+    identifies neither and the network model locates the binding stage — which is the only reason
+    to prefer the harder model over the simpler one.
+    """
+    rng = np.random.default_rng(20_260_414)
+    n = 12
+    land = np.round(rng.uniform(50, 400, n), 1)
+    labour = np.round(land * rng.uniform(8, 14, n), 0)
+    capital = np.round(land * rng.uniform(2.0, 4.5, n), 1)
+    e1 = np.array([0.97, 0.90, 0.60, 0.99, 0.62, 0.88, 0.55, 0.95, 0.80, 0.58, 0.91, 0.75])
+    e2 = np.array([0.58, 0.85, 0.98, 0.60, 0.96, 0.82, 0.99, 0.63, 0.79, 0.94, 0.70, 0.88])
+    collected = 1.9 * land ** 0.55 * labour ** 0.20 * capital ** 0.18 * e1
+    revenue = 6.2 * collected ** 0.92 * e2
+    return pd.DataFrame({
+        "cooperative": [f"C{i + 1:02d}" for i in range(n)],
+        "land (feddan)": land, "labour (days)": labour, "capital (000 LE)": capital,
+        "collected (t)": np.round(collected, 2), "revenue (000 LE)": np.round(revenue, 2)})

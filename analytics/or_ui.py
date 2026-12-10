@@ -10,6 +10,8 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from analytics import charts as ch
+from analytics import dea
+from analytics import dea_report as dear
 from analytics import decision as dcn
 from analytics import descriptive as ds
 from analytics import dynamic as dym
@@ -166,7 +168,14 @@ def render_operations():
         "processes solved by value iteration, policy iteration and a linear programme at once. And "
         "dynamic programming — the knapsack and the allocation of a fixed resource, equipment "
         "replacement, and the two-stage stochastic programme with the value of perfect information and "
-        "the value of the stochastic solution.",
+        "the value of the stochastic solution. And efficiency measurement — data envelopment analysis "
+        "with the second phase that separates weak from strong efficiency, scale efficiency and "
+        "returns to scale, the slacks-based measure, super- and cross-efficiency for ranking, "
+        "undesirable outputs through the directional distance function, cost and revenue efficiency "
+        "split into technical and allocative parts, Malmquist productivity with its full "
+        "decomposition, window analysis, network DEA, the Simar-Wilson bootstrap with bias-corrected "
+        "intervals, the truncated second stage on determinants, benefit-of-the-doubt composite "
+        "indices, and a side-by-side comparison with the stochastic frontier.",
         "الأمثلية والجدولة: البرمجة الخطية بجداول السمبلكس مكتوبةً خطوةً خطوة، والمسألة الثنائية، وتحليل "
         "الحساسية الكامل؛ والبرمجة الصحيحة والمختلطة بالفرع والحد وشجرته، وقطوع جومري، والعائلات المعتادة "
         "(الحقيبة، والتكلفة الثابتة، وتغطية المجموعات، وتحديد المواقع)؛ والنقل بالركن الشمالي الغربي وأقل "
@@ -188,7 +197,7 @@ def render_operations():
                       format_func=lambda m: tr("🧭 Guided (explanations)", "🧭 موجَّه (مع الشرح)")
                       if m == "guided" else tr("🎛️ Expert (all options)", "🎛️ خبير (كل الخيارات)")) == "guided"
     pages = ["lp", "integer", "transport", "network", "project", "inventory", "queue", "decision",
-             "nonlinear", "goal", "mcdm", "game", "markov", "dynamic"]
+             "nonlinear", "goal", "mcdm", "game", "markov", "dynamic", "efficiency"]
     labels = {"lp": tr("📐 Linear programming", "📐 البرمجة الخطية"),
               "integer": tr("🔢 Integer programming", "🔢 البرمجة الصحيحة"),
               "transport": tr("🚚 Transportation & assignment", "🚚 النقل والتخصيص"),
@@ -202,7 +211,8 @@ def render_operations():
               "mcdm": tr("⚖️ Multi-criteria choice", "⚖️ القرار متعدد المعايير"),
               "game": tr("♟️ Game theory", "♟️ نظرية المباريات"),
               "markov": tr("🔗 Markov chains & MDP", "🔗 سلاسل ماركوف وعمليات القرار"),
-              "dynamic": tr("🪜 Dynamic & stochastic", "🪜 الدينامية والاحتمالية")}
+              "dynamic": tr("🪜 Dynamic & stochastic", "🪜 الدينامية والاحتمالية"),
+              "efficiency": tr("📊 Efficiency & performance", "📊 الكفاءة والأداء")}
     page = st.radio(tr("Model", "الأنموذج"), pages, horizontal=True, key="or_page",
                     format_func=lambda p: labels[p], label_visibility="collapsed")
     with guard():
@@ -210,7 +220,7 @@ def render_operations():
          "network": _nw_page, "project": _pj_page, "inventory": _inv_page,
          "queue": _q_page, "decision": _dec_page, "nonlinear": _nl_page,
          "goal": _gp_page, "mcdm": _mc_page, "game": _gm_page, "markov": _mk_page,
-         "dynamic": _dy_page}[page](guided)
+         "dynamic": _dy_page, "efficiency": _ef_page}[page](guided)
 
 
 # ==========================================================
@@ -6651,3 +6661,900 @@ def _dy_stoch_chart(r):
                               "استحق النموذج أجره"),
                       x_title="", y_title=tr("expected value", "القيمة المتوقعة"), rtl=is_ar())
     _chart(fig, "or_dy_s_fig", "stochastic_bounds")
+
+
+# ==========================================================
+# 15. efficiency and performance measurement
+# ==========================================================
+def _ef_page(guided):
+    sub = st.radio(tr("Step", "الخطوة"),
+                   ["scores", "scale", "rank", "econ", "prod", "infer", "struct"],
+                   horizontal=True, key="or_ef_sub",
+                   format_func=lambda s: {
+                       "scores": tr("📊 Who is efficient", "📊 من الكفؤ"),
+                       "scale": tr("📏 Is it the right size", "📏 هل الحجم صحيح"),
+                       "rank": tr("🏅 Ranking them", "🏅 ترتيبهم"),
+                       "econ": tr("💰 Prices & pollution", "💰 الأسعار والتلوث"),
+                       "prod": tr("📈 Over time", "📈 عبر الزمن"),
+                       "infer": tr("🎯 How sure are we", "🎯 كم نحن واثقون"),
+                       "struct": tr("🔍 Inside & beyond", "🔍 الداخل وما بعده")}[s])
+    {"scores": _ef_scores, "scale": _ef_scale, "rank": _ef_rank, "econ": _ef_econ,
+     "prod": _ef_prod, "infer": _ef_infer, "struct": _ef_struct}[sub](guided)
+
+
+def _ef_data(key: str, demo_fn, caption=None):
+    """The shared input grid: one row per unit, columns picked as inputs and outputs."""
+    df0 = demo_fn()
+    g = _grid(df0, key, label=caption, height=min(420, 40 + 32 * len(df0)))
+    num = [c for c in g.columns if pd.api.types.is_numeric_dtype(g[c])]
+    txt = [c for c in g.columns if c not in num]
+    return g, num, txt
+
+
+def _ef_pick(g, num, txt, key, default_in=3, default_out=2):
+    c1, c2, c3 = st.columns([1, 2, 2])
+    unit = c1.selectbox(tr("Unit name", "اسم الوحدة"), txt or [None], key=f"{key}_u")
+    ins = c2.multiselect(tr("Inputs (what is used)", "المدخلات (ما يُستخدم)"), num,
+                         default=num[:default_in], key=f"{key}_i")
+    outs = c3.multiselect(tr("Outputs (what is produced)", "المخرجات (ما يُنتَج)"),
+                          [c for c in num if c not in ins],
+                          default=[c for c in num if c not in ins][:default_out], key=f"{key}_o")
+    return unit, ins, outs
+
+
+def _ef_guard(ins, outs, n):
+    if not ins or not outs:
+        st.info(tr("Pick at least one input and one output.",
+                   "اختر مُدخَلاً واحداً ومُخرَجاً واحداً على الأقل."))
+        return False
+    if n < 3:
+        st.info(tr("At least three units are needed to compare.",
+                   "تلزم ثلاث وحدات على الأقل للمقارنة."))
+        return False
+    return True
+
+
+def _ef_scores(guided):
+    if guided:
+        st.info(tr(
+            "Efficiency here is relative, and that is the whole idea. Each unit is compared with "
+            "every combination of the others; if none of them can produce as much with less, it is "
+            "on the frontier and scores 1. That is a statement about this sample and nothing more — "
+            "a score of 1 means nobody here is doing better, not that the unit could not improve. "
+            "The second phase matters just as much: a unit can score 1 and still be wasting one "
+            "particular input, because a radial measure moves all inputs together. Those units are "
+            "marked separately rather than being reported as efficient.",
+            "الكفاءة هنا نسبية، وتلك هي الفكرة كلها. فتُقارن كل وحدة بكل توليفةٍ من الأخريات؛ فإن "
+            "لم تستطع أيٌّ منها إنتاج القدر نفسه بأقل كانت على الحدّ ودرجتها 1. وهذا قولٌ عن هذه "
+            "العينة لا أكثر — فالدرجة 1 تعني أن لا أحد هنا أفضل، لا أن الوحدة بلغت أقصاها. "
+            "والمرحلة الثانية لا تقلّ أهمية: فقد تبلغ وحدةٌ الدرجة 1 وهي تُهدر مُدخَلاً بعينه، لأن "
+            "القياس الشعاعي يحرّك المدخلات كلها معاً. وتُعلَّم تلك الوحدات على حدة بدل عرضها "
+            "كفؤة."))
+    g, num, txt = _ef_data("or_ef_m", smp.dea_farms_demo,
+                           tr("One row per unit. Inputs are what it uses, outputs what it produces.",
+                              "صفٌّ لكل وحدة. المدخلات ما تستخدمه والمخرجات ما تنتجه."))
+    unit, ins, outs = _ef_pick(g, num, txt, "or_ef_s")
+    if not _ef_guard(ins, outs, len(g)):
+        return
+    c1, c2 = st.columns(2)
+    rts = c1.selectbox(tr("Returns to scale", "عوائد الحجم"), ["vrs", "crs"], key="or_ef_s_r",
+                       format_func=lambda r: tr("variable — compare like with like",
+                                                "متغيرة — قارن الشبيه بالشبيه") if r == "vrs"
+                       else tr("constant — compare with the best ratio at any size",
+                               "ثابتة — قارن بأفضل نسبة عند أي حجم"))
+    orient = c2.selectbox(tr("Orientation", "التوجيه"), ["input", "output"], key="or_ef_s_o",
+                          format_func=lambda o: tr("cut the inputs, hold the output",
+                                                   "خفّض المدخلات وثبّت المُخرَج") if o == "input"
+                          else tr("raise the output, hold the inputs",
+                                  "ارفع المُخرَج وثبّت المدخلات"))
+    try:
+        e = dea.efficiency(g, ins, outs, unit=unit, rts=rts, orientation=orient)
+    except (ValueError, KeyError, TypeError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    t = e["table"]
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Fully efficient", "كفؤة تماماً"), f"{e['efficient']} / {len(t)}")
+    m2.metric(tr("Mean score", "متوسط الدرجة"), f"{e['mean']:.4f}")
+    m3.metric(tr("Weakly efficient only", "كفؤة ضعيفاً فقط"),
+              str(int(t["weakly efficient only"].sum())))
+    m4.metric(tr("Lowest", "الأدنى"), f"{t['efficiency'].min():.4f}")
+    _table(_flat(t))
+    _ef_score_chart(t, e)
+    with st.expander(tr("Targets: where each unit would have to be",
+                        "القيم المستهدفة: أين ينبغي أن تكون كل وحدة")):
+        _table(_flat(e["targets"]))
+    if e["multiplier"] is not None:
+        with st.expander(tr("The weights each unit chose for itself",
+                            "الأوزان التي اختارتها كل وحدة لنفسها")):
+            mw = pd.DataFrame({"DMU": e["data"].names})
+            for j, nm in enumerate(e["data"].input_names):
+                mw[f"weight on {nm}"] = e["multiplier"]["input weights"][:, j]
+            for k, nm in enumerate(e["data"].output_names):
+                mw[f"weight on {nm}"] = e["multiplier"]["output weights"][:, k]
+            _table(_flat(mw))
+            st.caption(tr(
+                "A zero weight means the unit reached its score by having the model disregard that "
+                "variable. DEA allows it by design, and it is the usual reason a weak unit looks "
+                "strong.",
+                "الوزن الصفري يعني أن الوحدة بلغت درجتها بإهمال النموذج لذلك المتغير. والتحليل "
+                "يُجيز ذلك بتصميمه، وهو السبب المعتاد في ظهور وحدةٍ ضعيفة قوية."))
+    for n_ in e["note"]:
+        st.info(n_)
+    note = " ".join(e["note"])
+    _insight(note)
+    mult = e["multiplier"]
+    meth, refs = _methodology("radial", module=dear, tag="s", n=len(t), m=len(ins), s=len(outs),
+                              rts=rts, orientation=orient, efficient=e["efficient"],
+                              weak=int(t["weakly efficient only"].sum()), mean=e["mean"],
+                              enough=e["discrimination"]["enough"],
+                              need=e["discrimination"]["rule of thumb (Cooper)"],
+                              dual_gap=(None if mult is None else
+                                        float(np.nanmax(np.abs(mult["score"] - t["efficiency"])))),
+                              zero_weights=(0 if mult is None else int(
+                                  ((mult["input weights"] < 1e-9).any(axis=1)
+                                   | (mult["output weights"] < 1e-9).any(axis=1)).sum())))
+    _code(dear.code("radial"), "or_ef_s_code")
+    _exports({tr("efficiency", "الكفاءة"): t, tr("targets", "القيم المستهدفة"): e["targets"],
+              tr("data", "البيانات"): g},
+             "dea_efficiency", "or_ef_s", meth, refs, note,
+             tr("Data envelopment analysis", "تحليل مغلف البيانات"))
+
+
+def _ef_score_chart(t, e):
+    o = t.sort_values("efficiency")
+    colour = np.where(o["efficient"], PAL[0],
+                      np.where(o["weakly efficient only"], "#e8a33d", "#9fb3c8"))
+    fig = go.Figure()
+    fig.add_bar(y=o["DMU"].astype(str), x=o["efficiency"].to_numpy(float), orientation="h",
+                marker_color=list(colour), name=tr("efficiency", "الكفاءة"))
+    fig.add_vline(x=1.0, line_dash="dash", line_color="#333")
+    ch.style_academic(fig, tr("Blue is fully efficient, amber reaches 1 but still carries slack, "
+                              "grey is below the frontier",
+                              "الأزرق كفؤ تماماً، والكهرماني يبلغ 1 ومعه فائض، والرمادي دون الحدّ"),
+                      x_title=tr("efficiency", "الكفاءة"), y_title="", rtl=is_ar())
+    _chart(fig, "or_ef_s_fig", "dea_scores")
+    peers = e["radial"]["lambda"] > 1e-6
+    counts = peers.sum(axis=0)
+    if counts.max() > 0:
+        top = pd.DataFrame({"DMU": e["data"].names,
+                            tr("times used as a benchmark", "مرات استخدامها مرجعاً"): counts})
+        top = top[top.iloc[:, 1] > 0].sort_values(top.columns[1], ascending=False)
+        with st.expander(tr("Which units others are measured against",
+                            "الوحدات التي تُقاس عليها الأخريات")):
+            _table(_flat(top))
+            st.caption(tr(
+                "A unit that serves as a benchmark for many others is a robust frontier point. One "
+                "that is efficient but benchmarks nobody is efficient by being unusual, and makes "
+                "a poor target to set for anyone.",
+                "الوحدة التي تصلح مرجعاً لكثيرين نقطةُ حدٍّ متينة. والتي تكون كفؤة ولا تصلح مرجعاً "
+                "لأحد كفؤةٌ بغرابتها، ولا تصلح هدفاً يُوضع لأحد."))
+
+
+def _ef_scale(guided):
+    if guided:
+        st.info(tr(
+            "A unit can be run impeccably and still be the wrong size. Comparing it with units of "
+            "a similar size gives pure technical efficiency — how well it is managed. Comparing it "
+            "with the best ratio at any size gives overall technical efficiency. The ratio of the "
+            "two is scale efficiency, and the split decides what advice is even possible: a "
+            "two-feddan holding facing increasing returns does not need better management, it "
+            "needs more land, and land is not something management can supply.",
+            "قد تُدار الوحدة إدارةً لا تُعاب وتبقى في الحجم الخطأ. فمقارنتها بوحداتٍ قريبةٍ منها "
+            "حجماً تعطي الكفاءة الفنية الخالصة — أي جودة الإدارة. ومقارنتها بأفضل نسبةٍ عند أي حجم "
+            "تعطي الكفاءة الفنية الإجمالية. ونسبة الاثنتين هي كفاءة الحجم، والتفريق يحدّد أي "
+            "مشورةٍ ممكنة أصلاً: فحيازةٌ من فدّانين تواجه عوائد متزايدة لا تحتاج إدارةً أفضل بل "
+            "أرضاً أكثر، والأرض ليست مما تُوفّره الإدارة."))
+    g, num, txt = _ef_data("or_ef_m", smp.dea_farms_demo)
+    unit, ins, outs = _ef_pick(g, num, txt, "or_ef_c")
+    if not _ef_guard(ins, outs, len(g)):
+        return
+    orient = st.selectbox(tr("Orientation", "التوجيه"), ["input", "output"], key="or_ef_c_o")
+    try:
+        r = dea.scale(g, ins, outs, unit=unit, orientation=orient)
+    except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    t = r["table"]
+    kinds = t["returns to scale"].value_counts()
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Mean technical efficiency", "متوسط الكفاءة الفنية"),
+              f"{t['technical efficiency (CRS)'].mean():.4f}")
+    m2.metric(tr("Mean pure technical", "متوسط الفنية الخالصة"),
+              f"{t['pure technical efficiency (VRS)'].mean():.4f}")
+    m3.metric(tr("Mean scale efficiency", "متوسط كفاءة الحجم"), f"{r['mean scale efficiency']:.4f}")
+    _table(_flat(t))
+    _ef_scale_chart(t, g, ins)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("scale", module=dear, tag="c",
+                              mean_crs=float(t["technical efficiency (CRS)"].mean()),
+                              mean_vrs=float(t["pure technical efficiency (VRS)"].mean()),
+                              mean_se=r["mean scale efficiency"],
+                              irs=int(kinds.get("increasing (too small)", 0)),
+                              drs=int(kinds.get("decreasing (too large)", 0)),
+                              crs_n=int(kinds.get("constant (at the best scale)", 0)))
+    _code(dear.code("scale"), "or_ef_c_code")
+    _exports({tr("scale", "الحجم"): t}, "dea_scale", "or_ef_c", meth, refs, note,
+             tr("Scale efficiency", "كفاءة الحجم"))
+
+
+def _ef_scale_chart(t, g, ins):
+    size = g[ins[0]].to_numpy(float)
+    fig = go.Figure()
+    for kind, col in [("increasing (too small)", PAL[2]),
+                      ("constant (at the best scale)", PAL[0]),
+                      ("decreasing (too large)", "#c0392b")]:
+        m = (t["returns to scale"] == kind).to_numpy()
+        if not m.any():
+            continue
+        fig.add_scatter(x=size[m], y=t.loc[m, "scale efficiency"].to_numpy(float), mode="markers",
+                        name=tr(kind, {"increasing (too small)": "متزايدة (أصغر مما ينبغي)",
+                                       "constant (at the best scale)": "ثابتة (الحجم الأمثل)",
+                                       "decreasing (too large)": "متناقصة (أكبر مما ينبغي)"}[kind]),
+                        marker=dict(size=11, color=col),
+                        text=t["DMU"].astype(str), hovertemplate="%{text}<br>%{y:.4f}<extra></extra>")
+    ch.style_academic(fig, tr("Scale efficiency against size — the peak is the most productive scale",
+                              "كفاءة الحجم في مقابل الحجم — والقمة هي الحجم الأكثر إنتاجية"),
+                      x_title=str(ins[0]), y_title=tr("scale efficiency", "كفاءة الحجم"),
+                      rtl=is_ar())
+    _chart(fig, "or_ef_c_fig", "scale_efficiency")
+
+
+def _ef_rank(guided):
+    if guided:
+        st.info(tr(
+            "Ordinary DEA leaves every efficient unit tied at 1, which no ranking can use. Three "
+            "answers are shown together because each has a different failure. The slacks-based "
+            "measure scores below 1 anything with waste left over, so it breaks ties that are not "
+            "really ties. Super-efficiency removes a unit from its own comparison set — decisive, "
+            "but it rewards being unusual, so a data error produces a spectacular score. Cross "
+            "efficiency scores every unit under everyone else's weights and averages, which is "
+            "much harder to game and is the steadiest of the three.",
+            "يترك التحليل المعتاد كل وحدة كفؤة متعادلة عند 1، ولا ينتفع ترتيبٌ بذلك. وتُعرض ثلاثة "
+            "أجوبة معاً لأن لكلٍّ إخفاقه. فالقياس المعتمد على الفوائض يعطي أقل من 1 لكل ما بقي فيه "
+            "هدر، فيفكّ تعادلاً ليس تعادلاً في الحقيقة. والكفاءة الفائقة تحذف الوحدة من مجموعة "
+            "مقارنتها — حاسمة، لكنها تكافئ الغرابة، فالخطأ في البيانات يُنتج درجةً باهرة. والكفاءة "
+            "التقاطعية تُقيّم كل وحدة بأوزان الجميع وتتوسّط، وهي أصعب كثيراً على التدبير وأثبت "
+            "الثلاث."))
+    g, num, txt = _ef_data("or_ef_m", smp.dea_farms_demo)
+    unit, ins, outs = _ef_pick(g, num, txt, "or_ef_r")
+    if not _ef_guard(ins, outs, len(g)):
+        return
+    mode = st.radio(tr("Cross-efficiency weights", "أوزان الكفاءة التقاطعية"),
+                    ["benevolent", "aggressive"], horizontal=True, key="or_ef_r_m",
+                    format_func=lambda m: tr("benevolent — help the others", "خيّرة — ساعد الآخرين")
+                    if m == "benevolent" else tr("aggressive — hurt the others",
+                                                 "عدوانية — اخذل الآخرين"))
+    try:
+        sb = dea.sbm(g, ins, outs, unit=unit, rts="vrs")
+        su = dea.super_efficiency(g, ins, outs, unit=unit, rts="crs")
+        cx = dea.cross_efficiency(g, ins, outs, unit=unit, mode=mode)
+    except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    comb = pd.DataFrame({
+        "DMU": su["table"]["DMU"],
+        tr("radial", "شعاعية"): su["table"]["efficiency"],
+        tr("slacks-based", "معتمدة على الفوائض"): sb["rho"],
+        tr("super-efficiency", "فائقة"): su["table"]["super-efficiency"],
+        tr("cross efficiency", "تقاطعية"): cx["cross"],
+        tr("maverick index", "مؤشر التفرّد"): cx["table"]["maverick index"]})
+    for c in (tr("super-efficiency", "فائقة"), tr("cross efficiency", "تقاطعية"),
+              tr("slacks-based", "معتمدة على الفوائض")):
+        comb[tr(f"rank by {c}", f"الترتيب بـ{c}")] = comb[c].rank(ascending=False, method="min")
+    _table(_flat(comb))
+    _ef_rank_chart(comb, cx)
+    with st.expander(tr("Who rates whom: the full cross-efficiency matrix",
+                        "من يُقيّم من: مصفوفة الكفاءة التقاطعية كاملة")):
+        _table(_flat(cx["matrix"].reset_index(names=tr("rater", "المُقيِّم"))))
+    rk = [c for c in comb.columns if str(c).startswith(("rank", "الترتيب"))]
+    if len(rk) >= 2:
+        from scipy.stats import spearmanr
+        rr = spearmanr(comb[rk].to_numpy(float)).statistic
+        rr = np.atleast_2d(rr)
+        st.caption(tr(
+            f"The three rankings agree with each other at a Spearman correlation of "
+            f"{np.nanmin(rr[np.triu_indices(len(rk), 1)]):.3f} at worst. Where they disagree, no "
+            "one of them is the answer and the disagreement is the finding.",
+            f"تتفق الترتيبات الثلاثة بارتباط سبيرمان "
+            f"{np.nanmin(rr[np.triu_indices(len(rk), 1)]):.3f} في أسوأ الأحوال. وحيث تختلف فلا "
+            "واحد منها هو الجواب، والاختلاف نفسه هو النتيجة."))
+    for n_ in sb["note"] + su["note"] + cx["note"]:
+        st.info(n_)
+    note = " ".join(sb["note"] + su["note"] + cx["note"])
+    _insight(note)
+    tbl = su["table"]
+    mav = cx["table"].loc[cx["table"]["maverick index"].idxmax(), "DMU"] \
+        if cx["table"]["maverick index"].notna().any() else None
+    meth, refs = _methodology("cross", module=dear, tag="r",
+                              tied=int((tbl["efficiency"] > 1 - 1e-6).sum()), n=len(tbl),
+                              mean_cross=float(np.nanmean(cx["cross"])), mode=mode, maverick=mav)
+    with st.expander(tr("📝 On the slacks-based and super-efficiency measures",
+                        "📝 عن القياس المعتمد على الفوائض والكفاءة الفائقة")):
+        for k, kw in (("sbm", dict(mean_sbm=float(np.nanmean(sb["rho"])),
+                                   mean_radial=float(np.nanmean(tbl["efficiency"])),
+                                   hidden=int(((tbl["efficiency"] > 1 - 1e-6)
+                                               & (sb["rho"] < 1 - 1e-6)).sum()), n=len(tbl))),
+                      ("super", dict(tied=int((tbl["efficiency"] > 1 - 1e-6).sum()),
+                                     infeasible=int(tbl["infeasible"].sum()),
+                                     top=str(tbl.loc[tbl["super-efficiency"].idxmax(), "DMU"]),
+                                     top_score=float(tbl["super-efficiency"].max())))):
+            txt2, refs2 = dear.methodology(k, _lang(), **kw)
+            st.text_area(k, txt2, height=190, key=f"or_ef_r_meth_{k}", label_visibility="collapsed")
+            refs = list(refs) + [x for x in refs2 if x not in refs]
+    _code(dear.code("super"), "or_ef_r_code")
+    _exports({tr("rankings", "الترتيبات"): comb,
+              tr("cross matrix", "مصفوفة التقاطع"): cx["matrix"]},
+             "dea_ranking", "or_ef_r", meth, refs, note,
+             tr("Ranking efficient units", "ترتيب الوحدات الكفؤة"))
+
+
+def _ef_rank_chart(comb, cx):
+    o = comb.sort_values(comb.columns[4], ascending=False)
+    fig = go.Figure()
+    for k, c in enumerate(comb.columns[1:5]):
+        fig.add_scatter(x=o["DMU"].astype(str), y=o[c].to_numpy(float), mode="lines+markers",
+                        name=str(c), line=dict(color=PAL[k % len(PAL)], width=2))
+    fig.add_hline(y=1.0, line_dash="dash", line_color="#333")
+    ch.style_academic(fig, tr("Four measures of the same units — they agree on the weak and part "
+                              "company at the top",
+                              "أربعة مقاييس للوحدات نفسها — تتفق على الضعيف وتفترق عند القمة"),
+                      x_title="", y_title=tr("score", "الدرجة"), rtl=is_ar())
+    _chart(fig, "or_ef_r_fig", "dea_rankings")
+
+
+def _ef_econ(guided):
+    if guided:
+        st.info(tr(
+            "Two extensions that need more than quantities. With prices, cost efficiency asks "
+            "whether the unit is buying the right mix and not merely wasting less — a farm can be "
+            "technically perfect and still spend too much by using hired labour where machinery is "
+            "cheaper. With an undesirable output, the directional model expands the good output "
+            "while contracting the bad, holding the bad only weakly disposable: reducing emissions "
+            "is possible but not free, which is what treating pollution as an ordinary input gets "
+            "wrong.",
+            "امتدادان يحتاجان أكثر من الكميات. فمع الأسعار تسأل كفاءة التكلفة هل تشتري الوحدة "
+            "التوليفة الصحيحة لا هل تُهدر أقل — فقد تكون المزرعة كاملة فنياً وتنفق أكثر مما ينبغي "
+            "باستخدام عمالةٍ مأجورة حيث الآلة أرخص. ومع مُخرَجٍ غير مرغوب يوسّع النموذج الاتجاهي "
+            "المُخرَج الجيد ويقلّص السيئ، ويجعل السيئ قابلاً للتخلص ضعيفاً فحسب: فخفض الانبعاث ممكن "
+            "وليس مجانياً، وهو ما تُخطئ فيه معاملة التلوث كمُدخَلٍ عادي."))
+    g, num, txt = _ef_data("or_ef_m", smp.dea_farms_demo)
+    unit, ins, outs = _ef_pick(g, num, txt, "or_ef_e")
+    if not _ef_guard(ins, outs, len(g)):
+        return
+    tab1, tab2 = st.tabs([tr("💰 Cost and revenue", "💰 التكلفة والإيراد"),
+                          tr("🌫️ An undesirable output", "🌫️ مُخرَج غير مرغوب")])
+    note, meth, refs, sheets = "", "", [], {}
+    with tab1:
+        pcols = [c for c in num if c not in ins + outs]
+        wp = st.multiselect(tr("Input prices, in the same order as the inputs",
+                               "أسعار المدخلات، بترتيب المدخلات نفسه"), pcols,
+                            default=[c for c in pcols if "price" in str(c).lower()][:len(ins)],
+                            key="or_ef_e_w")
+        if len(wp) != len(ins):
+            st.info(tr(f"Pick exactly {len(ins)} price column(s), one per input.",
+                       f"اختر {len(ins)} عمود أسعار بالضبط، واحداً لكل مُدخَل."))
+        else:
+            try:
+                ec = dea.economic(g, ins, outs, input_prices=wp, unit=unit, rts="vrs")
+                ct = ec["cost"]
+                _table(_flat(ct))
+                _ef_cost_chart(ct)
+                for n_ in ec["note"]:
+                    st.info(n_)
+                note = " ".join(ec["note"])
+                sheets[tr("cost efficiency", "كفاءة التكلفة")] = ct
+                meth, refs = _methodology(
+                    "economic", module=dear, tag="e",
+                    mean_ce=float(ct["cost efficiency"].mean()),
+                    mean_te=float(ct["technical efficiency"].mean()),
+                    mean_ae=float(ct["allocative efficiency"].mean()),
+                    overspend=float(ct["overspend"].mean()))
+            except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+                st.error(str(ex_))
+    with tab2:
+        bads = st.multiselect(tr("Undesirable output(s)", "المخرجات غير المرغوبة"),
+                              [c for c in num if c not in ins + outs],
+                              default=[c for c in num if "co2" in str(c).lower()][:1],
+                              key="or_ef_e_b")
+        goods = [c for c in outs]
+        if not bads:
+            st.info(tr("Pick at least one undesirable output, such as emissions or residue.",
+                       "اختر مُخرَجاً واحداً غير مرغوب على الأقل، كالانبعاثات أو المخلَّفات."))
+        else:
+            try:
+                dd = dea.directional(g, ins, goods, bads, unit=unit, rts="vrs")
+                _table(_flat(dd["table"]))
+                _ef_dir_chart(dd)
+                for n_ in dd["note"]:
+                    st.info(n_)
+                note = (note + " " + " ".join(dd["note"])).strip()
+                sheets[tr("environmental", "البيئية")] = dd["table"]
+                m2, r2 = _methodology("directional", module=dear, tag="b", n=len(dd["table"]),
+                                      frontier=int((dd["beta"] < 1e-6).sum()),
+                                      mean_beta=float(np.nanmean(dd["beta"])), bad_names=bads)
+                meth = (meth + "\n\n" + m2) if meth else m2
+                refs = list(refs) + [x for x in r2 if x not in refs]
+            except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+                st.error(str(ex_))
+    if not sheets:
+        return
+    _insight(note)
+    _code(dear.code("economic"), "or_ef_e_code")
+    _exports(sheets, "dea_economic", "or_ef_e", meth, refs, note,
+             tr("Economic and environmental efficiency", "الكفاءة الاقتصادية والبيئية"))
+
+
+def _ef_cost_chart(ct):
+    o = ct.sort_values("cost efficiency")
+    fig = go.Figure()
+    fig.add_bar(y=o["DMU"].astype(str), x=o["technical efficiency"].to_numpy(float),
+                orientation="h", name=tr("technical", "فنية"), marker_color=PAL[0])
+    fig.add_bar(y=o["DMU"].astype(str),
+                x=(o["cost efficiency"] - o["technical efficiency"]).to_numpy(float),
+                orientation="h", name=tr("allocative loss", "الفقد التخصيصي"),
+                marker_color="#e8a33d")
+    fig.update_layout(barmode="relative")
+    ch.style_academic(fig, tr("Cost efficiency = technical × allocative — the amber part is the "
+                              "wrong input mix, not waste",
+                              "كفاءة التكلفة = الفنية × التخصيصية — والجزء الكهرماني توليفةٌ خاطئة "
+                              "لا هدر"),
+                      x_title=tr("efficiency", "الكفاءة"), y_title="", rtl=is_ar())
+    _chart(fig, "or_ef_e_fig", "cost_efficiency")
+
+
+def _ef_dir_chart(dd):
+    t = dd["table"]
+    fig = go.Figure()
+    fig.add_scatter(x=t["ignoring the bad output"].to_numpy(float),
+                    y=t["efficiency 1/(1+β)"].to_numpy(float), mode="markers",
+                    text=t["DMU"].astype(str), marker=dict(size=11, color=PAL[0]),
+                    name=tr("units", "الوحدات"),
+                    hovertemplate="%{text}<br>%{x:.3f} → %{y:.3f}<extra></extra>")
+    lim = [0, 1.02]
+    fig.add_scatter(x=lim, y=lim, mode="lines", name=tr("no change", "بلا تغيير"),
+                    line=dict(color="#999", dash="dash"))
+    ch.style_academic(fig, tr("Below the line, counting the undesirable output lowers the score — "
+                              "the distance is the whole environmental adjustment",
+                              "تحت الخط يخفض احتساب المُخرَج غير المرغوب الدرجةَ — والمسافة هي "
+                              "التعديل البيئي كله"),
+                      x_title=tr("ignoring it", "بإهماله"),
+                      y_title=tr("counting it", "باحتسابه"), rtl=is_ar())
+    _chart(fig, "or_ef_b_fig", "directional_efficiency")
+
+
+def _ef_prod(guided):
+    if guided:
+        st.info(tr(
+            "Productivity change over time splits into two things that look alike in the data and "
+            "mean opposite things for policy. Catching up is laggards closing the gap to the best: "
+            "real growth, but bounded — once the gap is closed it stops. Technical change is the "
+            "frontier itself moving out: innovation, which does not exhaust itself the same way. "
+            "Window analysis solves a different problem — too few units in any single year to "
+            "discriminate — by pooling consecutive seasons, at the cost of assuming the technology "
+            "stands still inside each window.",
+            "تغيّر الإنتاجية عبر الزمن ينقسم إلى أمرين يتشابهان في البيانات ويعنيان نقيضين "
+            "للسياسة. فاللحاق هو إغلاق المتأخرين الفجوةَ مع الأفضل: نموٌّ حقيقي لكنه محدود — فمتى "
+            "أُغلقت الفجوة توقف. والتغير التقني هو إزاحة الحدّ نفسه: ابتكارٌ لا ينفد بالطريقة "
+            "نفسها. وتحلّ النافذة مشكلةً أخرى — قلة الوحدات في السنة الواحدة عن أن تميّز — بتجميع "
+            "المواسم المتتالية، بكلفة افتراض ثبات التقانة داخل كل نافذة."))
+    p = _grid(smp.dea_panel_demo(), "or_ef_p_m", height=360,
+              label=tr("One row per unit per period.", "صفٌّ لكل وحدة في كل فترة."))
+    num = [c for c in p.columns if pd.api.types.is_numeric_dtype(p[c])]
+    txt = [c for c in p.columns if c not in num]
+    c1, c2 = st.columns(2)
+    unit = c1.selectbox(tr("Unit", "الوحدة"), txt or num, key="or_ef_p_u")
+    tcol = c2.selectbox(tr("Period", "الفترة"), [c for c in p.columns if c != unit],
+                        index=max(0, [c for c in p.columns if c != unit].index("season"))
+                        if "season" in p.columns else 0, key="or_ef_p_t")
+    rest = [c for c in num if c not in (unit, tcol)]
+    c3, c4 = st.columns(2)
+    ins = c3.multiselect(tr("Inputs", "المدخلات"), rest, default=rest[:3], key="or_ef_p_i")
+    outs = c4.multiselect(tr("Outputs", "المخرجات"), [c for c in rest if c not in ins],
+                          default=[c for c in rest if c not in ins][:1], key="or_ef_p_o")
+    if not _ef_guard(ins, outs, len(p)):
+        return
+    try:
+        m = dea.malmquist(p, unit=unit, time=tcol, inputs=ins, outputs=outs)
+    except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    t = m["table"]
+    k1, k2, k3 = st.columns(3)
+    gm = lambda c: float(np.exp(np.mean(np.log(t[c].to_numpy(float)))))      # noqa: E731
+    k1.metric(tr("TFP change a period", "تغيّر الإنتاجية في الفترة"), f"{m['mean']:.4f}")
+    k2.metric(tr("Catching up", "اللحاق"), f"{gm('efficiency change (catching up)'):.4f}")
+    k3.metric(tr("Frontier shift", "إزاحة الحدّ"), f"{gm('technical change (frontier shift)'):.4f}")
+    _table(_flat(m["by period"]))
+    _ef_malm_chart(m, unit)
+    with st.expander(tr("Every unit in every pair of periods", "كل وحدة في كل زوج فترات")):
+        _table(_flat(t))
+    with st.expander(tr("Cumulative productivity, chained from the first period",
+                        "الإنتاجية التراكمية مسلسلةً من الفترة الأولى")):
+        _table(_flat(m["cumulative"]))
+    for n_ in m["note"]:
+        st.info(n_)
+    st.markdown("**" + tr("Window analysis", "تحليل النافذة") + "**")
+    width = st.slider(tr("Window width (periods)", "عرض النافذة (فترات)"), 2,
+                      max(2, p[tcol].nunique()), min(3, p[tcol].nunique()), key="or_ef_p_w")
+    w = None
+    try:
+        w = dea.window(p, unit, tcol, ins, outs, width=int(width))
+    except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+        st.caption(str(ex_))
+    if w is not None:
+        _table(_flat(w["summary"]))
+        _ef_window_chart(w, unit, tcol)
+        for n_ in w["note"]:
+            st.caption(n_)
+    note = " ".join(m["note"] + list((w or {}).get("note", [])))
+    _insight(note)
+    meth, refs = _methodology("malmquist", module=dear, tag="p", mean_m=m["mean"],
+                              mean_ec=gm("efficiency change (catching up)"),
+                              mean_tc=gm("technical change (frontier shift)"),
+                              grew=float((t["Malmquist (TFP change)"] > 1).mean()),
+                              periods=int(p[tcol].nunique()),
+                              dropped=int(p[unit].nunique() * p[tcol].nunique() - len(p)))
+    if w is not None:
+        with st.expander(tr("📝 On window analysis", "📝 عن تحليل النافذة")):
+            worst = w["summary"].loc[w["summary"]["spread"].idxmax()]
+            txt2, refs2 = dear.methodology("window", _lang(), periods=int(p[tcol].nunique()),
+                                           windows=int(w["long"]["window no."].nunique()),
+                                           width=int(width), max_spread=float(worst["spread"]),
+                                           who=f"{worst[unit]} @ {worst[tcol]}")
+            st.text_area("win", txt2, height=200, key="or_ef_p_meth", label_visibility="collapsed")
+            refs = list(refs) + [x for x in refs2 if x not in refs]
+    _code(dear.code("malmquist"), "or_ef_p_code")
+    sheets = {tr("Malmquist", "مالمكويست"): t, tr("by period", "حسب الفترة"): m["by period"],
+              tr("cumulative", "التراكمية"): m["cumulative"]}
+    if w is not None:
+        sheets[tr("window", "النافذة")] = w["summary"]
+    _exports(sheets, "dea_productivity", "or_ef_p", meth, refs, note,
+             tr("Productivity change", "تغيّر الإنتاجية"))
+
+
+def _ef_malm_chart(m, unit):
+    bp = m["by period"]
+    lab = bp["from"].astype(str) + "→" + bp["to"].astype(str)
+    fig = go.Figure()
+    for k, c in enumerate(["efficiency change (catching up)", "technical change (frontier shift)",
+                           "Malmquist (TFP change)"]):
+        fig.add_scatter(x=lab, y=bp[c].to_numpy(float), mode="lines+markers", name=str(c),
+                        line=dict(color=PAL[k % len(PAL)],
+                                  width=3 if c.startswith("Malmquist") else 2))
+    fig.add_hline(y=1.0, line_dash="dash", line_color="#333",
+                  annotation_text=tr("no change", "بلا تغيير"))
+    ch.style_academic(fig, tr("Above 1 is growth. Where the two components pull apart, the source "
+                              "of growth is changing",
+                              "فوق 1 نمو. وحيث يفترق المكوّنان يتغير مصدر النمو"),
+                      x_title=tr("period", "الفترة"), y_title=tr("index", "المؤشر"), rtl=is_ar())
+    _chart(fig, "or_ef_p_fig", "malmquist_components")
+
+
+def _ef_window_chart(w, unit, tcol):
+    s = w["summary"]
+    o = s.sort_values("spread", ascending=False).head(14)
+    fig = go.Figure()
+    lab = o[unit].astype(str) + " @ " + o[tcol].astype(str)
+    fig.add_bar(y=lab, x=(o["highest"] - o["lowest"]).to_numpy(float),
+                base=o["lowest"].to_numpy(float), orientation="h",
+                marker_color=PAL[1], name=tr("range across windows", "المدى عبر النوافذ"))
+    fig.add_scatter(y=lab, x=o["mean across windows"].to_numpy(float), mode="markers",
+                    marker=dict(size=10, color="#c0392b", symbol="diamond"),
+                    name=tr("mean", "المتوسط"))
+    ch.style_academic(fig, tr("How much a score moves depending on which years it is compared "
+                              "against — a wide bar is a score to report as a range",
+                              "كم تتحرك الدرجة بحسب السنوات المقارَن بها — والشريط العريض درجةٌ "
+                              "تُعرض مجالاً"),
+                      x_title=tr("efficiency", "الكفاءة"), y_title="", rtl=is_ar())
+    _chart(fig, "or_ef_w_fig", "window_spread")
+
+
+def _ef_infer(guided):
+    if guided:
+        st.info(tr(
+            "A DEA score is an estimate, and it is biased upward by construction: the frontier is "
+            "built from the units observed, so it can only lie at or below the true one and every "
+            "score measured against it is too generous. The bootstrap says by how much, and gives "
+            "an interval. The interval is the more useful output — where two units' intervals "
+            "overlap, ranking one above the other is reading a difference the data cannot support. "
+            "The second stage then asks what explains the scores, with the estimator the "
+            "dependence between them actually requires.",
+            "درجة التحليل تقدير، وهي متحيزة صاعداً ببنائها: فالحدّ مبنيٌّ من الوحدات المرصودة، فلا "
+            "يقع إلا عند الحدّ الحقيقي أو دونه، وكل درجة تُقاس عليه متساهلة. والبوتستراب يقول كم، "
+            "ويعطي مجالاً. والمجال هو الناتج الأنفع — فحيث تتداخل مجالات وحدتين يكون ترتيب إحداهما "
+            "فوق الأخرى قراءةً لفرقٍ لا تحتمله البيانات. ثم تسأل المرحلة الثانية ما الذي يفسّر "
+            "الدرجات، بالمقدِّر الذي يقتضيه الاعتماد بينها فعلاً."))
+    g, num, txt = _ef_data("or_ef_m", smp.dea_farms_demo)
+    unit, ins, outs = _ef_pick(g, num, txt, "or_ef_i")
+    if not _ef_guard(ins, outs, len(g)):
+        return
+    c1, c2 = st.columns(2)
+    runs = c1.select_slider(tr("Bootstrap replications", "تكرارات البوتستراب"),
+                            [200, 500, 1000, 2000], value=500, key="or_ef_i_b")
+    rts = c2.selectbox(tr("Returns to scale", "عوائد الحجم"), ["vrs", "crs"], key="or_ef_i_r")
+    if not st.button(tr("▶️ Run the bootstrap", "▶️ شغّل البوتستراب"), key="or_ef_i_go",
+                     type="primary"):
+        st.caption(tr(f"{runs} replications over {len(g)} units — a few seconds.",
+                      f"{runs} تكراراً على {len(g)} وحدة — بضع ثوانٍ."))
+        return
+    try:
+        with st.spinner(tr("Resampling the frontier…", "إعادة معاينة الحدّ…")):
+            b = dea.bootstrap(g, ins, outs, unit=unit, rts=rts, runs=int(runs), seed=7)
+    except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    t = b["table"]
+    k1, k2, k3 = st.columns(3)
+    k1.metric(tr("Mean bias", "متوسط التحيز"), f"{t['bias'].mean():.4f}")
+    k2.metric(tr("Mean corrected score", "متوسط الدرجة المصحَّحة"),
+              f"{t['bias-corrected'].mean():.4f}")
+    k3.metric(tr("Correction worth making", "التصحيح يستحق"),
+              f"{100 * t['correction is worth making'].mean():.0f}%")
+    _table(_flat(t))
+    _ef_boot_chart(t)
+    for n_ in b["note"]:
+        st.info(n_)
+    st.markdown("**" + tr("What explains the scores", "ما الذي يفسّر الدرجات") + "**")
+    zs = st.multiselect(tr("Characteristics (not inputs or outputs)",
+                           "الخصائص (ليست مدخلات ولا مخرجات)"),
+                        [c for c in num if c not in ins + outs],
+                        default=[c for c in num if c not in ins + outs][-2:], key="or_ef_i_z")
+    use_corrected = st.checkbox(tr("Use the bias-corrected scores", "استخدم الدرجات المصحَّحة"),
+                                True, key="or_ef_i_c")
+    d2 = None
+    if zs:
+        try:
+            col = "bias-corrected" if use_corrected else "efficiency"
+            src = g.assign(__eff=t[col].to_numpy(float))
+            d2 = dea.determinants(src, "__eff", zs, runs=min(400, int(runs)), seed=8)
+            _table(_flat(d2["table"]))
+            _ef_det_chart(d2)
+            for n_ in d2["note"]:
+                st.caption(n_)
+        except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+            st.error(str(ex_))
+    note = " ".join(b["note"] + list((d2 or {}).get("note", [])))
+    _insight(note)
+    lo, hi = t["lower 95%"].to_numpy(float), t["upper 95%"].to_numpy(float)
+    overlap = int(((lo[:, None] <= hi[None, :]) & (hi[:, None] >= lo[None, :])).sum() - len(t)) // 2
+    meth, refs = _methodology("bootstrap", module=dear, tag="i",
+                              mean_bias=float(t["bias"].mean()),
+                              mean_score=float(t["efficiency"].mean()),
+                              share_worth=float(t["correction is worth making"].mean()),
+                              overlap=overlap, runs=int(runs), bandwidth=b["bandwidth"])
+    if d2 is not None:
+        with st.expander(tr("📝 On the second stage", "📝 عن المرحلة الثانية")):
+            sig = d2["table"].query("`p-value` < 0.05 and variable != 'constant'")["variable"]
+            txt2, refs2 = dear.methodology("determinants", _lang(), n=d2["n"],
+                                           runs=min(400, int(runs)), sigma=d2["sigma"],
+                                           significant=list(sig))
+            st.text_area("det", txt2, height=220, key="or_ef_i_meth", label_visibility="collapsed")
+            refs = list(refs) + [x for x in refs2 if x not in refs]
+    _code(dear.code("bootstrap"), "or_ef_i_code")
+    sheets = {tr("bootstrap", "البوتستراب"): t}
+    if d2 is not None:
+        sheets[tr("determinants", "المحددات")] = d2["table"]
+    _exports(sheets, "dea_inference", "or_ef_i", meth, refs, note,
+             tr("Bias correction and determinants", "تصحيح التحيز والمحددات"))
+
+
+def _ef_boot_chart(t):
+    o = t.sort_values("bias-corrected")
+    fig = go.Figure()
+    fig.add_scatter(x=o["bias-corrected"].to_numpy(float), y=o["DMU"].astype(str), mode="markers",
+                    name=tr("bias-corrected", "مصحَّحة"),
+                    error_x=dict(type="data", symmetric=False,
+                                 array=(o["upper 95%"] - o["bias-corrected"]).to_numpy(float),
+                                 arrayminus=(o["bias-corrected"] - o["lower 95%"]).to_numpy(float),
+                                 color="#9fb3c8"),
+                    marker=dict(size=9, color=PAL[0]))
+    fig.add_scatter(x=o["efficiency"].to_numpy(float), y=o["DMU"].astype(str), mode="markers",
+                    name=tr("raw score", "الدرجة الخام"),
+                    marker=dict(size=8, color="#c0392b", symbol="x"))
+    ch.style_academic(fig, tr("Every raw score sits above its corrected one, and the bars show how "
+                              "much of the ordering the data can actually support",
+                              "كل درجة خام فوق مصحَّحتها، والأشرطة تُظهر كم من الترتيب تحتمله "
+                              "البيانات فعلاً"),
+                      x_title=tr("efficiency", "الكفاءة"), y_title="", rtl=is_ar())
+    _chart(fig, "or_ef_i_fig", "bootstrap_intervals")
+
+
+def _ef_det_chart(d2):
+    t = d2["table"].query("variable != 'constant'")
+    if not len(t):
+        return
+    fig = go.Figure()
+    fig.add_scatter(x=t["coefficient"].to_numpy(float), y=t["variable"].astype(str),
+                    mode="markers", marker=dict(size=12, color=PAL[0]),
+                    error_x=dict(type="data", symmetric=False,
+                                 array=(t["upper 95%"] - t["coefficient"]).to_numpy(float),
+                                 arrayminus=(t["coefficient"] - t["lower 95%"]).to_numpy(float),
+                                 color="#9fb3c8"),
+                    name=tr("effect on inefficiency", "الأثر على عدم الكفاءة"))
+    fig.add_vline(x=0.0, line_dash="dash", line_color="#333")
+    ch.style_academic(fig, tr("Left of zero raises efficiency; an interval crossing zero means the "
+                              "variable explains nothing here",
+                              "يسار الصفر يرفع الكفاءة؛ والمجال العابر للصفر يعني أن المتغير لا "
+                              "يفسّر شيئاً هنا"),
+                      x_title=tr("coefficient on inefficiency", "المعامل على عدم الكفاءة"),
+                      y_title="", rtl=is_ar())
+    _chart(fig, "or_ef_d_fig", "efficiency_determinants")
+
+
+def _ef_struct(guided):
+    if guided:
+        st.info(tr(
+            "Three models that step outside the standard frame. The network model opens the black "
+            "box: a cooperative that grows well and sells badly, and one that does the reverse, "
+            "get the same overall score and need opposite interventions. The composite index turns "
+            "DEA on its head, using it to weight indicators rather than to measure efficiency, so "
+            "nobody can object that the weighting was unfair to them. And the comparison with a "
+            "stochastic frontier asks whether the ranking survives a change of method at all.",
+            "ثلاثة نماذج تخرج عن الإطار المعتاد. فالنموذج الشبكي يفتح الصندوق الأسود: فالجمعية "
+            "التي تُحسِن الزراعة وتُسيء البيع والتي تفعل العكس تنالان الدرجة الإجمالية نفسها "
+            "وتحتاجان تدخّلَين متعاكسَين. والمؤشر المركّب يقلب التحليل، فيستخدمه لترجيح المؤشرات لا "
+            "لقياس الكفاءة، فلا يستطيع أحد الاعتراض بأن الترجيح ظلمه. والمقارنة بالحدّ العشوائي "
+            "تسأل هل ينجو الترتيب من تغيير الطريقة أصلاً."))
+    which = st.radio(tr("Model", "الأنموذج"), ["network", "composite", "compare"], horizontal=True,
+                     key="or_ef_t_w",
+                     format_func=lambda w: {"network": tr("🔗 Two stages inside the unit",
+                                                          "🔗 مرحلتان داخل الوحدة"),
+                                            "composite": tr("🧮 A composite index",
+                                                            "🧮 مؤشر مركّب"),
+                                            "compare": tr("⚖️ DEA beside SFA",
+                                                          "⚖️ التحليل بجانب الحدّ العشوائي")}[w])
+    if which == "network":
+        g = _grid(smp.dea_network_demo(), "or_ef_t_n", height=320)
+        num = [c for c in g.columns if pd.api.types.is_numeric_dtype(g[c])]
+        txt = [c for c in g.columns if c not in num]
+        c1, c2, c3, c4 = st.columns(4)
+        unit = c1.selectbox(tr("Unit", "الوحدة"), txt or num, key="or_ef_t_u")
+        ins = c2.multiselect(tr("Stage 1 inputs", "مدخلات المرحلة 1"), num, default=num[:3],
+                             key="or_ef_t_i")
+        mid = c3.multiselect(tr("Intermediate", "الوسيط"), [c for c in num if c not in ins],
+                             default=[c for c in num if c not in ins][:1], key="or_ef_t_z")
+        outs = c4.multiselect(tr("Stage 2 outputs", "مخرجات المرحلة 2"),
+                              [c for c in num if c not in ins + mid],
+                              default=[c for c in num if c not in ins + mid][:1], key="or_ef_t_o")
+        if not (ins and mid and outs):
+            st.info(tr("Pick inputs, an intermediate product and outputs.",
+                       "اختر مدخلات ومُنتَجاً وسيطاً ومخرجات."))
+            return
+        try:
+            r = dea.network(g, ins, mid, outs, unit=unit, rts="crs")
+        except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+            st.error(str(ex_))
+            return
+        t = r["table"]
+        _table(_flat(t))
+        _ef_net_chart(t)
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        meth, refs = _methodology("network", module=dear, tag="n",
+                                  mean1=float(np.nanmean(r["stage 1"])),
+                                  mean2=float(np.nanmean(r["stage 2"])),
+                                  mean_sys=float(np.nanmean(r["system"])),
+                                  mean_black=float(t["black box"].mean()),
+                                  weak1=int((t["weaker stage"] == "production").sum()),
+                                  weak2=int((t["weaker stage"] == "conversion").sum()))
+        code_key, sheets, fname = "network", {tr("network", "الشبكي"): t}, "dea_network"
+    elif which == "composite":
+        g = _grid(smp.dea_farms_demo(), "or_ef_t_c", height=320)
+        num = [c for c in g.columns if pd.api.types.is_numeric_dtype(g[c])]
+        txt = [c for c in g.columns if c not in num]
+        c1, c2 = st.columns([1, 3])
+        unit = c1.selectbox(tr("Unit", "الوحدة"), txt or num, key="or_ef_t_cu")
+        inds = c2.multiselect(tr("Indicators (higher is better)", "المؤشرات (الأعلى أفضل)"), num,
+                              default=num[-3:], key="or_ef_t_ci")
+        bound = st.checkbox(tr("Force every indicator to count for at least 10%",
+                               "ألزِم كل مؤشر بـ10% على الأقل"), False, key="or_ef_t_cb")
+        if len(inds) < 2:
+            st.info(tr("Pick at least two indicators.", "اختر مؤشرَين على الأقل."))
+            return
+        try:
+            r = dea.composite(g, inds, unit=unit,
+                              weights_lower=0.10 if bound else None)
+        except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+            st.error(str(ex_))
+            return
+        t = r["table"]
+        _table(_flat(t))
+        _ef_comp_chart(t, inds)
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        sh = np.asarray(r["shares"], float)
+        meth, refs = _methodology("composite", module=dear, tag="c2", n=len(t),
+                                  at_top=int((t["composite index"] > 1 - 1e-6).sum()),
+                                  ignored=int((sh < 1e-6).any(axis=1).sum()), bounded=bound)
+        code_key, sheets, fname = "composite", {tr("composite", "المركّب"): t}, "dea_composite"
+    else:
+        g, num, txt = _ef_data("or_ef_m", smp.dea_farms_demo)
+        unit, ins, outs = _ef_pick(g, num, txt, "or_ef_t_s", default_out=1)
+        if not _ef_guard(ins, outs, len(g)):
+            return
+        if len(outs) != 1:
+            st.info(tr("The stochastic frontier takes a single output; pick one.",
+                       "الحدّ العشوائي يأخذ مُخرَجاً واحداً؛ اختر واحداً."))
+            return
+        try:
+            r = dea.compare_sfa(g, ins, outs, unit=unit, rts="vrs")
+        except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
+            st.error(str(ex_))
+            return
+        t = r["table"]
+        if np.isfinite(r["spearman"]):
+            st.metric(tr("Rank correlation between the methods", "ارتباط الرتب بين الطريقتين"),
+                      f"{r['spearman']:.3f}")
+        _table(_flat(t))
+        _ef_cmp_chart(t)
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        meth, refs = _methodology("compare", module=dear, tag="s2",
+                                  rho=(r["spearman"] if np.isfinite(r["spearman"]) else None),
+                                  mean_dea=float(t["DEA"].mean()),
+                                  mean_sfa=float(np.nanmean(t["SFA"])))
+        code_key, sheets, fname = "compare", {tr("comparison", "المقارنة"): t}, "dea_vs_sfa"
+    _insight(note)
+    _code(dear.code(code_key), f"or_ef_t_code_{which}")
+    _exports(sheets, fname, f"or_ef_t_{which}", meth, refs, note,
+             tr("Efficiency: further models", "الكفاءة: نماذج أخرى"))
+
+
+def _ef_net_chart(t):
+    fig = go.Figure()
+    fig.add_scatter(x=t["stage 1 (production)"].to_numpy(float),
+                    y=t["stage 2 (conversion)"].to_numpy(float), mode="markers+text",
+                    text=t["DMU"].astype(str), textposition="top center",
+                    marker=dict(size=13, color=t["system"].to_numpy(float), colorscale="Blues",
+                                showscale=True,
+                                colorbar=dict(title=tr("system", "النظام"))),
+                    name=tr("cooperatives", "الجمعيات"))
+    fig.add_shape(type="line", x0=0, y0=0, x1=1.05, y1=1.05, line=dict(color="#999", dash="dash"))
+    ch.style_academic(fig, tr("Above the line: good at growing, weak at selling. Below it: the "
+                              "reverse. A single score cannot tell them apart",
+                              "فوق الخط: جيد في الزراعة ضعيف في البيع. وتحته العكس. ودرجةٌ واحدة "
+                              "لا تميّز بينهما"),
+                      x_title=tr("stage 1 (production)", "المرحلة 1 (الإنتاج)"),
+                      y_title=tr("stage 2 (conversion)", "المرحلة 2 (التحويل)"), rtl=is_ar())
+    _chart(fig, "or_ef_t_nfig", "network_stages")
+
+
+def _ef_comp_chart(t, inds):
+    share_cols = [c for c in t.columns if "weight share" in str(c)]
+    o = t.sort_values("composite index", ascending=False)
+    fig = go.Figure()
+    for k, c in enumerate(share_cols):
+        fig.add_bar(x=o[o.columns[0]].astype(str), y=o[c].to_numpy(float),
+                    name=str(c).replace(": weight share", ""), marker_color=PAL[k % len(PAL)])
+    fig.update_layout(barmode="stack")
+    ch.style_academic(fig, tr("How each unit earned its score — a missing colour is an indicator "
+                              "the model was allowed to ignore",
+                              "كيف استحقت كل وحدة درجتها — واللون الغائب مؤشرٌ سُمح للنموذج "
+                              "بإهماله"),
+                      x_title="", y_title=tr("weight share", "نصيب الوزن"), rtl=is_ar())
+    _chart(fig, "or_ef_t_cfig", "composite_weights")
+
+
+def _ef_cmp_chart(t):
+    fig = go.Figure()
+    fig.add_scatter(x=t["DEA"].to_numpy(float), y=t["SFA"].to_numpy(float), mode="markers",
+                    text=t["DMU"].astype(str), marker=dict(size=11, color=PAL[0]),
+                    name=tr("units", "الوحدات"),
+                    hovertemplate="%{text}<br>DEA %{x:.3f} / SFA %{y:.3f}<extra></extra>")
+    lim = [0, 1.02]
+    fig.add_scatter(x=lim, y=lim, mode="lines", line=dict(color="#999", dash="dash"),
+                    name=tr("agreement", "التطابق"))
+    ch.style_academic(fig, tr("Where the cloud is tight the ranking does not depend on the method; "
+                              "where it scatters, the result rests on an assumption",
+                              "حيث تتضامّ السحابة لا يعتمد الترتيب على الطريقة؛ وحيث تتبعثر تقوم "
+                              "النتيجة على افتراض"),
+                      x_title="DEA", y_title=tr("stochastic frontier", "الحدّ العشوائي"),
+                      rtl=is_ar())
+    _chart(fig, "or_ef_t_sfig", "dea_vs_sfa")
