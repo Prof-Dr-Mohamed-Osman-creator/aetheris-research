@@ -114,8 +114,17 @@ if page == "home":
          tr("Full summary tables, normality tests, correlation matrices, growth rates — with automatic interpretation.",
             "جداول وصفية كاملة، واختبارات الطبيعية، ومصفوفات الارتباط، ومعدلات النمو، مع قراءة تحليلية تلقائية.")),
         ("🧪", tr("Inferential Statistics", "الإحصاء الاستدلالي"),
-         tr("Test Advisor, 30+ parametric & non-parametric tests, post-hoc, effect sizes, power & sample size.",
-            "مستشار الاختبارات، وأكثر من 30 اختباراً معلمياً ولامعلمياً، والمقارنات البعدية، وأحجام الأثر، والقوة وحجم العينة.")),
+         tr("Test Advisor that picks the right test from your data and checks its assumptions; 30+ parametric and "
+            "non-parametric tests with post-hoc comparisons, effect sizes and confidence intervals; power and "
+            "sample size before the study and achieved power after it; MANOVA and MANCOVA with all four "
+            "multivariate criteria, Box's M and the discriminant functions; and structural equation modelling — "
+            "path analysis, measurement models, full SEM with the fit indices a journal expects, modification "
+            "indices, bootstrapped indirect effects and PLS-SEM.",
+            "مستشار الاختبارات يختار الاختبار الصحيح من بياناتك ويفحص افتراضاته؛ وأكثر من 30 اختباراً معلمياً "
+            "ولامعلمياً مع المقارنات البعدية وأحجام الأثر وفترات الثقة؛ والقوة وحجم العينة قبل الدراسة والقوة "
+            "المتحققة بعدها؛ وتحليل التباين والتغاير المتعدد بالمحكّات الأربعة واختبار بوكس ودوال التمييز؛ "
+            "ونمذجة المعادلات البنائية — تحليل المسار، ونماذج القياس، والنموذج البنائي الكامل بمؤشرات المطابقة "
+            "التي تطلبها الدوريات، ومؤشرات التعديل، والأثر غير المباشر بإعادة المعاينة، وPLS-SEM.")),
         ("🔬", tr("Design & Analysis of Experiments", "تصميم وتحليل التجارب"),
          tr("Design advisor, randomized field plans and replicate numbers; CRD, RCBD, Latin square, factorial, split / split-split / strip "
             "plots, nested and multi-location trials with the correct error terms, LSD / Tukey / Duncan / SNK / Scheffé / Dunnett letters, "
@@ -123,6 +132,24 @@ if page == "home":
             "مستشار التصميم، ومخططات الحقل العشوائية وعدد المكررات؛ والعشوائي الكامل والقطاعات والمربع اللاتيني والعاملية والقطع المنشقة "
             "والمنشقة مرتين والشرائح والمتداخلة والتجارب متعددة المواقع بالأخطاء الصحيحة، وحروف LSD وتوكي ودنكن وSNK وشيفيه ودانيت، "
             "والجداول الثنائية للرسائل، والمقارنات المتعامدة والاتجاهات، والتحقق من الافتراضات.")),
+        ("🧠", tr("Social & Psychological Statistics", "الإحصاء الاجتماعي والنفسي"),
+         tr("Build a questionnaire or a test and validate it: reliability (Cronbach's alpha with alpha-if-deleted, "
+            "McDonald's omega, split half, Guttman's lambdas, KR-20 / 21, test-retest, ICC and the standard error "
+            "of measurement); judge agreement (Cohen's and Fleiss' kappa, Krippendorff's alpha, Kendall's W); "
+            "content validity (Lawshe's CVR with exact critical values, the CVI family, Aiken's V); construct and "
+            "criterion validity (AVE, CR, Fornell-Larcker, HTMT, correction for attenuation); item analysis with "
+            "distractors and item response theory (Rasch, 2PL, 3PL with information functions); norm tables; "
+            "factor analysis (components, exploratory with KMO, Bartlett and parallel analysis, and confirmatory); "
+            "cluster analysis (k-means, k-medoids, seven linkages, silhouettes); and the PROCESS family — "
+            "mediation, moderation with Johnson-Neyman, and moderated mediation.",
+            "ابنِ استبانتك أو اختبارك وتحقَّق منهما: الثبات (ألفا كرونباخ مع «ألفا إذا حُذفت الفقرة»، وأوميجا "
+            "ماكدونالد، والتجزئة النصفية، ولامبدا جتمان، وKR-20 و21، وإعادة الاختبار، ومعامل الارتباط داخل الفئة، "
+            "والخطأ المعياري للقياس)؛ واتفاق المحكّمين (كابا كوهين وفليس، وألفا كريبندورف، ومعامل كندال)؛ وصدق "
+            "المحتوى (نسبة لوشي بقيمها الحرجة الدقيقة، ومؤشرات CVI، ومعامل أيكن V)؛ وصدق البناء والمحك (AVE وCR "
+            "وفورنل-لاركر وHTMT وتصحيح التخفيف)؛ وتحليل الفقرات والبدائل ونظرية الاستجابة للفقرة (راش و2PL و3PL "
+            "مع دالّات المعلومات)؛ وجداول المعايير؛ والتحليل العاملي (المكونات، والاستكشافي بكايزر وبارتلت "
+            "والتحليل الموازي، والتوكيدي)؛ والتحليل العنقودي (المتوسطات k والأوساط والطرق الهرمية السبع "
+            "والسيلويت)؛ وعائلة PROCESS — الوساطة، والتعديل بطريقة جونسون-نيومان، والوساطة المعدَّلة.")),
         ("📐", tr("Econometrics Lab", "مختبر الاقتصاد القياسي"),
          tr("Regression with 5 functional forms, OLS/WLS/FGLS/GLS/robust/RLS/NLS, robust SEs, 25+ diagnostics, "
             "IV / 2SLS / GMM / 3SLS / SUR, logit-probit-multinomial-ordered, Tobit / Heckman / hurdles, count and survival "
@@ -160,8 +187,40 @@ if page == "home":
             "وانقطاع الانحدار والمطابقة والترجيح)؛ واقتصاد المناخ (درجات الأيام ونماذج الحرارة والإنتاجية والمنهج الريكاردي ودالة الضرر "
             "وتكلفة الكربون وSTIRPAT ومنحنى كوزنتس البيئي وفك الارتباط وتفكيك LMDI).")),
         ("⚙️", tr("Operations Research", "بحوث العمليات"),
-         tr("Linear programming, transportation, efficiency (DEA) — in development.",
-            "البرمجة الخطية، ومسائل النقل، وتحليل الكفاءة (DEA) — قيد التطوير.")),
+         tr("Linear and integer programming with the simplex tableaux written out, the dual problem and full "
+            "sensitivity analysis; transportation, transshipment and Hungarian assignment; networks (shortest "
+            "path, spanning tree, max flow with its min cut, min-cost flow) and project management (CPM floats, "
+            "PERT completion probabilities, crashing, resource levelling, Monte Carlo schedules); inventory "
+            "(EOQ / EPQ, discounts, safety stock, newsvendor, ABC × VED) and queues (M/M/c, M/G/1, Erlang B / C, "
+            "priorities with Kleinrock's conservation law); decision and risk (Wald to Savage with switch points, "
+            "EVPI / EVSI, trees, utility, MOTAD, stochastic dominance); nonlinear programming (line search, "
+            "Lagrange, the four KKT conditions, quadratic, separable, fractional, geometric); goal and "
+            "multi-objective programming with the ε-constraint frontier; MCDM (AHP, ANP, TOPSIS, VIKOR, "
+            "PROMETHEE, ELECTRE, DEMATEL, entropy / CRITIC / BWM weights, run together and compared); game theory "
+            "(zero-sum as a dual LP pair, Nash, game trees, Cournot / Bertrand / Stackelberg, Shapley and the "
+            "core, bargaining, repeated and evolutionary); Markov chains and decision processes; dynamic and "
+            "stochastic programming with EVPI and the value of the stochastic solution; and efficiency "
+            "measurement by data envelopment analysis — radial and slacks-based scores that separate weak "
+            "from strong efficiency, scale efficiency and returns to scale, super- and cross-efficiency, "
+            "undesirable outputs, cost and allocative efficiency, Malmquist productivity, the "
+            "Simar-Wilson bootstrap and the determinants of efficiency.",
+            "البرمجة الخطية والصحيحة بجداول السمبلكس مكتوبةً خطوةً خطوة، والمسألة الثنائية، وتحليل الحساسية "
+            "الكامل؛ والنقل والشحن العابر والتخصيص بالطريقة المجرية؛ والشبكات (أقصر مسار، وأصغر شجرة ممتدة، "
+            "وأقصى تدفق بأصغر قطع، والتدفق الأقل تكلفة) وإدارة المشروعات (فوائض المسار الحرج، واحتمالات الإنجاز "
+            "بـPERT، وضغط المشروع، وتسوية الموارد، ومحاكاة الجدول)؛ والمخزون (الكمية الاقتصادية وكمية الإنتاج، "
+            "والخصومات، ومخزون الأمان، وبائع الصحف، وABC مع VED) وصفوف الانتظار (M/M/c وM/G/1 وإيرلانج B وC، "
+            "والأولويات بقانون كلينروك)؛ والقرار والمخاطرة (من فالد إلى سافاج بنقاط التحوّل، وقيمة المعلومات "
+            "التامة والعيّنية، وأشجار القرار، والمنفعة، وMOTAD، والهيمنة العشوائية)؛ والبرمجة غير الخطية (البحث "
+            "الخطي، ولاجرانج، وشروط KKT الأربعة، والتربيعية، والمنفصلة، والكسرية، والهندسية)؛ وبرمجة الأهداف "
+            "وتعدد الأهداف بجبهة قيد إبسيلون؛ والقرار متعدد المعايير (AHP وANP وTOPSIS وVIKOR وPROMETHEE "
+            "وELECTRE وDEMATEL، وأوزان الإنتروبيا وCRITIC وBWM، تُشغَّل معاً وتُقارَن)؛ ونظرية المباريات (المجموع "
+            "الصفري كزوجٍ ثنوي من البرامج الخطية، وتوازن ناش، وأشجار اللعبة، وكورنو وبرتران وشتاكلبرج، وقيمة "
+            "شابلي والنواة، والمفاوضة، والمتكررة والتطورية)؛ وسلاسل ماركوف وعمليات القرار؛ والبرمجة الدينامية "
+            "والاحتمالية بقيمة المعلومة التامة وقيمة الحل الاحتمالي؛ وقياس الكفاءة بتحليل مغلف "
+            "البيانات — درجات شعاعية ومعتمدة على الفوائض تفصل الكفاءة الضعيفة عن القوية، "
+            "وكفاءة الحجم وعائد السعة، والكفاءة الفائقة والتقاطعية، والمخرجات غير "
+            "المرغوبة، وكفاءة التكلفة والتخصيص، وإنتاجية مالمكويست، وبوتستراب "
+            "سيمار-ويلسون ومحددات الكفاءة.")),
         ("📄", tr("Report Studio", "استوديو التقارير"),
          tr("Every analysis is captured with its tables, charts, interpretation and references; arrange them into one report with numbered APA tables "
             "and figures and export to Word, PDF, LaTeX, HTML or Markdown — in Arabic (RTL) or English.",
