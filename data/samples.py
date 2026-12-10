@@ -2090,3 +2090,61 @@ def wheat_history_demo() -> pd.DataFrame:
     rng = np.random.default_rng(20_260_610)
     return pd.DataFrame({"year": yrs,
                          "self sufficiency %": np.round(base + rng.normal(0, 1.8, yrs.size), 1)})
+
+
+def uncertain_farm_demo() -> dict:
+    """A cropping plan whose water and labour coefficients are not known exactly.
+
+    Built so the lesson of the section is visible rather than asserted. The land row is an
+    accounting identity and is certain; the water and labour rows are estimates with real spread.
+    The nominal optimum sits exactly on three constraints — as the optimum of a linear programme
+    with three variables must — so it is the most fragile point in the feasible region, and it
+    turns out infeasible in most realisations. A robust plan costs a few per cent of margin and
+    never fails. Those two numbers side by side are the whole argument, and a demo where the
+    nominal plan happens to be safe would make it invisible.
+
+    Magnitudes are the right order for an Egyptian smallholding of about 3,000 feddan: water in
+    cubic metres a feddan, labour in days, margins in pounds a feddan.
+    """
+    crops = ["wheat", "maize", "clover", "vegetables"]
+    return {
+        "crops": crops,
+        "rows": ["water (m³)", "land (feddan)", "labour (days)", "rotation limit"],
+        "margin": [5200.0, 6100.0, 4800.0, 9400.0],
+        "A": [[5500.0, 7200.0, 4100.0, 8600.0],       # water need per feddan
+              [1.0, 1.0, 1.0, 1.0],                   # land: an identity, certain
+              [12.0, 9.0, 15.0, 34.0],                # labour days per feddan
+              [0.0, 0.0, 0.0, 1.0]],                  # vegetables are capped by rotation
+        "A_hat": [[825.0, 1080.0, 615.0, 1290.0],     # ±15% on water
+                  [0.0, 0.0, 0.0, 0.0],
+                  [2.4, 1.8, 3.0, 6.8],               # ±20% on labour
+                  [0.0, 0.0, 0.0, 0.0]],
+        "b": [19_000_000.0, 3000.0, 42_000.0, 400.0],
+        "tolerances": [1_500_000.0, 0.0, 4_000.0, 0.0],
+        "upper": [2000.0, 2000.0, 2000.0, 400.0],
+    }
+
+
+def uncertain_samples_demo(draws: int = 120, seed: int = 20_260_712):
+    """Observed coefficient matrices for the sample-based methods, with one deliberate oddity.
+
+    The draws are not uniform over the declared box: water need is right-skewed, because a dry
+    year costs much more water than a wet year saves, and that asymmetry is exactly what a box or
+    an ellipsoid cannot represent and a sample can. Three draws are extreme — a drought — so the
+    sample-average method has something to exclude and the difference between an ε of 2% and 10%
+    is visible rather than nominal.
+    """
+    d = uncertain_farm_demo()
+    A = np.asarray(d["A"], float)
+    Ah = np.asarray(d["A_hat"], float)
+    rng = np.random.default_rng(seed)
+    out = np.empty((int(draws), *A.shape))
+    for k in range(int(draws)):
+        z = rng.beta(2.0, 5.0, A.shape) * 2 - 0.4      # right-skewed, mostly in [-0.4, 1.0]
+        out[k] = A + np.clip(z, -1.0, 1.0) * Ah
+    # Three drought years, placed proportionally so a small sample still contains them. Hard
+    # indices crashed for any sample shorter than 98 draws, and a demo that only works at its
+    # default size is not a demo.
+    for frac in (0.03, 0.34, 0.81):
+        out[min(int(frac * draws), int(draws) - 1)] = A + Ah
+    return out

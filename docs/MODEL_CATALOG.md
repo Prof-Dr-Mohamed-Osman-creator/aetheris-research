@@ -614,14 +614,14 @@
 | ✅ تكرارات مونت كارلو مع فحص تقارب الخطأ المعياري بمعدل 1/√n، ومسوح المعلمات بتكراراتٍ عند كل نقطة | Monte Carlo replication with a 1/√n convergence check; parameter sweeps replicated at every point |
 | ✅ خمسة مقاييس للمركزية (مطابقةً لـNetworkX بـ1e-12)، والمجتمعات بمعامل النمائط مع حدّ الفصل، والبنية في مقابل رسمٍ عشوائي، والأوتوماتا الأوّلية ولعبة الحياة | Five centralities (matching NetworkX to 1e-12), modularity communities with the resolution limit, structure against a random benchmark, elementary automata and Life |
 
-### 5.14 التحسين المرن وغير الدقيق — Fuzzy & Robust Optimization
+### 5.14 التحسين المرن وغير الدقيق — Fuzzy & Robust Optimization ✅ v2.0.7
 | النموذج / الطريقة | Model / method |
 |---|---|
-| **التحسين الحصين** (Robust Optimization): مجموعات عدم التأكد الصندوقية والإهليلجية والموازنة (Bertsimas-Sim) | Robust optimisation: box, ellipsoidal, budgeted uncertainty sets |
-| **البرمجة الرياضية الضبابية**: البرمجة الخطية الضبابية (Zimmermann)، والمعاملات الضبابية، والقيود المرنة | Fuzzy LP (Zimmermann), fuzzy coefficients, soft constraints |
-| **التحسين الحصين الموزع** (DRO): مجموعات الغموض بالعزوم وبمسافة واسرشتاين | Distributionally robust: moment-based & Wasserstein ambiguity sets |
-| **البرمجة بالقيود الاحتمالية** (Chance-Constrained): الفردية والمشتركة، والتقريب بالعينة (SAA) | Individual & joint chance constraints, sample average approximation |
-| مقارنة الحلول: الحتمي، والعشوائي، والحصين (ثمن الحصانة وقيمة الحل العشوائي VSS) | Deterministic vs stochastic vs robust: price of robustness, VSS |
+| ✅ **التحسين الحصين**: الصندوقية (سويستر) والإهليلجية (بن-طال ونميروفسكي) والمُوازَنة (برتسيماس وسيم)، مع ثمن الحصانة وحدّ احتمال الانتهاك الذي تُقرأ منه Γ | Box (Soyster), ellipsoidal (Ben-Tal/Nemirovski), budgeted (Bertsimas-Sim), with the price of robustness and the violation bound that fixes Γ |
+| ✅ **البرمجة الضبابية**: زيمرمان بنطاقٍ هدفيٍّ مُشتَقٍّ من حلّين حادّين وطورٍ ثانٍ يرفع الاعتباط، والمعاملات المثلثية بقطوع ألفا، ومسح التفاوتات | Zimmermann with the objective band derived from two crisp solves and a second phase that removes the arbitrariness; triangular coefficients by α-cuts; a tolerance sweep |
+| ✅ **الحصين الموزَّع**: واسرشتاين بصيغته المغلقة (وهي تنظيمٌ بالمعيار بالضبط، بمعيارٍ مرافقٍ يتبع كلفة النقل) والعزوم بحدّ شيبيشيف-سكارف المشدود | Wasserstein in closed form — exactly norm regularisation, with the dual norm following the transport cost — and moment-based via the tight Chebyshev-Scarf bound |
+| ✅ **القيود الاحتمالية**: الفردية والمشتركة (بونفيروني)، بمضاعفٍ طبيعيٍّ أو حرٍّ من التوزيع ونسبةٍ بينهما تُعلَن ثمناً للافتراض، والتقريب بالعينة باختبارٍ محجوز | Individual and joint (Bonferroni), with the normal or distribution-free multiplier and the ratio between them reported as the price of the assumption; SAA with a held-out test |
+| ✅ مقارنة المناهج الخمسة، كلٌّ مُختبَرٌ على التحقيقات الجديدة نفسها: الدالة الهدفية التي يَعِد بها ومعدل الانتهاك الذي يحققه | All five approaches compared, every solution scored on the same fresh realisations: the objective it promises against the violation rate it delivers |
 
 ### 5.15 الخوارزميات ما وراء الاستدلالية والتحسين التطوري — Metaheuristics & Evolutionary Optimization
 | النموذج / الطريقة | Model / method |
