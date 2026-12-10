@@ -207,7 +207,10 @@ if page == "home":
             "bounded routing, vehicle routing with capacity and time windows, five rival answers to "
             "where a facility should go, exact dynamic lot-sizing, flow-shop and job-shop "
             "scheduling, a bi-level policy model that traces the farmer's step response to a "
-            "subsidy, and network design.",
+            "subsidy, and network design; and complex systems — stock-and-flow simulation with the "
+            "tests that decide whether to believe it, causal-loop polarity, the bullwhip against "
+            "its closed form, agent-based segregation, diffusion, epidemics, cobweb markets and "
+            "land use, social network centrality and communities, and cellular automata.",
             "البرمجة الخطية والصحيحة بجداول السمبلكس مكتوبةً خطوةً خطوة، والمسألة الثنائية، وتحليل الحساسية "
             "الكامل؛ والنقل والشحن العابر والتخصيص بالطريقة المجرية؛ والشبكات (أقصر مسار، وأصغر شجرة ممتدة، "
             "وأقصى تدفق بأصغر قطع، والتدفق الأقل تكلفة) وإدارة المشروعات (فوائض المسار الحرج، واحتمالات الإنجاز "
@@ -227,7 +230,10 @@ if page == "home":
             "سيمار-ويلسون ومحددات الكفاءة؛ وسلسلة التوريد — التوجيه الدقيق والمحدود، وتوجيه "
             "المركبات بالسعة ونوافذ الزمن، وخمسة أجوبةٍ متنافسة عن موضع المنشأة، وتحديد حجم "
             "الدفعة الدينامي بالضبط، وجدولة ورش التدفق والمهامّ، وأنموذجٌ ذو مستويين يرسم "
-            "استجابة المزارع الدرجية للدعم، وتصميم الشبكة.")),
+            "استجابة المزارع الدرجية للدعم، وتصميم الشبكة؛ والأنظمة المعقدة — محاكاة المخزونات "
+            "والتدفقات مع الاختبارات التي تحدّد هل نصدّقها، وقطبية الحلقات السببية، وأثر السوط في "
+            "مقابل صيغته المغلقة، والتفصّل والانتشار والأوبئة وأسواق نسيج العنكبوت واستخدام "
+            "الأراضي بالوكلاء، ومركزية الشبكات الاجتماعية ومجتمعاتها، والأوتوماتا الخلوية.")),
         ("📄", tr("Report Studio", "استوديو التقارير"),
          tr("Every analysis is captured with its tables, charts, interpretation and references; arrange them into one report with numbered APA tables "
             "and figures and export to Word, PDF, LaTeX, HTML or Markdown — in Arabic (RTL) or English.",

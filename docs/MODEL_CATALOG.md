@@ -603,16 +603,16 @@
 | تحليل الحدود العشوائية SFA (انظر 2.7) والمقارنة بين DEA وSFA | SFA cross-reference & DEA–SFA comparison |
 | مؤشرات الأداء المركبة وبطاقة الأداء المتوازن | Composite KPIs, balanced scorecard |
 
-### 5.13 الأنظمة المعقدة — Complex Systems
+### 5.13 الأنظمة المعقدة — Complex Systems ✅ v2.0.6
 | النموذج / الطريقة | Model / method |
 |---|---|
-| **ديناميكيات النظم** (System Dynamics): مخططات الحلقات السببية، ونماذج المخزون والتدفق، والمحاكاة عبر الزمن | Causal loop diagrams, stock-and-flow models, simulation |
-| اختبار السياسات بديناميكيات النظم: الأمن الغذائي، والمياه-الغذاء-الطاقة، والنمو السكاني، وسلاسل الإمداد (أثر السوط) | Food security, water–food–energy nexus, population, bullwhip effect |
-| تحليل الحساسية واختبار صحة النموذج (الظروف القصوى، وإعادة إنتاج السلوك التاريخي) | Sensitivity & validation tests |
-| **المحاكاة القائمة على الوكلاء** (Agent-Based Modelling): وكلاء بقواعد سلوك، وبيئة، وظهور السلوك الجمعي | Agents, rules, environment, emergence |
-| تطبيقات الوكلاء: انتشار تبني التكنولوجيا بين المزارعين، وأسواق السلع، واستخدام الأراضي، وانتشار الأوبئة، ونموذج شيلينج | Technology diffusion, commodity markets, land use, epidemics, Schelling |
-| تكرارات مونت كارلو لنماذج الوكلاء، وتحليل الحساسية للمعلمات | Monte Carlo replications, parameter sweeps |
-| تحليل الشبكات الاجتماعية والاقتصادية (المركزية، والمجتمعات)، والأوتوماتا الخلوية | Network analysis (centrality, communities), cellular automata |
+| ✅ **ديناميكيات النظم**: مخططات الحلقات السببية بقطبيةٍ مشتقةٍ من البنية، ونماذج المخزون والتدفق، والمحاكاة برونغ-كوتا الرابعة مع فحص مناصفة الخطوة | Causal loop diagrams with polarity derived from structure; stock-and-flow models; RK4 integration with a step-halving check |
+| ✅ اختبار السياسات: الأمن الغذائي، والمياه-الغذاء-الطاقة، والسكان، وأثر السوط في مقابل صيغة Chen المغلقة | Food security, water–food–energy nexus, population; bullwhip against Chen et al.'s closed form |
+| ✅ الحساسية بالمرونات، والظروف القصوى (كل معلمةٍ إلى الصفر و100 ضعف)، وإعادة إنتاج السلوك بتفكيك تايل إلى تحيّزٍ وتباينٍ وتغاير | Elasticity sensitivity; extreme conditions (every parameter to 0 and 100×); Theil decomposition into bias, variation and covariation |
+| ✅ **المحاكاة القائمة على الوكلاء**: وكلاء بقواعد، وبيئة، وانبثاق — وكل أنموذجٍ مع مرجعٍ مستقل يُعرَض بجانب نتيجته | Agents, rules, environment, emergence — each model with an independent benchmark shown beside its result |
+| ✅ تبنّي التقانة (في مقابل باس)، وأسواق السلع (في مقابل شرط استقرار نسيج العنكبوت)، واستخدام الأراضي بحدّ مياه، والأوبئة (في مقابل علاقة الحجم النهائي)، وشيلينغ | Diffusion vs Bass; commodity markets vs the cobweb stability condition; land use with a water limit; epidemics vs the final-size relation; Schelling |
+| ✅ تكرارات مونت كارلو مع فحص تقارب الخطأ المعياري بمعدل 1/√n، ومسوح المعلمات بتكراراتٍ عند كل نقطة | Monte Carlo replication with a 1/√n convergence check; parameter sweeps replicated at every point |
+| ✅ خمسة مقاييس للمركزية (مطابقةً لـNetworkX بـ1e-12)، والمجتمعات بمعامل النمائط مع حدّ الفصل، والبنية في مقابل رسمٍ عشوائي، والأوتوماتا الأوّلية ولعبة الحياة | Five centralities (matching NetworkX to 1e-12), modularity communities with the resolution limit, structure against a random benchmark, elementary automata and Life |
 
 ### 5.14 التحسين المرن وغير الدقيق — Fuzzy & Robust Optimization
 | النموذج / الطريقة | Model / method |

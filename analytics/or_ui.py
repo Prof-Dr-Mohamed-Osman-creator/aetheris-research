@@ -30,6 +30,10 @@ from analytics import queueing as qng
 from analytics import stoch_report as srp
 from analytics import supply as su
 from analytics import supply_report as sur
+from analytics import sysdyn as sdn
+from analytics import abm as abmm
+from analytics import netsci as nsc
+from analytics import complex_report as cxr
 from analytics import transport as trp
 from analytics import ts_ui as tu
 from analytics.doe_ui import _chart, _lang, _table, PAL
@@ -204,7 +208,12 @@ def render_operations():
         "cannot be used, flow-shop and job-shop scheduling with a lower bound beside every "
         "unproved answer, a bi-level policy model that puts the subsidy in the farmer's objective and "
         "traces the step response, and network design that opens facilities and routes quantities at "
-        "once.",
+        "once. And complex systems — stock-and-flow simulation by fourth-order Runge-Kutta with "
+        "the step-halving check, extreme-conditions and Theil behaviour-reproduction tests, "
+        "causal-loop polarity derived from the diagram, the bullwhip against its closed form, "
+        "agent-based segregation, diffusion against Bass, epidemics against the final-size "
+        "relation, cobweb markets against their stability condition, land use, network "
+        "centrality and communities, and cellular automata.",
         "الأمثلية والجدولة: البرمجة الخطية بجداول السمبلكس مكتوبةً خطوةً خطوة، والمسألة الثنائية، وتحليل "
         "الحساسية الكامل؛ والبرمجة الصحيحة والمختلطة بالفرع والحد وشجرته، وقطوع جومري، والعائلات المعتادة "
         "(الحقيبة، والتكلفة الثابتة، وتغطية المجموعات، وتحديد المواقع)؛ والنقل بالركن الشمالي الغربي وأقل "
@@ -232,13 +241,19 @@ def render_operations():
         "ونوافذ الزمن، وخمسة أجوبةٍ متنافسة عن موضع المنشأة مع ثمن العدالة بينها، وتحديد حجم "
         "الدفعة الدينامي محلولاً بالضبط حيث لا تصلح الكمية الاقتصادية، وجدولة ورش التدفق "
         "والمهامّ بحدٍّ أدنى بجانب كل جوابٍ غير مبرهَن، وأنموذجٌ ذو مستويين يضع الدعم في دالة "
-        "المزارع الهدفية ويرسم الاستجابة الدرجية، وتصميم شبكةٍ يفتح المنشآت ويوجّه الكميات معاً."))
+        "المزارع الهدفية ويرسم الاستجابة الدرجية، وتصميم شبكةٍ يفتح المنشآت ويوجّه الكميات معاً "
+        "والأنظمة المعقدة — محاكاة المخزونات والتدفقات برونغ-كوتا الرابعة مع فحص مناصفة "
+        "الخطوة، واختبارات الظروف القصوى وإعادة إنتاج السلوك بتفكيك تايل، وقطبية الحلقات "
+        "السببية مشتقةً من المخطط، وأثر السوط في مقابل صيغته المغلقة، والتفصّل بالوكلاء، "
+        "والانتشار في مقابل باس، والأوبئة في مقابل علاقة الحجم النهائي، وأسواق نسيج "
+        "العنكبوت في مقابل شرط استقرارها، واستخدام الأراضي، ومركزية الشبكات ومجتمعاتها، "
+        "والأوتوماتا الخلوية."))
     guided = st.radio(tr("Mode", "الوضع"), ["guided", "expert"], horizontal=True, key="or_mode",
                       format_func=lambda m: tr("🧭 Guided (explanations)", "🧭 موجَّه (مع الشرح)")
                       if m == "guided" else tr("🎛️ Expert (all options)", "🎛️ خبير (كل الخيارات)")) == "guided"
     pages = ["lp", "integer", "transport", "network", "project", "inventory", "queue", "decision",
              "nonlinear", "goal", "mcdm", "game", "markov", "dynamic", "efficiency",
-             "supply"]
+             "supply", "complex"]
     labels = {"lp": tr("📐 Linear programming", "📐 البرمجة الخطية"),
               "integer": tr("🔢 Integer programming", "🔢 البرمجة الصحيحة"),
               "transport": tr("🚚 Transportation & assignment", "🚚 النقل والتخصيص"),
@@ -254,7 +269,8 @@ def render_operations():
               "markov": tr("🔗 Markov chains & MDP", "🔗 سلاسل ماركوف وعمليات القرار"),
               "dynamic": tr("🪜 Dynamic & stochastic", "🪜 الدينامية والاحتمالية"),
               "efficiency": tr("📊 Efficiency & performance", "📊 الكفاءة والأداء"),
-              "supply": tr("🚚 Routing & supply chain", "🚚 التوجيه وسلسلة التوريد")}
+              "supply": tr("🚚 Routing & supply chain", "🚚 التوجيه وسلسلة التوريد"),
+              "complex": tr("🌀 Complex systems", "🌀 الأنظمة المعقدة")}
     page = st.radio(tr("Model", "الأنموذج"), pages, horizontal=True, key="or_page",
                     format_func=lambda p: labels[p], label_visibility="collapsed")
     with guard():
@@ -263,7 +279,7 @@ def render_operations():
          "queue": _q_page, "decision": _dec_page, "nonlinear": _nl_page,
          "goal": _gp_page, "mcdm": _mc_page, "game": _gm_page, "markov": _mk_page,
          "dynamic": _dy_page, "efficiency": _ef_page,
-         "supply": _sc_page}[page](guided)
+         "supply": _sc_page, "complex": _cx_page}[page](guided)
 
 
 # ==========================================================
@@ -8327,3 +8343,1017 @@ def _sc_design_chart(r):
                       x_title="", y_title=tr("units", "الوحدات"), rtl=is_ar())
     fig.update_layout(barmode="stack")
     _chart(fig, "or_sc_d_fig", "design")
+
+
+# ==========================================================
+# 17. complex systems
+# ==========================================================
+def _cx_page(guided):
+    sub = st.radio(tr("Step", "الخطوة"),
+                   ["dynamics", "loops", "validate", "agents", "network", "automata"],
+                   horizontal=True, key="or_cx_sub",
+                   format_func=lambda s: {
+                       "dynamics": tr("📈 Stocks & flows", "📈 المخزونات والتدفقات"),
+                       "loops": tr("🔄 Feedback loops", "🔄 حلقات التغذية"),
+                       "validate": tr("🧪 Believe it?", "🧪 أنصدّقه؟"),
+                       "agents": tr("👥 Agents", "👥 الوكلاء"),
+                       "network": tr("🕸️ Networks", "🕸️ الشبكات"),
+                       "automata": tr("⬛ Automata", "⬛ الأوتوماتا")}[s])
+    {"dynamics": _cx_dyn, "loops": _cx_loops, "validate": _cx_valid, "agents": _cx_agents,
+     "network": _cx_net, "automata": _cx_auto}[sub](guided)
+
+
+def _cx_model(key):
+    """The chosen library model with the parameters the user has edited, as a Model."""
+    name = st.selectbox(tr("Model", "الأنموذج"),
+                        ["food_security", "nexus", "population", "bullwhip"], key=f"{key}_m",
+                        format_func=lambda n: {
+                            "food_security": tr("food security", "الأمن الغذائي"),
+                            "nexus": tr("water–food–energy nexus", "ترابط المياه والغذاء والطاقة"),
+                            "population": tr("population", "السكان"),
+                            "bullwhip": tr("supply chain (bullwhip)", "سلسلة التوريد (أثر السوط)")
+                        }[n])
+    base = sdn.library(name)
+    with st.expander(tr("The parameters — every one is a plausible figure, not an estimate",
+                        "المعلمات — كلٌّ منها رقمٌ معقول لا تقدير"), expanded=False):
+        pr = _grid(pd.DataFrame({tr("parameter", "المعلمة"): list(base.params),
+                                 tr("value", "القيمة"): [float(v) for v in base.params.values()]}),
+                   f"{key}_p", height=min(300, 60 + 35 * len(base.params)))
+        over = {str(k): float(v) for k, v in zip(pr.iloc[:, 0], pr.iloc[:, 1])}
+    return sdn.library(name, **over), name
+
+
+def _cx_dyn(guided):
+    if guided:
+        st.info(tr(
+            "A system dynamics model says behaviour comes from structure: stocks accumulate, flows "
+            "depend on the stocks, and the feedback between them produces the curve. Nothing is "
+            "fitted to the curve — which is the point, because a model that reproduces history "
+            "only because it was fitted to history tells you nothing about a policy that moves "
+            "the system off that history. What a run gives you is an argument about which "
+            "feedback dominates when, and it should be read beside the tests on the next page "
+            "rather than on its own.",
+            "تقول ديناميكا النظم إن السلوك ينشأ من البنية: المخزونات تتراكم، والتدفقات تتوقف "
+            "عليها، والتغذية الراجعة بينها تُنتج المنحنى. ولا شيء مُلائَم على المنحنى — وتلك هي "
+            "الفكرة، لأن نموذجاً يُعيد إنتاج التاريخ لأنه لوئم عليه لا يقول شيئاً عن سياسةٍ تُزيح "
+            "النظام عن ذلك التاريخ. والذي يعطيه التشغيل حجةٌ عن أي تغذيةٍ راجعة تهيمن ومتى، "
+            "وينبغي قراءته بجانب اختبارات الصفحة التالية لا وحده."))
+    tab1, tab2 = st.tabs([tr("📈 Run a model", "📈 شغّل أنموذجاً"),
+                          tr("🌊 The bullwhip", "🌊 أثر السوط")])
+    with tab1:
+        m, name = _cx_model("or_cx_d")
+        c1, c2, c3 = st.columns(3)
+        horizon = c1.number_input(tr("Horizon (periods)", "الأفق (فترات)"), 1.0, 500.0, 30.0,
+                                  key="or_cx_d_h")
+        dt = c2.select_slider(tr("Time step", "الخطوة الزمنية"),
+                              [1.0, 0.5, 0.25, 0.125, 0.0625], value=0.25, key="or_cx_d_dt")
+        method = c3.radio(tr("Integration", "التكامل"), ["rk4", "euler"], horizontal=True,
+                          key="or_cx_d_me",
+                          format_func=lambda x: tr("Runge-Kutta 4", "رونغ-كوتا 4") if x == "rk4"
+                          else tr("Euler", "أويلر"))
+        try:
+            r = sdn.simulate(m, float(horizon), dt=float(dt), method=method)
+        except (ValueError, ZeroDivisionError, OverflowError) as ex_:
+            st.error(str(ex_))
+            return
+        m1, m2, m3 = st.columns(3)
+        m1.metric(tr("Stocks", "المخزونات"), str(len(m.stocks)))
+        m2.metric(tr("Flows", "التدفقات"), str(len(m.flows)))
+        m3.metric(tr("Step-halving error", "خطأ مناصفة الخطوة"), f"{r['step error']:.3%}",
+                  delta=tr("integration, not system", "تكامل لا نظام")
+                  if r["step error"] > 1e-3 else tr("negligible", "مهمَل"),
+                  delta_color="inverse" if r["step error"] > 1e-3 else "normal")
+        _cx_path_chart(r["path"], list(m.stocks), "d")
+        if m.auxiliaries:
+            _cx_path_chart(r["path"], list(m.auxiliaries), "da",
+                           title=tr("What the stocks imply", "ما تقتضيه المخزونات"))
+        with st.expander(tr("The paths, period by period", "المسارات، فترةً فترة")):
+            _table(_flat(r["path"].round(4)))
+        with st.expander(tr("A policy comparison — the dip on the way, not only the end state",
+                            "مقارنة سياسات — الانخفاض في الطريق لا الحالة النهائية فقط")):
+            keys = [k for k, v in m.params.items() if isinstance(v, (int, float))]
+            pick = st.selectbox(tr("Lever", "الرافعة"), keys, key="or_cx_d_lev")
+            mult = st.slider(tr("Multiply it by", "اضربها في"), 0.0, 3.0, 0.25, 0.05,
+                             key="or_cx_d_mul")
+            try:
+                pol = sdn.policies(m, float(horizon),
+                                   {tr("policy", "السياسة"): {pick: m.params[pick] * mult}},
+                                   dt=float(dt))
+                _table(_flat(pol["table"]))
+                for n_ in pol["note"]:
+                    st.info(n_)
+            except (ValueError, ZeroDivisionError, OverflowError) as ex_:
+                st.warning(str(ex_))
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        _insight(note)
+        meth, refs = _methodology("sysdyn", module=cxr, tag="d", stocks=len(m.stocks),
+                                  flows=len(m.flows), method=method, dt=float(dt),
+                                  step_error=r["step error"], horizon=float(horizon),
+                                  clipped=bool(m.non_negative))
+        _code(cxr.code("sysdyn"), "or_cx_d_code")
+        _exports({tr("paths", "المسارات"): r["path"].round(6),
+                  tr("flows", "التدفقات"): r["flows"].round(6)}, f"sysdyn_{name}", "or_cx_d",
+                 meth, refs, note, tr("System dynamics", "ديناميكا النظم"))
+    with tab2:
+        c1, c2, c3, c4 = st.columns(4)
+        stages = c1.number_input(tr("Stages in the chain", "مراحل السلسلة"), 1, 8, 4,
+                                 key="or_cx_b_s")
+        lead = c2.number_input(tr("Lead time", "زمن التوريد"), 0, 12, 2, key="or_cx_b_l")
+        fc = c3.number_input(tr("Forecast window", "نافذة التنبؤ"), 1, 40, 5, key="or_cx_b_f")
+        sm = c4.slider(tr("Order smoothing", "تمهيد الأوامر"), 0.05, 1.0, 1.0, 0.05,
+                       key="or_cx_b_sm")
+        c5, c6 = st.columns(2)
+        rho = c5.slider(tr("Demand correlation", "ترابط الطلب"), 0.0, 0.9, 0.0, 0.05,
+                        key="or_cx_b_r")
+        per = c6.select_slider(tr("Periods simulated", "الفترات المحاكاة"),
+                               [500, 2000, 10000, 40000], value=2000, key="or_cx_b_p")
+        try:
+            r = sdn.bullwhip(stages=int(stages), lead=int(lead), forecast=int(fc),
+                             periods=int(per), rho=float(rho), smoothing=float(sm))
+        except (ValueError, ZeroDivisionError) as ex_:
+            st.error(str(ex_))
+            return
+        m1, m2, m3 = st.columns(3)
+        m1.metric(tr("Variance at the top ÷ the customer's", "التباين في القمة ÷ تباين المستهلك"),
+                  f"{r['amplification']:,.2f}×")
+        m2.metric(tr("Closed form (one stage, independent)", "الصيغة المغلقة (مرحلة، مستقل)"),
+                  f"{r['analytic']:,.3f}")
+        m3.metric(tr("Gap to it", "الفارق عنها"),
+                  f"{abs(r['amplification'] - r['analytic']) / r['analytic']:.2%}"
+                  if int(stages) == 1 and float(rho) == 0 else "—")
+        _table(_flat(r["table"]))
+        _cx_bull_chart(r)
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        _insight(note)
+        meth, refs = _methodology("bullwhip", module=cxr, tag="b", stages=int(stages),
+                                  amplification=r["amplification"], analytic=r["analytic"],
+                                  lead=int(lead), forecast=int(fc), smoothing=float(sm))
+        _code(cxr.code("bullwhip"), "or_cx_b_code")
+        _exports({tr("variance by stage", "التباين بالمرحلة"): r["table"],
+                  tr("orders", "الأوامر"): r["series"].head(400).round(3)}, "bullwhip",
+                 "or_cx_b", meth, refs, note, tr("Bullwhip", "أثر السوط"))
+
+
+def _cx_path_chart(path, cols, tag, title=None):
+    fig = go.Figure()
+    for k, c in enumerate(cols):
+        if c in path:
+            fig.add_scatter(x=path["time"], y=path[c], name=str(c), mode="lines",
+                            line=dict(color=PAL[k % len(PAL)], width=2))
+    ch.style_academic(fig, title or tr("The stocks over time", "المخزونات عبر الزمن"),
+                      x_title=tr("time", "الزمن"), y_title="", rtl=is_ar())
+    _chart(fig, f"or_cx_{tag}_fig", "sysdyn")
+
+
+def _cx_bull_chart(r):
+    s = r["series"].head(200)
+    fig = go.Figure()
+    cols = [c for c in s.columns if c != "period"]
+    for k, c in enumerate(cols):
+        fig.add_scatter(x=s["period"], y=s[c], name=str(c), mode="lines",
+                        line=dict(color="#111" if c == "demand" else PAL[k % len(PAL)],
+                                  width=2.5 if c == "demand" else 1.4,
+                                  dash="solid" if c == "demand" else "dot"))
+    ch.style_academic(fig, tr("Customer demand, and the orders each stage places",
+                              "طلب المستهلك والأوامر التي تصدرها كل مرحلة"),
+                      x_title=tr("period", "الفترة"), y_title=tr("units", "الوحدات"), rtl=is_ar())
+    _chart(fig, "or_cx_b_fig", "bullwhip")
+
+
+def _cx_loops(guided):
+    if guided:
+        st.info(tr(
+            "A causal diagram is an argument about structure. Each arrow carries a sign — does "
+            "more of this mean more or less of that — and the polarity of a loop then follows from "
+            "the arrows rather than from anybody's label: an even number of negative links is "
+            "reinforcing and an odd number is balancing. That matters because a mislabelled loop "
+            "inverts the conclusion, and it is the commonest error in a published diagram. "
+            "Reinforcing loops produce growth or collapse; balancing loops produce goal-seeking, "
+            "and oscillation when they contain a delay.",
+            "المخطط السببي حجةٌ عن البنية. وكل سهمٍ يحمل إشارة — هل يعني المزيد من هذا مزيداً من "
+            "ذاك أم أقلّ — ثم تتبع قطبية الحلقة الأسهمَ لا وسم أحد: فالعدد الزوجي من الوصلات "
+            "السالبة معزِّز والفردي موازِن. ويهمّ ذلك لأن حلقةً موسومةً خطأً تقلب الاستنتاج، وهو "
+            "أشيع خطأ في المخططات المنشورة. والحلقات المعزِّزة تُنتج نمواً أو انهياراً؛ والموازِنة "
+            "تُنتج سعياً إلى هدف، وتذبذباً إن حوت تأخيراً."))
+    g = _grid(smp.causal_diagram_demo(), "or_cx_l_m", height=420,
+              label=tr("One row per arrow. The sign is +1 if more of 'from' means more of 'to', "
+                       "and −1 if it means less.",
+                       "صفٌّ لكل سهم. والإشارة +1 إن كان المزيد من «من» يعني مزيداً من «إلى»، "
+                       "و−1 إن كان يعني أقلّ."))
+    try:
+        links = [(str(a), str(b), float(c)) for a, b, c in g.itertuples(index=False, name=None)]
+        r = sdn.loops(links)
+    except (ValueError, KeyError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Variables", "المتغيرات"), str(len(r["nodes"])))
+    m2.metric(tr("Loops", "الحلقات"), str(len(r["table"])))
+    m3.metric(tr("Reinforcing", "معزِّزة"), str(r["reinforcing"]))
+    m4.metric(tr("Balancing", "موازِنة"), str(r["balancing"]))
+    if len(r["table"]):
+        _table(_flat(r["table"]))
+        _cx_loop_chart(links, r)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("loops", module=cxr, tag="l", total=len(r["table"]),
+                              reinforcing=r["reinforcing"], balancing=r["balancing"],
+                              longest=int(r["table"]["length"].max()) if len(r["table"]) else 0)
+    _code(cxr.code("loops"), "or_cx_l_code")
+    _exports({tr("loops", "الحلقات"): r["table"] if len(r["table"]) else pd.DataFrame(),
+              tr("arrows", "الأسهم"): g}, "causal_loops", "or_cx_l", meth, refs, note,
+             tr("Causal loops", "الحلقات السببية"))
+
+
+def _cx_loop_chart(links, r):
+    nodes = r["nodes"]
+    n = len(nodes)
+    ang = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    pos = {v: (float(np.cos(a)), float(np.sin(a))) for v, a in zip(nodes, ang)}
+    fig = go.Figure()
+    for a, b, sg in links:
+        x0, y0 = pos[a]
+        x1, y1 = pos[b]
+        fig.add_annotation(x=x1, y=y1, ax=x0, ay=y0, xref="x", yref="y", axref="x", ayref="y",
+                           showarrow=True, arrowhead=3, arrowsize=1.1, arrowwidth=1.6,
+                           arrowcolor="#2e7d32" if sg > 0 else "#c0392b", opacity=0.75)
+    fig.add_scatter(x=[pos[v][0] for v in nodes], y=[pos[v][1] for v in nodes],
+                    mode="markers+text", text=nodes, textposition="top center",
+                    marker=dict(size=14, color="#1f3b57"), showlegend=False,
+                    textfont=dict(size=10))
+    fig.add_scatter(x=[None], y=[None], mode="lines", name=tr("positive link", "وصلة موجبة"),
+                    line=dict(color="#2e7d32", width=3))
+    fig.add_scatter(x=[None], y=[None], mode="lines", name=tr("negative link", "وصلة سالبة"),
+                    line=dict(color="#c0392b", width=3))
+    ch.style_academic(fig, tr("The diagram — green adds, red subtracts",
+                              "المخطط — الأخضر يزيد والأحمر ينقص"), x_title="", y_title="",
+                      rtl=is_ar())
+    fig.update_xaxes(visible=False, range=[-1.35, 1.35])
+    fig.update_yaxes(visible=False, range=[-1.35, 1.35], scaleanchor="x")
+    fig.update_layout(height=460)
+    _chart(fig, "or_cx_l_fig", "loops")
+
+
+def _cx_valid(guided):
+    if guided:
+        st.info(tr(
+            "Three tests, and they fail in different ways. The extreme-conditions test pushes each "
+            "parameter to zero and to a hundred times its value and asks whether the model still "
+            "behaves like a world — a model can be tuned to reproduce history and still produce a "
+            "negative population when a parameter moves, which means the structure is wrong even "
+            "though the curve was right. Behaviour reproduction decomposes the error into bias, "
+            "unequal variation and unequal covariation, because *how* a model misses history "
+            "points at what to fix and a single R² hides it. The sensitivity sweep says which "
+            "parameter the conclusion actually rests on, which is a fair thing to know before "
+            "quoting the conclusion.",
+            "ثلاثة اختبارات تخفق بطرائق مختلفة. اختبار الظروف القصوى يدفع كل معلمةٍ إلى الصفر وإلى "
+            "مئة ضعف ويسأل هل يتصرف النموذج كعالم — فقد يُضبط نموذجٌ لإعادة إنتاج التاريخ ويُنتج "
+            "سكاناً سالبين عند تحريك معلمة، ومعنى ذلك أن البنية خاطئة وإن صحّ المنحنى. وإعادة "
+            "إنتاج السلوك تُفكّك الخطأ إلى تحيّزٍ وتباينٍ غير متكافئ وتغايرٍ غير متكافئ، لأن *كيف* "
+            "يُخطئ النموذج التاريخَ يشير إلى ما يُصلَح، ومعامل تحديدٍ واحد يحجبه. ومسح الحساسية "
+            "يقول على أي معلمةٍ يقوم الاستنتاج فعلاً، وذلك جديرٌ بالمعرفة قبل الاستشهاد به."))
+    m, name = _cx_model("or_cx_v")
+    horizon = st.number_input(tr("Horizon (periods)", "الأفق (فترات)"), 1.0, 300.0, 30.0,
+                              key="or_cx_v_h")
+    t1, t2, t3 = st.tabs([tr("💥 Extreme conditions", "💥 الظروف القصوى"),
+                          tr("📐 Against history", "📐 في مقابل التاريخ"),
+                          tr("🎚️ Sensitivity", "🎚️ الحساسية")])
+    sheets, meth, refs, note = {}, "", [], []
+    kw = {}
+    with t1:
+        try:
+            ec = sdn.extreme_conditions(m, float(horizon))
+        except (ValueError, ZeroDivisionError, OverflowError) as ex_:
+            st.error(str(ex_))
+            ec = None
+        if ec is not None and len(ec["table"]):
+            m1, m2 = st.columns(2)
+            m1.metric(tr("Runs", "التشغيلات"), str(len(ec["table"])))
+            m2.metric(tr("Failures", "الإخفاقات"), str(ec["failures"]),
+                      delta=tr("structure, not fit", "بنية لا ملاءمة") if ec["failures"]
+                      else tr("all behaved", "كلها تصرفت"),
+                      delta_color="inverse" if ec["failures"] else "normal")
+            _table(_flat(ec["table"]))
+            for n_ in ec["note"]:
+                st.info(n_)
+            note += ec["note"]
+            sheets[tr("extreme conditions", "الظروف القصوى")] = ec["table"]
+            kw.update(runs=len(ec["table"]), failures=int(ec["failures"]))
+    with t2:
+        hist = _grid(smp.wheat_history_demo(), "or_cx_v_hm", height=300,
+                     label=tr("The series the model should reproduce. The simulated path is "
+                              "sampled at these dates.",
+                              "السلسلة التي ينبغي للنموذج إعادة إنتاجها. ويُعاين المسار المحاكى "
+                              "عند هذه التواريخ."))
+        num = [c for c in hist.columns if pd.api.types.is_numeric_dtype(hist[c])]
+        acol = st.selectbox(tr("Actual", "الفعلي"), num[::-1], key="or_cx_v_a")
+        comp = [c for c in list(m.stocks) + list(m.auxiliaries)]
+        scol = st.selectbox(tr("Compare with", "قارن بـ"), comp, key="or_cx_v_s")
+        try:
+            sim = sdn.simulate(m, float(len(hist)), dt=1.0, record_flows=False)["path"]
+            got = sim[scol].to_numpy()[:len(hist)]
+            rep = sdn.reproduce(hist[acol].to_numpy()[:len(got)], got)
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("Theil U", f"{rep['theil']:.3f}")
+            m2.metric(tr("bias (Um)", "تحيّز (Um)"), f"{rep['um']:.0%}")
+            m3.metric(tr("unequal variation (Us)", "تباين غير متكافئ (Us)"), f"{rep['us']:.0%}")
+            m4.metric(tr("covariation (Uc)", "تغاير (Uc)"), f"{rep['uc']:.0%}")
+            _table(_flat(rep["table"].round(4)))
+            _cx_fit_chart(hist[acol].to_numpy()[:len(got)], got, hist.iloc[:len(got), 0])
+            for n_ in rep["note"]:
+                st.info(n_)
+            note += rep["note"]
+            sheets[tr("fit", "الملاءمة")] = rep["table"]
+            kw.update(um=rep["um"], us=rep["us"], uc=rep["uc"], theil=rep["theil"])
+        except (ValueError, KeyError, ZeroDivisionError) as ex_:
+            st.warning(str(ex_))
+    with t3:
+        of = st.selectbox(tr("Which output", "أي مُخرَج"),
+                          list(m.stocks) + list(m.auxiliaries), key="or_cx_v_of")
+        spread = st.slider(tr("Vary each parameter by ±", "غيّر كل معلمةٍ بـ±"), 0.05, 0.9, 0.25,
+                           0.05, key="or_cx_v_sp")
+        try:
+            sv = sdn.sensitivity(m, float(horizon), of=of, spread=float(spread))
+            _table(_flat(sv["table"].round(4)))
+            _cx_sens_chart(sv, of)
+            for n_ in sv["note"]:
+                st.info(n_)
+            note += sv["note"]
+            sheets[tr("sensitivity", "الحساسية")] = sv["table"]
+            if len(sv["table"]):
+                kw.update(top=str(sv["table"].iloc[0]["parameter"]),
+                          elasticity=float(sv["table"].iloc[0]["elasticity"]))
+        except (ValueError, ZeroDivisionError, OverflowError) as ex_:
+            st.warning(str(ex_))
+    if not sheets:
+        return
+    txt = " ".join(note)
+    _insight(txt)
+    meth, refs = _methodology("validate", module=cxr, tag="v", **kw)
+    _code(cxr.code("validate"), "or_cx_v_code")
+    _exports(sheets, f"validation_{name}", "or_cx_v", meth, refs, txt,
+             tr("Model validation", "التحقق من النموذج"))
+
+
+def _cx_fit_chart(actual, sim, labels):
+    fig = go.Figure()
+    fig.add_scatter(x=list(labels), y=list(actual), name=tr("actual", "الفعلي"),
+                    mode="lines+markers", line=dict(color="#111", width=2))
+    fig.add_scatter(x=list(labels), y=list(sim), name=tr("model", "النموذج"), mode="lines",
+                    line=dict(color=PAL[0], width=2, dash="dash"))
+    ch.style_academic(fig, tr("The model against the series it should reproduce",
+                              "النموذج في مقابل السلسلة التي ينبغي إعادة إنتاجها"),
+                      x_title="", y_title="", rtl=is_ar())
+    _chart(fig, "or_cx_v_fit", "fit")
+
+
+def _cx_sens_chart(sv, of):
+    t = sv["table"]
+    fig = go.Figure()
+    fig.add_bar(y=t["parameter"].astype(str), x=t["range as % of base"], orientation="h",
+                marker_color=PAL[0])
+    ch.style_academic(fig, tr(f"How much each parameter moves {of}",
+                              f"كم تُحرّك كل معلمةٍ {of}"),
+                      x_title=tr("% of the base value", "% من القيمة الأساس"), y_title="",
+                      rtl=is_ar())
+    fig.update_layout(height=max(300, 34 * len(t)))
+    _chart(fig, "or_cx_v_fig", "sensitivity")
+
+
+def _cx_agents(guided):
+    if guided:
+        st.info(tr(
+            "An agent-based model is individuals following rules, and what interests anybody is "
+            "the behaviour nobody wrote down: segregation out of mild preferences, an S-curve out "
+            "of individual imitation, a price cycle out of rational planting. That is the method's "
+            "point and also its danger, because a model of this kind always produces some pattern "
+            "and a pattern out of a simulation is not evidence until it has been checked against "
+            "something that did not come out of the same simulation. Each model here carries its "
+            "own independent benchmark, shown beside the result rather than kept in a test file.",
+            "الأنموذج القائم على الوكلاء أفرادٌ يتبعون قواعد، والذي يَهُمّ هو السلوك الذي لم يكتبه "
+            "أحد: تفصّلٌ من تفضيلاتٍ خفيفة، ومنحنى S من محاكاةٍ فردية، ودورة سعرٍ من زراعةٍ رشيدة. "
+            "وتلك فكرة الطريقة وخطرها معاً، لأن نموذجاً كهذا يُنتج نمطاً ما دائماً، والنمط الخارج "
+            "من محاكاة ليس دليلاً حتى يُقابَل بشيءٍ لم يخرج من المحاكاة نفسها. وكل أنموذجٍ هنا "
+            "يحمل مرجعه المستقل، معروضاً بجانب النتيجة لا محفوظاً في ملف اختبار."))
+    which = st.selectbox(tr("Model", "الأنموذج"),
+                         ["schelling", "diffusion", "epidemic", "market", "landuse"],
+                         key="or_cx_a_w",
+                         format_func=lambda w: {
+                             "schelling": tr("Schelling segregation", "تفصّل شيلينغ"),
+                             "diffusion": tr("technology adoption", "تبنّي التقانة"),
+                             "epidemic": tr("epidemic (SIR)", "وباء (SIR)"),
+                             "market": tr("commodity market (cobweb)", "سوق سلعة (نسيج العنكبوت)"),
+                             "landuse": tr("land use", "استخدام الأراضي")}[w])
+    {"schelling": _cx_schel, "diffusion": _cx_diff, "epidemic": _cx_epi, "market": _cx_mkt,
+     "landuse": _cx_land}[which]()
+
+
+def _cx_schel():
+    c1, c2, c3, c4 = st.columns(4)
+    size = c1.number_input(tr("Grid side", "ضلع الشبكة"), 10, 80, 40, key="or_cx_s_z")
+    tol = c2.slider(tr("Smallest share of like neighbours accepted",
+                       "أصغر نصيبٍ مقبول من جيرانٍ مماثلين"), 0.0, 0.9, 0.35, 0.05,
+                    key="or_cx_s_t")
+    vac = c3.slider(tr("Empty cells", "الخلايا الفارغة"), 0.02, 0.4, 0.12, 0.02, key="or_cx_s_v")
+    grp = c4.number_input(tr("Groups", "الجماعات"), 2, 5, 2, key="or_cx_s_g")
+    try:
+        r = abmm.schelling(size=int(size), tolerance=float(tol), vacancy=float(vac),
+                           groups=int(grp))
+    except (ValueError, ZeroDivisionError) as ex_:
+        st.error(str(ex_))
+        return
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Segregation at random placement", "التفصّل عند التوزيع العشوائي"),
+              f"{r['initial segregation']:.3f}")
+    m2.metric(tr("Segregation reached", "التفصّل المُبلَغ"), f"{r['segregation']:.3f}",
+              delta=f"+{r['segregation'] - r['initial segregation']:.3f}")
+    m3.metric(tr("Still unhappy", "لا يزال ساخطاً"), str(r["unhappy"]))
+    m4.metric(tr("Settled?", "استقرت؟"), tr("yes", "نعم") if r["settled"] else tr("no", "لا"))
+    _cx_grid_chart(r["grid"], tr("Where everyone ended up", "حيث انتهى الجميع"), "s",
+                   int(grp) + 1)
+    _cx_hist_chart(r["history"], ["unhappy %", "segregation index"], "sh")
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("schelling", module=cxr, tag="s", tolerance=float(tol),
+                              groups=int(grp), initial=r["initial segregation"],
+                              final=r["segregation"], settled=r["settled"],
+                              rounds=len(r["history"]) - 1, unhappy=r["unhappy"])
+    _code(cxr.code("schelling"), "or_cx_s_code")
+    _exports({tr("rounds", "الدورات"): r["history"]}, "schelling", "or_cx_s", meth, refs, note,
+             tr("Schelling", "شيلينغ"))
+
+
+def _cx_diff():
+    c1, c2, c3 = st.columns(3)
+    p = c1.slider(tr("Adopting from outside influence (p)", "التبنّي من تأثيرٍ خارجي (p)"),
+                  0.001, 0.1, 0.01, 0.001, key="or_cx_f_p")
+    q = c2.slider(tr("Adopting by imitation (q)", "التبنّي بالمحاكاة (q)"), 0.0, 1.2, 0.35, 0.05,
+                  key="or_cx_f_q")
+    reps = c3.number_input(tr("Replications", "التكرارات"), 1, 60, 20, key="or_cx_f_r")
+    c4, c5 = st.columns(2)
+    n = c4.select_slider(tr("Farmers", "المزارعون"), [500, 2000, 8000, 20000], value=2000,
+                         key="or_cx_f_n")
+    local = c5.checkbox(tr("Contacts are local, not well mixed",
+                           "الاتصالات محلية لا مخلوطة تماماً"), False, key="or_cx_f_l")
+    net = None
+    if local:
+        rng = np.random.default_rng(3)
+        k = min(8, int(n) - 1)
+        A = np.zeros((int(n), int(n)))
+        for i in range(int(n)):                      # a ring lattice with a few long ties
+            for d in range(1, k // 2 + 1):
+                A[i, (i + d) % int(n)] = A[(i + d) % int(n), i] = 1
+        for _ in range(int(n) // 20):
+            a, b = rng.integers(0, int(n), 2)
+            A[a, b] = A[b, a] = 1
+        net = A
+    try:
+        r = abmm.diffusion(n=int(n), p=float(p), q=float(q), periods=40,
+                           replications=int(reps), network=net)
+    except (ValueError, ZeroDivisionError, MemoryError) as ex_:
+        st.error(str(ex_))
+        return
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Adopted by the horizon", "المتبنّون عند الأفق"), f"{r['final share']:.1%}")
+    m2.metric(tr("Gap to the exact expectation of the rule", "الفارق عن توقع القاعدة الدقيق"),
+              f"{r['rule gap']:.4f}" if np.isfinite(r["rule gap"]) else "—")
+    m3.metric(tr("Rule vs the continuous Bass curve", "القاعدة في مقابل منحنى باس المتصل"),
+              f"{r['bass gap']:.3f}" if not local and np.isfinite(r["bass gap"]) else "—")
+    _cx_diff_chart(r["curve"], local)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    peak = int(r["curve"].loc[r["curve"]["mean"].diff().idxmax(), "period"]) \
+        if len(r["curve"]) > 2 else 0
+    meth, refs = _methodology("diffusion", module=cxr, tag="f", p=float(p), q=float(q),
+                              rule_gap=r["rule gap"], bass_gap=None if local else r["bass gap"],
+                              final=r["final share"], replications=int(reps), networked=local,
+                              peak=peak)
+    _code(cxr.code("diffusion"), "or_cx_f_code")
+    _exports({tr("adoption", "التبنّي"): r["curve"].round(5)}, "diffusion", "or_cx_f", meth, refs,
+             note, tr("Diffusion", "الانتشار"))
+
+
+def _cx_epi():
+    c1, c2, c3, c4 = st.columns(4)
+    beta = c1.slider(tr("Contact rate (β)", "معدل الاتصال (β)"), 0.0, 1.0, 0.3, 0.01,
+                     key="or_cx_e_b")
+    gamma = c2.slider(tr("Recovery rate (γ)", "معدل الشفاء (γ)"), 0.01, 0.6, 0.1, 0.01,
+                      key="or_cx_e_g")
+    init = c3.number_input(tr("Initial cases", "الحالات الأولية"), 1, 200, 5, key="or_cx_e_i")
+    reps = c4.number_input(tr("Replications", "التكرارات"), 1, 60, 20, key="or_cx_e_r")
+    n = st.select_slider(tr("Population", "السكان"), [500, 2000, 6000], value=2000,
+                         key="or_cx_e_n")
+    try:
+        r = abmm.epidemic(n=int(n), beta=float(beta), gamma=float(gamma), initial=int(init),
+                          replications=int(reps), periods=150)
+    except (ValueError, ZeroDivisionError) as ex_:
+        st.error(str(ex_))
+        return
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("R₀", f"{r['R0']:.2f}",
+              delta=tr("above threshold", "فوق العتبة") if r["R0"] > 1
+              else tr("below threshold", "دون العتبة"),
+              delta_color="inverse" if r["R0"] > 1 else "normal")
+    m2.metric(tr("Epidemics average", "متوسط الأوبئة"), f"{r['mean of epidemics']:.1%}")
+    m3.metric(tr("Final-size relation", "علاقة الحجم النهائي"),
+              f"{r['analytic final size']:.1%}" if r["R0"] > 1 else "0%")
+    m4.metric(tr("Runs that faded out", "تشغيلاتٌ خبت"), f"{r['fizzle rate']:.0%}")
+    _cx_path_chart(r["curve"].rename(columns={"period": "time"}), ["S", "I", "R"], "e",
+                   title=tr("Susceptible, infected, recovered — averaged over the runs",
+                            "معرَّضون ومصابون وشافون — متوسطاً على التشغيلات"))
+    _cx_final_chart(r["final sizes"], r["analytic final size"])
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("epidemic", module=cxr, tag="e", R0=r["R0"],
+                              analytic=r["analytic final size"],
+                              mean_epidemic=r["mean of epidemics"], fizzle=r["fizzle rate"],
+                              peak=r["peak period"], networked=False, replications=int(reps))
+    _code(cxr.code("epidemic"), "or_cx_e_code")
+    _exports({tr("curve", "المنحنى"): r["curve"].round(3)}, "epidemic", "or_cx_e", meth, refs,
+             note, tr("Epidemic", "الوباء"))
+
+
+def _cx_mkt():
+    c1, c2, c3 = st.columns(3)
+    b = c1.number_input(tr("Demand slope (b)", "ميل الطلب (b)"), 0.05, 10.0, 1.5, 0.05,
+                        key="or_cx_m_b")
+    d = c2.number_input(tr("Supply slope parameter (d)", "معلمة ميل العرض (d)"), 0.05, 10.0, 1.0,
+                        0.05, key="or_cx_m_d")
+    naive = c3.slider(tr("Weight on last season's price", "وزن سعر الموسم الماضي"), 0.0, 1.0,
+                      1.0, 0.05, key="or_cx_m_n")
+    c4, c5 = st.columns(2)
+    a = c4.number_input(tr("Demand intercept (a)", "قاطع الطلب (a)"), 10.0, 1000.0, 200.0,
+                        key="or_cx_m_a")
+    shock = c5.slider(tr("Weather shock on price", "صدم الطقس على السعر"), 0.0, 20.0, 0.0, 0.5,
+                      key="or_cx_m_s")
+    try:
+        r = abmm.market(n=300, periods=60, a=float(a), b=float(b), c=20.0, d=float(d),
+                        naive=float(naive), shock_sd=float(shock))
+    except (ValueError, ZeroDivisionError) as ex_:
+        st.error(str(ex_))
+        return
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Slope ratio b/d", "نسبة الميلين b/d"), f"{r['slope ratio']:.3f}")
+    m2.metric(tr("Theory says", "تقول النظرية"), {"converges": tr("converges", "يتقارب"),
+                                                  "diverges": tr("diverges", "يتباعد"),
+                                                  "cycles without settling":
+                                                  tr("cycles", "يتذبذب")}[r["regime"]])
+    m3.metric(tr("Measured growth factor", "معامل النمو المقيس"),
+              f"{r['measured growth factor']:.3f}"
+              if np.isfinite(r["measured growth factor"]) else "—")
+    m4.metric(tr("Equilibrium price", "سعر التوازن"), f"{r['equilibrium price']:,.2f}")
+    _cx_mkt_chart(r)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("market", module=cxr, tag="m", slope=r["slope ratio"],
+                              regime=r["regime"], measured=r["measured growth factor"],
+                              p_star=r["equilibrium price"], q_star=r["equilibrium quantity"],
+                              naive=float(naive), floored=r["hit price floor"],
+                              shock=float(shock))
+    _code(cxr.code("market"), "or_cx_m_code")
+    _exports({tr("path", "المسار"): r["path"].round(4)}, "cobweb", "or_cx_m", meth, refs, note,
+             tr("Commodity market", "سوق السلعة"))
+
+
+def _cx_land():
+    c1, c2, c3 = st.columns(3)
+    size = c1.number_input(tr("Grid side", "ضلع الشبكة"), 10, 60, 30, key="or_cx_u_z")
+    inertia = c2.slider(tr("Inertia — reluctance to switch", "القصور — تهيّب التحويل"), 0.0, 0.95,
+                        0.6, 0.05, key="or_cx_u_i")
+    nb = c3.slider(tr("Neighbour influence", "تأثير الجوار"), 0.0, 1.5, 0.3, 0.05,
+                   key="or_cx_u_n")
+    crops = ["wheat", "maize", "clover", "vegetables"]
+    pg = _grid(pd.DataFrame({tr("crop", "المحصول"): crops,
+                             tr("price", "السعر"): [1.0, 1.2, 1.4, 1.6],
+                             tr("water use", "استخدام المياه"): [1.0, 1.35, 1.65, 2.0]}),
+               "or_cx_u_p", height=200)
+    use_w = st.checkbox(tr("Impose a water limit", "افرض حدّاً للمياه"), False, key="or_cx_u_w")
+    wl = None
+    if use_w:
+        wl = st.number_input(tr("Water available", "المياه المتاحة"),
+                             value=float(int(size) ** 2 * 1.2), min_value=1.0, key="or_cx_u_wv")
+    try:
+        r = abmm.land_use(size=int(size), crops=[str(x) for x in pg.iloc[:, 0]],
+                          prices=pg.iloc[:, 1].to_numpy(float), periods=25,
+                          inertia=float(inertia), neighbour_weight=float(nb),
+                          water_limit=wl, water_use=pg.iloc[:, 2].to_numpy(float))
+    except (ValueError, ZeroDivisionError) as ex_:
+        st.error(str(ex_))
+        return
+    k = len(r["crops"])
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Patchiness", "الترقيع"), f"{r['patchiness']:.3f}",
+              delta=f"{tr('random would give', 'العشوائي يعطي')} {1 / k:.3f}", delta_color="off")
+    m2.metric(tr("Blocked by water", "مُنع بالمياه"), str(r["rationed"]))
+    m3.metric(tr("Still switching", "لا يزال يحوّل"),
+              f"{r['history']['switched %'].iloc[-5:].mean():.1f}%")
+    _cx_grid_chart(r["grid"] + 1, tr("Who grows what, at the end", "من يزرع ماذا في النهاية"),
+                   "u", k + 1, labels=r["crops"])
+    _cx_hist_chart(r["shares"].rename(columns={"period": "round"}), list(r["crops"]), "uh",
+                   title=tr("Share of the land, season by season",
+                            "نصيب الأرض، موسماً موسماً"))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    best = r["crops"][int(np.argmax(pg.iloc[:, 1].to_numpy(float)))]
+    meth, refs = _methodology("landuse", module=cxr, tag="u", crops=k,
+                              patchiness=r["patchiness"], random_level=1 / k, best=best,
+                              best_share=100 * float(r["shares"].iloc[-1][best]),
+                              rationed=r["rationed"],
+                              late_switching=float(r["history"]["switched %"].iloc[-5:].mean()))
+    _code(cxr.code("landuse"), "or_cx_u_code")
+    _exports({tr("shares", "الأنصبة"): r["shares"].round(4),
+              tr("rounds", "الدورات"): r["history"]}, "land_use", "or_cx_u", meth, refs, note,
+             tr("Land use", "استخدام الأراضي"))
+
+
+def _cx_grid_chart(grid, title, tag, levels, labels=None):
+    g = np.asarray(grid)
+    cols = ["#f2f3f5"] + [PAL[k % len(PAL)] for k in range(max(levels - 1, 1))]
+    fig = go.Figure(go.Heatmap(z=g, colorscale=[[i / max(levels - 1, 1), c]
+                                                for i, c in enumerate(cols[:levels])],
+                               zmin=0, zmax=max(levels - 1, 1), showscale=False,
+                               hovertemplate="%{z}<extra></extra>"))
+    ch.style_academic(fig, title, x_title="", y_title="", rtl=is_ar())
+    fig.update_xaxes(visible=False)
+    fig.update_yaxes(visible=False, scaleanchor="x", autorange="reversed")
+    fig.update_layout(height=430)
+    if labels is not None:
+        for k, lb in enumerate(labels):
+            fig.add_scatter(x=[None], y=[None], mode="markers", name=str(lb),
+                            marker=dict(size=12, color=cols[(k + 1) % len(cols)]))
+        fig.update_layout(showlegend=True)
+    _chart(fig, f"or_cx_{tag}_fig", "grid")
+
+
+def _cx_hist_chart(h, cols, tag, title=None):
+    x = h.iloc[:, 0]
+    fig = go.Figure()
+    for k, c in enumerate(cols):
+        if c in h:
+            fig.add_scatter(x=x, y=h[c], name=str(c), mode="lines",
+                            line=dict(color=PAL[k % len(PAL)], width=2))
+    ch.style_academic(fig, title or tr("How it got there", "كيف وصل إلى هناك"),
+                      x_title=tr("round", "الدورة"), y_title="", rtl=is_ar())
+    _chart(fig, f"or_cx_{tag}_fig", "history")
+
+
+def _cx_diff_chart(curve, local):
+    fig = go.Figure()
+    fig.add_scatter(x=curve["period"], y=curve["max"], mode="lines", showlegend=False,
+                    line=dict(width=0))
+    fig.add_scatter(x=curve["period"], y=curve["min"], mode="lines", fill="tonexty",
+                    fillcolor="rgba(31,59,87,0.15)", line=dict(width=0),
+                    name=tr("range across replications", "المدى بين التكرارات"))
+    fig.add_scatter(x=curve["period"], y=curve["mean"], mode="lines",
+                    name=tr("agent model, mean", "أنموذج الوكلاء، المتوسط"),
+                    line=dict(color=PAL[0], width=2.5))
+    if "expected (discrete rule)" in curve:
+        fig.add_scatter(x=curve["period"], y=curve["expected (discrete rule)"], mode="lines",
+                        name=tr("exact expectation of the rule", "توقع القاعدة الدقيق"),
+                        line=dict(color="#111", width=1.6, dash="dot"))
+    if not local and "Bass closed form" in curve:
+        fig.add_scatter(x=curve["period"], y=curve["Bass closed form"], mode="lines",
+                        name=tr("continuous Bass curve", "منحنى باس المتصل"),
+                        line=dict(color="#c0392b", width=1.6, dash="dash"))
+    ch.style_academic(fig, tr("Adoption, and the two benchmarks",
+                              "التبنّي والمرجعان"),
+                      x_title=tr("period", "الفترة"), y_title=tr("share adopted", "نصيب المتبنّين"),
+                      rtl=is_ar())
+    _chart(fig, "or_cx_f_fig", "diffusion")
+
+
+def _cx_final_chart(finals, analytic):
+    fig = go.Figure()
+    fig.add_histogram(x=finals, nbinsx=20, marker_color=PAL[0],
+                      name=tr("final size, by run", "الحجم النهائي بالتشغيل"))
+    if analytic > 0:
+        fig.add_vline(x=float(analytic), line=dict(color="#c0392b", dash="dash"),
+                      annotation_text=tr("final-size relation", "علاقة الحجم النهائي"))
+    ch.style_academic(fig, tr("Every run's final size — the spread is the point",
+                              "الحجم النهائي لكل تشغيل — والتبدّد هو المقصود"),
+                      x_title=tr("share eventually infected", "نصيب المصابين في النهاية"),
+                      y_title=tr("runs", "التشغيلات"), rtl=is_ar())
+    _chart(fig, "or_cx_e_fig2", "finalsize")
+
+
+def _cx_mkt_chart(r):
+    p = r["path"]
+    fig = go.Figure()
+    fig.add_scatter(x=p["period"], y=p["price"], name=tr("price", "السعر"), mode="lines",
+                    line=dict(color=PAL[0], width=2))
+    fig.add_scatter(x=p["period"], y=p["expected price"], name=tr("expected price", "السعر المتوقع"),
+                    mode="lines", line=dict(color=PAL[2], width=1.4, dash="dot"))
+    fig.add_hline(y=float(r["equilibrium price"]), line=dict(color="#111", dash="dash"),
+                  annotation_text=tr("equilibrium", "التوازن"))
+    ch.style_academic(fig, tr("The price, season by season", "السعر موسماً موسماً"),
+                      x_title=tr("season", "الموسم"), y_title=tr("price", "السعر"), rtl=is_ar())
+    _chart(fig, "or_cx_m_fig", "cobweb")
+
+
+def _cx_net(guided):
+    if guided:
+        st.info(tr(
+            "Five centrality measures, because they answer five different questions and disagree: "
+            "degree asks how many people you know, closeness how quickly you can reach everyone, "
+            "betweenness how much must pass through you, eigenvector whether the people you know "
+            "are themselves well connected, and PageRank the same with a damping factor that keeps "
+            "it defined on a directed graph. For a marketing network the broker-versus-hub "
+            "distinction is the whole policy question about intermediaries: removing a broker "
+            "splits the market, and removing a hub does not. Everything is reported against what a "
+            "random graph of the same size and density would give, because a clustering "
+            "coefficient of 0.3 is high in a sparse network and low in a dense one.",
+            "خمسة مقاييس للمركزية، لأنها تجيب خمسة أسئلةٍ مختلفة وتتخالف: فالدرجة تسأل كم تعرف من "
+            "الناس، والقرب كم تبلغ الجميع سريعاً، والتوسّط كم يجب أن يمرّ بك، والمتجه الذاتي هل من "
+            "تعرفهم موصولون هم أنفسهم، وبيج-رانك الأمر نفسه بمعامل تخميدٍ يُبقيه معرَّفاً على رسمٍ "
+            "موجَّه. وفي شبكة تسويقٍ يكون الفرق بين الوسيط والمحور هو سؤال السياسة كله عن الوسطاء: "
+            "فإزالة وسيطٍ تشقّ السوق وإزالة محورٍ لا تفعل. وكل شيء مُعلَنٌ في مقابل ما يعطيه رسمٌ "
+            "عشوائي بالحجم والكثافة نفسيهما، لأن معامل تعنقدٍ 0.3 عالٍ في شبكةٍ متناثرة ومنخفض في "
+            "كثيفة."))
+    e, attrs = smp.farmer_trader_network_demo()
+    g = _grid(pd.DataFrame(e, columns=[tr("from", "من"), tr("to", "إلى")]), "or_cx_n_m",
+              height=320, label=tr("One row per tie. Ties are read as two-way.",
+                                   "صفٌّ لكل وصلة. وتُقرأ الوصلات في الاتجاهين."))
+    try:
+        edges = [(str(a), str(b)) for a, b in g.itertuples(index=False, name=None)
+                 if str(a).strip() and str(b).strip()]
+        G = nsc.graph(edges=edges)
+    except (ValueError, KeyError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    t1, t2, t3 = st.tabs([tr("⭐ Who is central", "⭐ من هو المركزي"),
+                          tr("🧩 Communities", "🧩 المجتمعات"),
+                          tr("📐 The shape of it", "📐 شكلها")])
+    sheets, note, kw = {}, [], {}
+    with t1:
+        c = nsc.centrality(G)
+        t = c["table"]
+        m1, m2, m3 = st.columns(3)
+        m1.metric(tr("Highest betweenness", "الأعلى توسّطاً"), str(t.iloc[0]["node"]),
+                  delta=f"{int(t.iloc[0]['degree'])} " + tr("ties", "وصلة"), delta_color="off")
+        byd = t.sort_values("degree", ascending=False).iloc[0]
+        m2.metric(tr("Most ties", "الأكثر وصلات"), str(byd["node"]),
+                  delta=f"{tr('betweenness', 'التوسّط')} {byd['betweenness']:.3f}",
+                  delta_color="off")
+        m3.metric(tr("Highest PageRank", "الأعلى بيج-رانك"),
+                  str(t.sort_values("pagerank", ascending=False).iloc[0]["node"]))
+        _table(_flat(t.round(4)))
+        _cx_cent_chart(t)
+        for n_ in c["note"]:
+            st.info(n_)
+        note += c["note"]
+        sheets[tr("centrality", "المركزية")] = t.round(6)
+        kw.update(top_between=str(t.iloc[0]["node"]), top_degree=str(byd["node"]),
+                  eig_ambiguous=bool(c["eigenvector ambiguous"]))
+    with t2:
+        try:
+            com = nsc.communities(G)
+            m1, m2, m3 = st.columns(3)
+            m1.metric(tr("Communities", "المجتمعات"), str(len(com["summary"])))
+            m2.metric(tr("Modularity", "معامل النمائط"), f"{com['modularity']:.3f}",
+                      delta=tr("structure beyond degree", "بنيةٌ تتجاوز الدرجة")
+                      if com["modularity"] >= 0.3 else tr("weak", "ضعيف"),
+                      delta_color="normal" if com["modularity"] >= 0.3 else "inverse")
+            m3.metric(tr("Spread across restarts", "التباين بين الإعادات"),
+                      f"{com['restart spread']:.4f}")
+            _table(_flat(com["summary"]))
+            _cx_comm_chart(G, com)
+            for n_ in com["note"]:
+                st.info(n_)
+            note += com["note"]
+            sheets[tr("communities", "المجتمعات")] = com["table"]
+            sizes = com["summary"]["members"].to_numpy()
+            kw.update(communities=len(sizes), q=com["modularity"], smallest=int(sizes.min()),
+                      limit=float(np.sqrt(G["A"].sum() / 2)), spread=com["restart spread"],
+                      restarts=12, largest_share=float(sizes.max() / sizes.sum()))
+        except (ValueError, KeyError) as ex_:
+            st.warning(str(ex_))
+    with t3:
+        s = nsc.structure(G)
+        _table(_flat(s["table"].round(4)))
+        _cx_degree_chart(s)
+        for n_ in s["note"]:
+            st.info(n_)
+        note += s["note"]
+        sheets[tr("structure", "البنية")] = s["table"].round(6)
+        row = s["table"].set_index("measure")["value"]
+        kw.update(nodes=int(row["nodes"]), ties=float(row["ties"]), density=s["density"],
+                  clustering=s["mean clustering"], clustering_random=float(row["clustering if random"]),
+                  path_length=s["mean path length"], path_random=float(row["path length if random"]),
+                  assortativity=s["assortativity"], components=len(s["components"]))
+    txt = " ".join(note)
+    _insight(txt)
+    which = "community" if "q" in kw else "network"
+    meth1, refs1 = _methodology("network", module=cxr, tag="n",
+                                **{k: v for k, v in kw.items()
+                                   if k in ("nodes", "ties", "density", "clustering",
+                                            "clustering_random", "path_length", "path_random",
+                                            "assortativity", "components", "top_between",
+                                            "top_degree", "eig_ambiguous")})
+    meth, refs = meth1, list(refs1)
+    if which == "community":
+        meth2, refs2 = _methodology("community", module=cxr, tag="c",
+                                    **{k: v for k, v in kw.items()
+                                       if k in ("communities", "q", "smallest", "limit",
+                                                "spread", "restarts", "largest_share")})
+        meth = meth1 + "\n\n" + meth2
+        refs += [x for x in refs2 if x not in refs]
+    _code(cxr.code("network"), "or_cx_n_code")
+    _exports(sheets, "network_analysis", "or_cx_n", meth, refs, txt,
+             tr("Network analysis", "تحليل الشبكات"))
+
+
+def _cx_cent_chart(t):
+    fig = go.Figure()
+    for k, c in enumerate(["degree centrality", "closeness", "betweenness", "eigenvector",
+                           "pagerank"]):
+        if c in t:
+            v = t[c].to_numpy(float)
+            v = v / max(v.max(), 1e-12)
+            fig.add_scatter(x=t["node"].astype(str), y=v, mode="lines+markers", name=str(c),
+                            line=dict(color=PAL[k % len(PAL)], width=1.8))
+    ch.style_academic(fig, tr("The five measures, each scaled to its own maximum — where they "
+                              "cross is the finding",
+                              "المقاييس الخمسة، كلٌّ مقيسٌ إلى أقصاه — وحيث تتقاطع تكون النتيجة"),
+                      x_title="", y_title=tr("share of the maximum", "نصيب الأقصى"), rtl=is_ar())
+    _chart(fig, "or_cx_n_fig", "centrality")
+
+
+def _cx_comm_chart(G, com):
+    A = G["A"]
+    names = G["nodes"]
+    lab = com["labels"]
+    n = len(names)
+    rng = np.random.default_rng(7)
+    # lay the communities out on a circle and their members around their own centre
+    nc = int(lab.max()) + 1
+    cang = np.linspace(0, 2 * np.pi, nc, endpoint=False)
+    pos = {}
+    for c in range(nc):
+        cx, cy = np.cos(cang[c]) * 1.6, np.sin(cang[c]) * 1.6
+        members = [i for i in range(n) if lab[i] == c]
+        a2 = np.linspace(0, 2 * np.pi, len(members), endpoint=False) + rng.random()
+        for k, i in enumerate(members):
+            pos[i] = (cx + 0.55 * np.cos(a2[k]), cy + 0.55 * np.sin(a2[k]))
+    fig = go.Figure()
+    ii, jj = np.nonzero(np.triu(A, 1))
+    for a, b in zip(ii, jj):
+        inside = lab[a] == lab[b]
+        fig.add_scatter(x=[pos[a][0], pos[b][0]], y=[pos[a][1], pos[b][1]], mode="lines",
+                        line=dict(color="#9aa3af" if inside else "#c0392b",
+                                  width=1.2 if inside else 1.8,
+                                  dash="solid" if inside else "dot"),
+                        showlegend=False, hoverinfo="skip")
+    for c in range(nc):
+        members = [i for i in range(n) if lab[i] == c]
+        fig.add_scatter(x=[pos[i][0] for i in members], y=[pos[i][1] for i in members],
+                        mode="markers+text", text=[names[i] for i in members],
+                        textposition="top center", textfont=dict(size=9),
+                        name=tr(f"community {c + 1}", f"المجتمع {c + 1}"),
+                        marker=dict(size=13, color=PAL[c % len(PAL)]))
+    ch.style_academic(fig, tr("Communities — the dotted red ties are the ones that cross",
+                              "المجتمعات — والوصلات الحمراء المنقّطة هي العابرة"),
+                      x_title="", y_title="", rtl=is_ar())
+    fig.update_xaxes(visible=False)
+    fig.update_yaxes(visible=False, scaleanchor="x")
+    fig.update_layout(height=520)
+    _chart(fig, "or_cx_c_fig", "communities")
+
+
+def _cx_degree_chart(s):
+    c = s["clustering"]
+    fig = go.Figure()
+    fig.add_scatter(x=c["degree"], y=c["clustering"], mode="markers+text",
+                    text=c["node"].astype(str), textposition="top center",
+                    textfont=dict(size=8), marker=dict(size=11, color=PAL[0]),
+                    name=tr("nodes", "العقد"))
+    fig.add_hline(y=float(s["density"]), line=dict(color="#c0392b", dash="dash"),
+                  annotation_text=tr("what a random graph gives", "ما يعطيه رسمٌ عشوائي"))
+    ch.style_academic(fig, tr("Ties against local clustering", "الوصلات في مقابل التعنقد المحلي"),
+                      x_title=tr("ties", "الوصلات"), y_title=tr("clustering", "التعنقد"),
+                      rtl=is_ar())
+    _chart(fig, "or_cx_n_fig2", "clustering")
+
+
+def _cx_auto(guided):
+    if guided:
+        st.info(tr(
+            "Eight neighbourhoods give one bit each, so there are 256 elementary rules — and among "
+            "them are rules that die out, rules that repeat, rules that draw fractals and rules "
+            "that compute. Rule 110 is computationally universal, which means no closed form for "
+            "its behaviour can exist: that is a theorem, and it is the sharpest answer available "
+            "to the objection that a simulation which cannot be solved analytically is not real "
+            "science. Conway's Life makes the same point in two dimensions with two rules, neither "
+            "of which mentions shapes or movement, and produces both.",
+            "ثماني جِوارات تعطي بتاً لكلٍّ منها، فثمّ 256 قاعدةً أوّلية — وفيها ما يخبو وما يتكرر "
+            "وما يرسم كسيريات وما يحسب. والقاعدة 110 شاملةٌ حسابياً، ومعنى ذلك أنه لا يمكن أن توجد "
+            "صيغةٌ مغلقة لسلوكها: وتلك مبرهنة، وهي أحدّ جوابٍ متاح على الاعتراض بأن محاكاةً لا "
+            "تُحلّ تحليلياً ليست علماً حقيقياً. ولعبة الحياة لكونوي تقول الأمر نفسه في بُعدين "
+            "بقاعدتين لا تذكر أيٌّ منهما أشكالاً ولا حركة، وتُنتجهما."))
+    t1, t2 = st.tabs([tr("➖ One dimension", "➖ بُعد واحد"), tr("⬛ Life", "⬛ الحياة")])
+    with t1:
+        c1, c2, c3 = st.columns(3)
+        rule = c1.number_input(tr("Rule (0–255)", "القاعدة (0–255)"), 0, 255, 110,
+                               key="or_cx_t_r")
+        width = c2.number_input(tr("Width", "العرض"), 21, 301, 101, step=2, key="or_cx_t_w")
+        steps = c3.number_input(tr("Steps", "الخطوات"), 5, 300, 60, key="or_cx_t_s")
+        st.caption(tr("Worth trying: 0 dies out · 90 draws Pascal's triangle mod 2 · "
+                      "30 is chaotic · 110 computes.",
+                      "جديرٌ بالتجريب: 0 يخبو · 90 يرسم مثلث باسكال بالقياس 2 · 30 فَوضيّ · "
+                      "110 يحسب."))
+        try:
+            r = abmm.elementary(rule=int(rule), width=int(width), steps=int(steps))
+        except (ValueError, MemoryError) as ex_:
+            st.error(str(ex_))
+            return
+        m1, m2, m3 = st.columns(3)
+        m1.metric(tr("Fixed point?", "نقطة ثابتة؟"),
+                  tr("yes", "نعم") if r["settled"] else tr("no", "لا"))
+        m2.metric(tr("Repeats with period", "يتكرر بدور"),
+                  str(r["period"]) if r["period"] else tr("not within the run", "ليس في المدى"))
+        m3.metric(tr("Final density", "الكثافة النهائية"),
+                  f"{r['density']['density'].iloc[-1]:.3f}")
+        _cx_ca_chart(r["grid"], tr(f"Rule {int(rule)} — time runs downwards",
+                                   f"القاعدة {int(rule)} — والزمن ينزل"), "t")
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        _insight(note)
+        meth, refs = _methodology("automata", module=cxr, tag="t", rule=int(rule),
+                                  settled=r["settled"], period=r["period"], steps=int(steps),
+                                  universal=int(rule) in (110, 124, 137, 193),
+                                  chaotic=int(rule) in (30, 86, 135, 149), kind="elementary")
+        _code(cxr.code("automata"), "or_cx_t_code")
+        _exports({tr("density", "الكثافة"): r["density"].round(5)}, f"rule_{int(rule)}",
+                 "or_cx_t", meth, refs, note, tr("Cellular automaton", "الأوتومات الخلوي"))
+    with t2:
+        c1, c2, c3 = st.columns(3)
+        pattern = c1.selectbox(tr("Start from", "ابدأ من"),
+                               ["glider", "blinker", "block", "random"], key="or_cx_g_p",
+                               format_func=lambda p: {"glider": tr("a glider", "مُنزلِق"),
+                                                      "blinker": tr("a blinker", "وامض"),
+                                                      "block": tr("a block", "كُتلة"),
+                                                      "random": tr("random", "عشوائي")}[p])
+        size = c2.number_input(tr("Grid side", "ضلع الشبكة"), 10, 80, 24, key="or_cx_g_z")
+        steps = c3.number_input(tr("Steps", "الخطوات"), 1, 200, 20, key="or_cx_g_s")
+        start = None
+        if pattern != "random":
+            start = np.zeros((int(size), int(size)), int)
+            if pattern == "glider":
+                for rr, cc in ((1, 2), (2, 3), (3, 1), (3, 2), (3, 3)):
+                    start[rr, cc] = 1
+            elif pattern == "blinker":
+                start[int(size) // 2, int(size) // 2 - 1:int(size) // 2 + 2] = 1
+            else:
+                h = int(size) // 2
+                start[h:h + 2, h:h + 2] = 1
+        try:
+            r = abmm.life(start=start, size=int(size), steps=int(steps))
+        except (ValueError, MemoryError) as ex_:
+            st.error(str(ex_))
+            return
+        m1, m2 = st.columns(2)
+        m1.metric(tr("Live cells now", "الخلايا الحيّة الآن"),
+                  str(int(r["population"]["live cells"].iloc[-1])))
+        m2.metric(tr("Period", "الدور"),
+                  str(r["period"]) if r["period"] else tr("none found", "لم يُعثر على دور"))
+        _cx_ca_chart(r["grid"], tr("The grid now", "الشبكة الآن"), "g", square=True)
+        _cx_hist_chart(r["population"], ["live cells"], "gp",
+                       title=tr("Live cells over time", "الخلايا الحيّة عبر الزمن"))
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        _insight(note)
+        meth, refs = _methodology("automata", module=cxr, tag="g", kind="life",
+                                  period=r["period"], steps=int(steps))
+        _code(cxr.code("automata"), "or_cx_g_code")
+        _exports({tr("population", "السكان"): r["population"]}, "game_of_life", "or_cx_g", meth,
+                 refs, note, tr("Game of Life", "لعبة الحياة"))
+
+
+def _cx_ca_chart(grid, title, tag, square=False):
+    g = np.asarray(grid)
+    fig = go.Figure(go.Heatmap(z=g, colorscale=[[0, "#ffffff"], [1, "#1f3b57"]], zmin=0, zmax=1,
+                               showscale=False, hovertemplate="%{z}<extra></extra>"))
+    ch.style_academic(fig, title, x_title="", y_title="", rtl=is_ar())
+    fig.update_xaxes(visible=False)
+    fig.update_yaxes(visible=False, autorange="reversed")
+    if square:
+        fig.update_yaxes(scaleanchor="x")
+    fig.update_layout(height=460)
+    _chart(fig, f"or_cx_{tag}_fig", "automaton")
