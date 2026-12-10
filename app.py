@@ -198,8 +198,12 @@ if page == "home":
             "multi-objective programming with the ε-constraint frontier; MCDM (AHP, ANP, TOPSIS, VIKOR, "
             "PROMETHEE, ELECTRE, DEMATEL, entropy / CRITIC / BWM weights, run together and compared); game theory "
             "(zero-sum as a dual LP pair, Nash, game trees, Cournot / Bertrand / Stackelberg, Shapley and the "
-            "core, bargaining, repeated and evolutionary); Markov chains and decision processes; and dynamic and "
-            "stochastic programming with EVPI and the value of the stochastic solution.",
+            "core, bargaining, repeated and evolutionary); Markov chains and decision processes; dynamic and "
+            "stochastic programming with EVPI and the value of the stochastic solution; and efficiency "
+            "measurement by data envelopment analysis — radial and slacks-based scores that separate weak "
+            "from strong efficiency, scale efficiency and returns to scale, super- and cross-efficiency, "
+            "undesirable outputs, cost and allocative efficiency, Malmquist productivity, the "
+            "Simar-Wilson bootstrap and the determinants of efficiency.",
             "البرمجة الخطية والصحيحة بجداول السمبلكس مكتوبةً خطوةً خطوة، والمسألة الثنائية، وتحليل الحساسية "
             "الكامل؛ والنقل والشحن العابر والتخصيص بالطريقة المجرية؛ والشبكات (أقصر مسار، وأصغر شجرة ممتدة، "
             "وأقصى تدفق بأصغر قطع، والتدفق الأقل تكلفة) وإدارة المشروعات (فوائض المسار الحرج، واحتمالات الإنجاز "
@@ -212,7 +216,11 @@ if page == "home":
             "وELECTRE وDEMATEL، وأوزان الإنتروبيا وCRITIC وBWM، تُشغَّل معاً وتُقارَن)؛ ونظرية المباريات (المجموع "
             "الصفري كزوجٍ ثنوي من البرامج الخطية، وتوازن ناش، وأشجار اللعبة، وكورنو وبرتران وشتاكلبرج، وقيمة "
             "شابلي والنواة، والمفاوضة، والمتكررة والتطورية)؛ وسلاسل ماركوف وعمليات القرار؛ والبرمجة الدينامية "
-            "والاحتمالية بقيمة المعلومة التامة وقيمة الحل الاحتمالي.")),
+            "والاحتمالية بقيمة المعلومة التامة وقيمة الحل الاحتمالي؛ وقياس الكفاءة بتحليل مغلف "
+            "البيانات — درجات شعاعية ومعتمدة على الفوائض تفصل الكفاءة الضعيفة عن القوية، "
+            "وكفاءة الحجم وعائد السعة، والكفاءة الفائقة والتقاطعية، والمخرجات غير "
+            "المرغوبة، وكفاءة التكلفة والتخصيص، وإنتاجية مالمكويست، وبوتستراب "
+            "سيمار-ويلسون ومحددات الكفاءة.")),
         ("📄", tr("Report Studio", "استوديو التقارير"),
          tr("Every analysis is captured with its tables, charts, interpretation and references; arrange them into one report with numbered APA tables "
             "and figures and export to Word, PDF, LaTeX, HTML or Markdown — in Arabic (RTL) or English.",

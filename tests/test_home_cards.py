@@ -83,7 +83,8 @@ def test_every_card_describes_its_wing_in_both_languages():
 
 
 @pytest.mark.parametrize("wing,must_mention", [
-    ("Operations Research", ["linear", "game", "markov", "stochastic", "queue", "inventory"]),
+    ("Operations Research", ["linear", "game", "markov", "stochastic", "queue", "inventory",
+                             "efficiency", "envelopment"]),
     ("Inferential Statistics", ["manova", "sem", "power"]),
     ("Social & Psychological Statistics", ["reliability", "validity", "factor", "cluster"]),
 ])
