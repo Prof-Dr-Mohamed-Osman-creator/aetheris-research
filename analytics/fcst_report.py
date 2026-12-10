@@ -55,10 +55,14 @@ def fmt_p(p):
     return "" if p is None or not np.isfinite(p) else ("< 0.001" if p < 0.001 else f"{p:.3f}")
 
 
-def methodology(kind: str, lang: str = "en", **kw) -> tuple:
+def methodology(topic: str, lang: str = "en", **kw) -> tuple:
+    """The first parameter is named `topic`, not `kind`, so a reporter below may take a `kind` of
+    its own without colliding with it. That collision is silent in the worst way: Streamlit's
+    guard turns the TypeError into a warning and the page renders empty.
+    """
     ar = lang == "ar"
     R = REFS
-    if kind == "race":
+    if topic == "race":
         txt = ("قورنت دقة مجموعة من نماذج التنبؤ (المرجعية الساذجة والموسمية والسير العشوائي بانجراف، والتمهيد الأسي ETS "
                "المختار آلياً بمعيار AICc، وARIMA المختار آلياً، ونموذج ثيتا، والنموذج الهيكلي في الفضاء الحالتي، ونماذج "
                "التعلم الآلي، ونموذج على نمط Prophet، وتجميع أفضل ثلاثة نماذج) بالتقييم التاريخي بالأصل المتدحرج: أعيد تقدير كل "
@@ -72,7 +76,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "the outcomes. Models are ranked by the mean absolute scaled error (MASE) and each is compared with the best by the "
                "Diebold-Mariano test with the Harvey-Leybourne-Newbold correction.")
         refs = [R[k] for k in ("fpp", "tashman", "hk06", "dm", "hln", "m4", "timmermann")]
-    elif kind == "classical":
+    elif topic == "classical":
         txt = ("استُخدمت النماذج الإحصائية الكلاسيكية للتنبؤ: النماذج المرجعية، وإطار التمهيد الأسي في الفضاء الحالتي (ETS) "
                "المقدَّر بالإمكان الأعظم مع اختيار النموذج بمعيار AICc، ونموذج ثيتا بصيغة هيندمان وبلّاه، ونماذج ARIMA/SARIMA "
                "ومعها المتغيرات الخارجية (SARIMAX) المقدرة بالإمكان الأعظم الدقيق، والنماذج الهيكلية بمرشح كالمان، والسلاسل "
@@ -84,7 +88,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "by the Kalman filter, Bayesian structural time series by Gibbs sampling and growth curves. Prediction intervals are "
                "based on the theoretical forecast-error variance or on simulation.")
         refs = [R[k] for k in ("fpp", "hkos", "hk", "hb", "bj", "harvey", "dk", "bsts", "growth")]
-    elif kind == "nowcast":
+    elif topic == "nowcast":
         txt = ("لتقدير القيمة الحالية للمتغير ربع السنوي قبل نشره (التنبؤ الآني) استُخدمت ثلاث مقاربات للبيانات مختلطة "
                "التكرار: معادلات الجسر التي تربط المتغير ربع السنوي بمتوسطات المؤشرات الشهرية بعد استكمال الأشهر الناقصة "
                "بنماذج AR، وانحدار MIDAS بأوزان إبطاء ألمون الأسية المعيارية أو بيتا أو غير المقيدة، ونموذج العوامل الديناميكية "
@@ -96,7 +100,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "lag weights; and a mixed-frequency dynamic factor model estimated by maximum likelihood with the EM algorithm and "
                "the Kalman filter. The bridge equation was evaluated out of sample against an AR(1) benchmark.")
         refs = [R[k] for k in ("bridge", "midas", "umidas", "kz", "grs", "bm")]
-    elif kind == "macro":
+    elif topic == "macro":
         txt = ("قُدِّر نموذج VAR بايزي بالتوزيع القبلي لمينيسوتا في صيغته المترافقة (طبيعي-معكوس ويشارت)، واختير معامل "
                "الإحكام λ بتعظيم الإمكان الهامشي (بايز التجريبي، جيانوني ولينزا وبريميتشيري 2015)، وحُسبت التنبؤات بالمحاكاة "
                "من التوزيع البعدي الدقيق. وقُدّرت دوال الاستجابة بالإسقاطات المحلية لجوردا بتعريف تسلسلي (تحليل تشولسكي) "
@@ -106,7 +110,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "from the exact posterior. Impulse responses were estimated by Jordà local projections with recursive (Cholesky) "
                "identification and Newey-West standard errors, and direct multi-step forecasts were computed.")
         refs = [R[k] for k in ("litterman", "bgr", "glp", "jorda", "pmw")]
-    elif kind == "volatility":
+    elif topic == "volatility":
         txt = ("قُورنت تنبؤات التباين ليوم واحد من نماذج GARCH(1,1) وGJR-GARCH وEWMA ونموذج HAR-RV لكورسي (بالمستوى "
                "واللوغاريتم) مع التباين المحقق خارج العينة بدالتي الخسارة MSE وQLIKE المتينتين لعدم دقة مقياس التقلب، "
                "وانحدار مينسر-زارنوفيتز، واختبار ديبولد-ماريانو. وقُيِّمت تنبؤات القيمة المعرضة للخطر باختبارات كوبيك "
@@ -116,7 +120,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "Mincer-Zarnowitz regressions and Diebold-Mariano tests. Value-at-Risk forecasts were evaluated with Kupiec's "
                "unconditional-coverage and Christoffersen's independence and conditional-coverage tests and ranked by the quantile loss.")
         refs = [R[k] for k in ("bollerslev", "corsi", "patton", "mz", "kupiec", "christoffersen")]
-    elif kind == "ml":
+    elif topic == "ml":
         txt = ("طُبّقت نماذج التعلم الآلي (الغابات العشوائية، وتعزيز التدرج، وLightGBM، وانحدار المتجهات الداعمة) على "
                "خصائص مشتقة من السلسلة (الإبطاءات، والإبطاء الموسمي، والمتوسطات المتحركة، والاتجاه، وحدود فورييه الموسمية) "
                "بإستراتيجية تنبؤ تكرارية، وعلى الفروق الأولى عند عدم سكون السلسلة لأن الأشجار لا تستقرئ الاتجاه. وبُنيت فترات "
@@ -128,7 +132,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "trend. Prediction intervals are split-conformal, from rolling-origin errors. A Prophet-style model — piecewise-linear "
                "trend with Laplace-prior changepoints and Fourier seasonality — was also fitted.")
         refs = [R[k] for k in ("breiman", "friedman", "lgbm", "svr", "conformal", "prophet")]
-    elif kind == "eval":
+    elif topic == "eval":
         txt = ("قيست الدقة بمقاييس MAE وRMSE وMAPE وsMAPE وMASE ومعامل ثايل U، وقُيّمت النماذج بالأصل المتدحرج مع إعادة "
                "التقدير عند كل أصل، واختُبر تساوي الدقة باختبار ديبولد-ماريانو مع تصحيح العينات الصغيرة. ودُمجت التنبؤات "
                "بالمتوسط البسيط والوسيط والمتوسط المشذّب وأوزان مقلوب MSE وبيتس-جرينجر وجرينجر-راماناثان المقيدة وأوزان أكايكي.") if ar else (

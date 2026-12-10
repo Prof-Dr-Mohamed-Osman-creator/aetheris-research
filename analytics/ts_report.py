@@ -85,10 +85,14 @@ def interpret_arima(r: ts.ArimaResult, diag: dict, lang: str = "en") -> str:
     return "<br>".join(P)
 
 
-def methodology(kind: str, lang: str = "en", **kw) -> tuple[str, list]:
+def methodology(topic: str, lang: str = "en", **kw) -> tuple[str, list]:
+    """The first parameter is named `topic`, not `kind`, so a reporter below may take a `kind` of
+    its own without colliding with it. That collision is silent in the worst way: Streamlit's
+    guard turns the TypeError into a warning and the page renders empty.
+    """
     ar = lang == "ar"
     R = ts.REFS
-    if kind == "unitroot":
+    if topic == "unitroot":
         txt = ("لتحديد درجة تكامل السلسلة طُبِّقت حزمة من الاختبارات: ديكي-فولر الموسع (ADF) واختبار فيليبس-بيرون (PP) واختبار "
                "DF-GLS لإليوت وروثنبرج وستوك، وفرض العدم فيها وجود جذر الوحدة، مع اختبار KPSS الذي فرضه العدم السكون، "
                "واختيرت فترات الإبطاء بمعيار أكايكي (ADF) والمعيار المعدل لنج وبيرون (DF-GLS) وقاعدة نيوي-ويست (PP وKPSS). "
@@ -100,7 +104,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple[str, list]:
                "rule (PP, KPSS). Tests are applied to the level and to successive differences until stationarity is reached, "
                "and are supplemented by the Ng-Perron modified tests and the Zivot-Andrews test with an endogenous break.")
         refs = [R[k] for k in ("df", "said", "mackinnon10", "pp", "kpss", "ers", "ngperron", "za")]
-    elif kind == "arima":
+    elif topic == "arima":
         name = kw.get("name", "ARIMA")
         txt = (f"اتُّبعت منهجية بوكس-جنكنز: التعرف على النموذج من دالتي الارتباط الذاتي والجزئي بعد تحقيق السكون، ثم المفاضلة "
                f"بين النماذج المرشحة بمعايير AIC وAICc وBIC، وتقدير النموذج المختار {name} بالإمكان الأعظم الدقيق (مرشح كالمان)، "
@@ -113,14 +117,14 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple[str, list]:
                "characteristic roots for stationarity and invertibility) and forecasting with confidence intervals, evaluated "
                "out of sample (RMSE, MAE, MAPE, Theil's U and the Diebold-Mariano test).")
         refs = [R[k] for k in ("boxjenkins", "hamilton", "ljungbox", "engle", "dm", "hln", "hyndman")]
-    elif kind == "filters":
+    elif topic == "filters":
         txt = ("فُصل الاتجاه العام عن الدورة بمرشح هودريك-بريسكوت (معامل التمهيد λ حسب تكرار البيانات) ومرشحي التمرير "
                "النطاقي لباكستر-كينج وكريستيانو-فيتزجيرالد، وفُكِّكت السلسلة إلى اتجاه وموسمية وبواقٍ بطريقة STL.") if ar else (
                "Trend and cycle are separated with the Hodrick-Prescott filter (smoothing λ by data frequency) and the "
                "Baxter-King and Christiano-Fitzgerald band-pass filters; the series is decomposed into trend, seasonal and "
                "remainder components with STL.")
         refs = [R[k] for k in ("hp", "ravn", "bk", "cf", "stl")]
-    elif kind == "seasonal":
+    elif topic == "seasonal":
         txt = ("اختُبرت جذور الوحدة الموسمية باختبار HEGY للبيانات الربع سنوية عند التكرار الصفري ونصف السنوي والسنوي، "
                "مع قيم حرجة بمحاكاة مونت كارلو لحجم العينة الفعلي.") if ar else (
                "Seasonal unit roots are tested with the HEGY procedure for quarterly data at the zero, semi-annual and annual "

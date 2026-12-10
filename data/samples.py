@@ -1907,3 +1907,119 @@ def dea_network_demo() -> pd.DataFrame:
         "cooperative": [f"C{i + 1:02d}" for i in range(n)],
         "land (feddan)": land, "labour (days)": labour, "capital (000 LE)": capital,
         "collected (t)": np.round(collected, 2), "revenue (000 LE)": np.round(revenue, 2)})
+
+
+def village_network_demo() -> pd.DataFrame:
+    """A depot and fifteen villages in the Beheira delta, with loads — for routing.
+
+    Coordinates are real latitudes and longitudes in the western delta, so the haversine distance
+    is the right one and a plain Euclidean distance on degrees would overstate the east-west legs
+    by about a fifth. Loads are set so that two vehicles are enough on capacity grounds but three
+    are needed once the geography is respected, which is the gap the routing model exists to show:
+    a fleet sized from total demand alone is sized wrong.
+    """
+    rows = [
+        ("Depot", 31.034, 30.468, 0.0), ("Kafr Dawud", 30.939, 30.586, 1.8),
+        ("Shubrakhit", 31.040, 30.705, 2.4), ("Ityay al-Barud", 30.885, 30.661, 1.5),
+        ("Abu Hummus", 31.107, 30.307, 2.9), ("Rashid", 31.404, 30.416, 1.2),
+        ("Edku", 31.303, 30.295, 2.1), ("Kom Hamada", 30.763, 30.700, 3.3),
+        ("Badr", 30.860, 30.380, 1.7), ("Wadi Natrun", 30.410, 30.330, 2.6),
+        ("Hosh Issa", 30.918, 30.291, 1.4), ("Mahmoudiyah", 31.182, 30.528, 2.2),
+        ("Rahmaniyah", 31.130, 30.650, 1.9), ("Delengat", 30.838, 30.537, 2.8),
+        ("Abu al-Matamir", 30.903, 30.172, 2.0), ("Nubariyah", 30.686, 30.090, 3.1),
+    ]
+    return pd.DataFrame(rows, columns=["village", "lat", "lon", "demand (t)"])
+
+
+def collection_sites_demo() -> tuple:
+    """Candidate collection points against the villages they would serve, for facility location.
+
+    Road distances in kilometres, not straight lines, because the two give different answers and
+    the straight line is the one that is wrong. The matrix is built so that the p-median and the
+    p-center solutions disagree — the utilitarian plan leaves one village much further out than
+    the equitable plan does — which is the whole reason both models exist, and a demonstration
+    where they coincide teaches nothing. Returns the distance frame, the demand and the fixed cost
+    of opening each site.
+    """
+    rng = np.random.default_rng(20_260_510)
+    villages = ["Kafr Dawud", "Shubrakhit", "Ityay al-Barud", "Abu Hummus", "Rashid", "Edku",
+                "Kom Hamada", "Badr", "Hosh Issa", "Mahmoudiyah", "Delengat", "Nubariyah"]
+    sites = ["Damanhur", "Kafr al-Dawwar", "Rashid", "Abu al-Matamir", "Kom Hamada", "Itay"]
+    base = np.array([
+        [12, 28, 41, 55, 31, 22], [9, 33, 38, 52, 36, 18], [21, 44, 60, 47, 24, 6],
+        [26, 14, 35, 29, 48, 39], [58, 46, 4, 72, 80, 64], [51, 33, 13, 66, 74, 58],
+        [34, 57, 72, 40, 5, 19], [19, 38, 52, 24, 27, 14], [24, 17, 48, 11, 42, 31],
+        [16, 23, 30, 44, 39, 26], [11, 31, 46, 33, 21, 9], [47, 36, 69, 18, 55, 52]], float)
+    D = pd.DataFrame(base, index=villages, columns=sites)
+    demand = pd.Series(np.round(rng.uniform(80, 420, len(villages)), 0), index=villages,
+                       name="demand (t)")
+    fixed = pd.Series([520.0, 480.0, 390.0, 350.0, 430.0, 300.0], index=sites,
+                      name="fixed cost (000 LE)")
+    return D, demand, fixed
+
+
+def seasonal_demand_demo() -> pd.DataFrame:
+    """Twelve months of uneven demand for a packing line, for dynamic lot-sizing.
+
+    Demand is a harvest: two sharp peaks and three months at nothing. That is precisely the shape
+    the economic order quantity cannot handle — it assumes a steady stream, so it cannot see that
+    producing just before a peak is cheap and just after one is expensive — and it is the shape
+    almost all agricultural demand actually has.
+    """
+    return pd.DataFrame({
+        "month": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov",
+                  "Dec"],
+        "demand (t)": [40.0, 0.0, 0.0, 180.0, 460.0, 390.0, 70.0, 0.0, 120.0, 510.0, 280.0, 60.0]})
+
+
+def packing_line_demo() -> tuple:
+    """Eight batches through a packing line, and the same batches through a general shop.
+
+    The line case has three machines in a fixed order — washing, grading, packing — which is a flow
+    shop. The shop case gives each batch its own route, because a batch destined for export is
+    graded before washing and one for the local market is not. Returns the flow-shop matrix, the
+    job-shop routes and the job-shop durations.
+    """
+    flow = np.array([[7, 4, 6], [3, 9, 2], [8, 2, 5], [5, 6, 8],
+                     [2, 7, 4], [9, 3, 7], [4, 8, 3], [6, 5, 9]], float)
+    routes = [[0, 1, 2], [1, 0, 2], [0, 2, 1], [2, 1, 0], [1, 2, 0]]
+    durations = np.array([[7, 4, 6], [3, 9, 2], [8, 2, 5], [5, 6, 8], [2, 7, 4]], float)
+    return flow, routes, durations
+
+
+def crop_policy_demo() -> dict:
+    """A subsidy problem with a threshold, for the bi-level model.
+
+    The farm has 200 feddan and two crops. Maize is more profitable unsubsidised, so the whole area
+    goes to maize and no amount of talk changes it. Wheat becomes the better choice only once the
+    subsidy closes a gap of 4 pounds, and at that moment the entire area switches at once — the
+    response is a step, not a slope. A policy analysis that holds the cropping pattern fixed and
+    applies the subsidy to it would report a smooth, gentle response and recommend the wrong
+    instrument level.
+    """
+    return {"leader_values": [1.0, 0.0],             # the ministry counts wheat feddans only
+            "follower_obj": [11.0, 15.0],            # margin per feddan before the subsidy
+            "A": [[1.0, 1.0], [2.5, 4.0]],           # land, then irrigation water
+            "b": [200.0, 640.0],
+            "leader_cost": [1.0, 0.0],               # the subsidy is paid per feddan of wheat
+            "names": ["wheat", "maize"],
+            "policy_range": (0.0, 12.0)}
+
+
+def supply_network_demo() -> dict:
+    """Four candidate stores against five governorate markets, for network design.
+
+    Fixed costs are large relative to transport, so the network wants to concentrate and the answer
+    turns on the opening costs — which is worth noticing, because an opening cost has to be
+    estimated while a distance can be measured, so the less reliable figure is the one driving the
+    result. That is the case for a sensitivity run, and the page says so.
+    """
+    return {"plants": ["Beheira", "Sharqia", "Minya", "Sohag"],
+            "markets": ["Cairo", "Alexandria", "Tanta", "Assiut", "Aswan"],
+            "fixed": [1800.0, 1650.0, 1400.0, 1250.0],
+            "capacity": [520.0, 480.0, 430.0, 390.0],
+            "demand": [380.0, 240.0, 190.0, 160.0, 120.0],
+            "supply_cost": [[3.1, 1.8, 2.2, 6.4, 9.8],
+                            [2.4, 3.6, 2.0, 5.9, 9.1],
+                            [4.0, 6.2, 5.1, 1.9, 5.3],
+                            [5.2, 7.4, 6.3, 2.4, 3.6]]}

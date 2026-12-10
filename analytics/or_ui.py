@@ -28,6 +28,8 @@ from analytics import network as nwk
 from analytics import or_report as orr
 from analytics import queueing as qng
 from analytics import stoch_report as srp
+from analytics import supply as su
+from analytics import supply_report as sur
 from analytics import transport as trp
 from analytics import ts_ui as tu
 from analytics.doe_ui import _chart, _lang, _table, PAL
@@ -37,6 +39,19 @@ from core.utils import excel_download, guard, insight, is_ar, tr
 
 _code = tu._code
 tu._AR_COLS.update({
+    # v2.0.5 — routing, location and the supply chain
+    "route": "المسار", "vehicle": "المركبة", "stops": "المحطات", "load": "الحمولة",
+    "spare capacity": "السعة الفائضة", "utilisation %": "نسبة الاستخدام %", "length": "الطول",
+    "distance": "المسافة", "client": "العميل", "served by": "يخدمه", "open": "مفتوح",
+    "weighted distance": "المسافة المرجَّحة", "closing stock": "المخزون الختامي",
+    "produce": "الإنتاج", "setup cost": "كلفة التجهيز", "holding cost": "كلفة التخزين",
+    "unit cost": "كلفة الوحدة", "setups": "عدد التجهيزات", "cumulative": "التراكمي",
+    "period": "الفترة", "job": "المهمة", "machine": "الآلة", "start": "البدء",
+    "finish": "الانتهاء", "duration": "المدة", "step": "الخطوة", "policy": "الأداة",
+    "leader objective": "دالة القائد", "follower objective": "دالة التابع",
+    "public cost": "الكلفة العامة", "value per pound spent": "القيمة لكل جنيه مُنفَق",
+    "plant": "المنشأة", "shipped": "المشحون", "capacity": "السعة",
+    "fixed cost": "الكلفة الثابتة", "stage": "المرحلة",
     "Variable": "المتغيّر", "value": "القيمة", "objective coefficient": "معامل دالة الهدف",
     "reduced cost": "التكلفة المخفضة", "contribution": "الإسهام", "Constraint": "القيد",
     "relation": "العلاقة", "RHS": "الطرف الأيمن", "used": "المستخدَم", "slack/surplus": "الفائض/العجز",
@@ -90,10 +105,17 @@ def _insight(text: str):
 
 
 def _methodology(kind, /, module=orr, **kw):
-    """`kind` is positional-only so a topic whose own keywords include "kind" can pass it through."""
+    """`kind` is positional-only so a topic whose own keywords include "kind" can pass it through.
+
+    `tag` only disambiguates the widget key when one page writes two paragraphs, so it is removed
+    before the call: a reporter that declares its keywords exactly — no **kw to swallow a
+    misspelling — is how a wrong keyword becomes an error instead of a default value printed as a
+    fact in the paragraph.
+    """
+    tag = kw.pop("tag", "")
     meth, refs = module.methodology(kind, _lang(), **kw)
     with st.expander(tr("📝 Methodology paragraph & references", "📝 فقرة المنهجية والمراجع")):
-        st.text_area("m", meth, height=230, key=f"or_meth_{kind}_{kw.get('tag','')}",
+        st.text_area("m", meth, height=230, key=f"or_meth_{kind}_{tag}",
                      label_visibility="collapsed")
         st.markdown("**" + tr("References", "المراجع") + "**")
         for r in refs:
@@ -175,7 +197,14 @@ def render_operations():
         "split into technical and allocative parts, Malmquist productivity with its full "
         "decomposition, window analysis, network DEA, the Simar-Wilson bootstrap with bias-corrected "
         "intervals, the truncated second stage on determinants, benefit-of-the-doubt composite "
-        "indices, and a side-by-side comparison with the stochastic frontier.",
+        "indices, and a side-by-side comparison with the stochastic frontier. And the supply chain — "
+        "the travelling salesman solved exactly below a dozen stops and bounded above it, vehicle "
+        "routing with capacity and time windows, five rival answers to where a facility should go "
+        "with the price of equity between them, dynamic lot-sizing solved exactly where the EOQ "
+        "cannot be used, flow-shop and job-shop scheduling with a lower bound beside every "
+        "unproved answer, a bi-level policy model that puts the subsidy in the farmer's objective and "
+        "traces the step response, and network design that opens facilities and routes quantities at "
+        "once.",
         "الأمثلية والجدولة: البرمجة الخطية بجداول السمبلكس مكتوبةً خطوةً خطوة، والمسألة الثنائية، وتحليل "
         "الحساسية الكامل؛ والبرمجة الصحيحة والمختلطة بالفرع والحد وشجرته، وقطوع جومري، والعائلات المعتادة "
         "(الحقيبة، والتكلفة الثابتة، وتغطية المجموعات، وتحديد المواقع)؛ والنقل بالركن الشمالي الغربي وأقل "
@@ -192,12 +221,24 @@ def render_operations():
         "ماركوف — الأصناف والدورية، والحالة المستقرة محسوبةً بثلاث طرق مع زمن خلطها، والامتصاص وأول "
         "عبورٍ بالمصفوفة الأساسية، وعمليات قرار ماركوف محلولةً بتكرار القيمة وتكرار السياسة والبرمجة "
         "الخطية في وقتٍ واحد. والبرمجة الدينامية — الحقيبة وتخصيص موردٍ ثابت، وإحلال المعدات، "
-        "والبرمجة الاحتمالية ذات المرحلتين بقيمة المعلومة التامة وقيمة الحل الاحتمالي."))
+        "والبرمجة الاحتمالية ذات المرحلتين بقيمة المعلومة التامة وقيمة الحل الاحتمالي. وقياس الكفاءة "
+        "— تحليل مغلّف البيانات بمرحلته الثانية التي تفصل الكفاءة الضعيفة عن القوية، وكفاءة الحجم "
+        "وعوائده، والمقياس القائم على الفوائض، والكفاءة الفائقة والمتقاطعة للترتيب، والمخرجات "
+        "غير المرغوبة بدالة المسافة الاتجاهية، وكفاءة الكلفة والإيراد مقسومةً إلى فنية وتخصيصية، "
+        "وإنتاجية مالمكويست بتفكيكها الكامل، وتحليل النوافذ، ومغلّف البيانات الشبكي، وتصحيح التحيز "
+        "ببوتستراب سيمار-ويلسون، والمرحلة الثانية المبتورة على محددات الكفاءة، والمؤشرات المركَّبة "
+        "بمنطق قرينة الشك، ومقارنةٌ جنباً إلى جنب مع الجبهة العشوائية. وسلسلة التوريد — البائع "
+        "المتجول محلولاً بالضبط دون اثنتي عشرة محطة ومحدوداً فوقها، وتوجيه المركبات بالسعة "
+        "ونوافذ الزمن، وخمسة أجوبةٍ متنافسة عن موضع المنشأة مع ثمن العدالة بينها، وتحديد حجم "
+        "الدفعة الدينامي محلولاً بالضبط حيث لا تصلح الكمية الاقتصادية، وجدولة ورش التدفق "
+        "والمهامّ بحدٍّ أدنى بجانب كل جوابٍ غير مبرهَن، وأنموذجٌ ذو مستويين يضع الدعم في دالة "
+        "المزارع الهدفية ويرسم الاستجابة الدرجية، وتصميم شبكةٍ يفتح المنشآت ويوجّه الكميات معاً."))
     guided = st.radio(tr("Mode", "الوضع"), ["guided", "expert"], horizontal=True, key="or_mode",
                       format_func=lambda m: tr("🧭 Guided (explanations)", "🧭 موجَّه (مع الشرح)")
                       if m == "guided" else tr("🎛️ Expert (all options)", "🎛️ خبير (كل الخيارات)")) == "guided"
     pages = ["lp", "integer", "transport", "network", "project", "inventory", "queue", "decision",
-             "nonlinear", "goal", "mcdm", "game", "markov", "dynamic", "efficiency"]
+             "nonlinear", "goal", "mcdm", "game", "markov", "dynamic", "efficiency",
+             "supply"]
     labels = {"lp": tr("📐 Linear programming", "📐 البرمجة الخطية"),
               "integer": tr("🔢 Integer programming", "🔢 البرمجة الصحيحة"),
               "transport": tr("🚚 Transportation & assignment", "🚚 النقل والتخصيص"),
@@ -212,7 +253,8 @@ def render_operations():
               "game": tr("♟️ Game theory", "♟️ نظرية المباريات"),
               "markov": tr("🔗 Markov chains & MDP", "🔗 سلاسل ماركوف وعمليات القرار"),
               "dynamic": tr("🪜 Dynamic & stochastic", "🪜 الدينامية والاحتمالية"),
-              "efficiency": tr("📊 Efficiency & performance", "📊 الكفاءة والأداء")}
+              "efficiency": tr("📊 Efficiency & performance", "📊 الكفاءة والأداء"),
+              "supply": tr("🚚 Routing & supply chain", "🚚 التوجيه وسلسلة التوريد")}
     page = st.radio(tr("Model", "الأنموذج"), pages, horizontal=True, key="or_page",
                     format_func=lambda p: labels[p], label_visibility="collapsed")
     with guard():
@@ -220,7 +262,8 @@ def render_operations():
          "network": _nw_page, "project": _pj_page, "inventory": _inv_page,
          "queue": _q_page, "decision": _dec_page, "nonlinear": _nl_page,
          "goal": _gp_page, "mcdm": _mc_page, "game": _gm_page, "markov": _mk_page,
-         "dynamic": _dy_page, "efficiency": _ef_page}[page](guided)
+         "dynamic": _dy_page, "efficiency": _ef_page,
+         "supply": _sc_page}[page](guided)
 
 
 # ==========================================================
@@ -6742,7 +6785,7 @@ def _ef_scores(guided):
                                                 "متغيرة — قارن الشبيه بالشبيه") if r == "vrs"
                        else tr("constant — compare with the best ratio at any size",
                                "ثابتة — قارن بأفضل نسبة عند أي حجم"))
-    orient = c2.selectbox(tr("Orientation", "التوجيه"), ["input", "output"], key="or_ef_s_o",
+    orient = c2.selectbox(tr("Orientation", "التوجيه"), ["input", "output"], key="or_ef_s_orient",
                           format_func=lambda o: tr("cut the inputs, hold the output",
                                                    "خفّض المدخلات وثبّت المُخرَج") if o == "input"
                           else tr("raise the output, hold the inputs",
@@ -6849,7 +6892,7 @@ def _ef_scale(guided):
     unit, ins, outs = _ef_pick(g, num, txt, "or_ef_c")
     if not _ef_guard(ins, outs, len(g)):
         return
-    orient = st.selectbox(tr("Orientation", "التوجيه"), ["input", "output"], key="or_ef_c_o")
+    orient = st.selectbox(tr("Orientation", "التوجيه"), ["input", "output"], key="or_ef_c_orient")
     try:
         r = dea.scale(g, ins, outs, unit=unit, orientation=orient)
     except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
@@ -7558,3 +7601,729 @@ def _ef_cmp_chart(t):
                       x_title="DEA", y_title=tr("stochastic frontier", "الحدّ العشوائي"),
                       rtl=is_ar())
     _chart(fig, "or_ef_t_sfig", "dea_vs_sfa")
+
+
+# ==========================================================
+# 16. routing, location and the supply chain
+# ==========================================================
+def _sc_page(guided):
+    sub = st.radio(tr("Step", "الخطوة"), ["route", "site", "lot", "sched", "policy"],
+                   horizontal=True, key="or_sc_sub",
+                   format_func=lambda s: {
+                       "route": tr("🚚 Routes", "🚚 المسارات"),
+                       "site": tr("📍 Where to build", "📍 أين نبني"),
+                       "lot": tr("📦 How much, when", "📦 كم ومتى"),
+                       "sched": tr("🏭 The shop floor", "🏭 أرض المصنع"),
+                       "policy": tr("🏛️ Policy & design", "🏛️ السياسة والتصميم")}[s])
+    {"route": _sc_route, "site": _sc_site, "lot": _sc_lot, "sched": _sc_sched,
+     "policy": _sc_policy}[sub](guided)
+
+
+def _sc_route(guided):
+    if guided:
+        st.info(tr(
+            "Two questions, one after the other. The travelling salesman asks for the shortest "
+            "round trip through every stop — exact below about a dozen stops, and above that a "
+            "good tour with a lower bound beside it, so the room left is visible rather than "
+            "assumed away. Vehicle routing adds loads and capacity: now the question is which "
+            "stops share a vehicle as well as in what order. Both are NP-hard, so nothing here "
+            "will be called optimal unless it has been proved.",
+            "سؤالان، أحدهما بعد الآخر. البائع المتجول يسأل عن أقصر جولةٍ مغلقة تمرّ بكل محطة — "
+            "دقيقة دون اثنتي عشرة محطة تقريباً، وفوقها جولةٌ جيدة ومعها حدٌّ أدنى، فتكون الفسحة "
+            "الباقية ظاهرةً لا مفترضة. وتوجيه المركبات يضيف الأحمال والسعة: فيصير السؤال أي "
+            "المحطات تتشارك مركبةً أيضاً، لا بأي ترتيب فحسب. وكلاهما صعب من الصنف NP، فلا شيء "
+            "هنا يُسمّى أمثلَ ما لم يُبرهَن."))
+    g = _grid(smp.village_network_demo(), "or_sc_r_m", height=340,
+              label=tr("One row per stop. The depot comes first.",
+                       "صفٌّ لكل محطة. والمستودع أولاً."))
+    num = [c for c in g.columns if pd.api.types.is_numeric_dtype(g[c])]
+    txt = [c for c in g.columns if c not in num]
+    c1, c2, c3, c4 = st.columns(4)
+    name_col = c1.selectbox(tr("Stop name", "اسم المحطة"), txt or num, key="or_sc_r_n")
+    kind = c2.selectbox(tr("Coordinates", "الإحداثيات"), ["haversine", "euclidean"],
+                        key="or_sc_r_k",
+                        format_func=lambda k: tr("latitude / longitude", "خط عرض / خط طول")
+                        if k == "haversine" else tr("plane x / y", "إحداثيات مستوية"))
+    xc = c3.selectbox(tr("First coordinate", "الإحداثي الأول"), num, key="or_sc_r_x")
+    yc = c4.selectbox(tr("Second coordinate", "الإحداثي الثاني"),
+                      [c for c in num if c != xc], key="or_sc_r_y")
+    try:
+        D = su.distances(g[[xc, yc]], kind=kind, names=g[name_col])
+    except (ValueError, KeyError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    with st.expander(tr("The distance matrix", "مصفوفة المسافات")):
+        _table(_flat(D.round(2).reset_index(names=tr("from", "من"))))
+        if kind == "haversine":
+            st.caption(tr(
+                "Great-circle distances in kilometres. These are straight lines: real road "
+                "distance is typically 20–40% longer in rural areas, and the margin is not "
+                "uniform, so it changes which route is best and not only how long it is.",
+                "مسافات الدائرة العظمى بالكيلومترات. وهي خطوط مستقيمة: ومسافة الطريق الحقيقية أطول "
+                "عادةً بـ20–40% في الريف، والفارق غير منتظم، فيغيّر أي المسارات أفضل لا طوله فقط."))
+    tab1, tab2 = st.tabs([tr("🔁 One vehicle (TSP)", "🔁 مركبة واحدة"),
+                          tr("🚛 A fleet (VRP)", "🚛 أسطول")])
+    note, meth, refs, sheets = "", "", [], {}
+    with tab1:
+        method = st.radio(tr("Method", "الطريقة"), ["auto", "exact", "heuristic"],
+                          horizontal=True, key="or_sc_r_me",
+                          format_func=lambda m: {"auto": tr("choose for me", "اختر عني"),
+                                                 "exact": tr("exact (small only)",
+                                                             "دقيق (للصغير فقط)"),
+                                                 "heuristic": tr("heuristic + bound",
+                                                                 "تقريبي + حدّ")}[m])
+        try:
+            r = su.tsp(D, method=method, start=str(g[name_col].iloc[0]))
+        except (ValueError, KeyError, TypeError) as ex_:
+            st.error(str(ex_))
+            r = None
+        if r is not None:
+            m1, m2, m3 = st.columns(3)
+            m1.metric(tr("Tour length", "طول الجولة"), f"{r['length']:,.1f}")
+            m2.metric(tr("Lower bound", "الحدّ الأدنى"), f"{r['lower bound']:,.1f}")
+            m3.metric(tr("Proved optimal?", "مُبرهَن؟"),
+                      tr("yes", "نعم") if r["proved optimal"] else f"≤ {r['gap %']:.1f}%")
+            _table(_flat(r["legs"]))
+            _sc_route_chart(g, name_col, xc, yc, [r["tour"]], tr("the tour", "الجولة"), tag="t")
+            if len(r["improvement"]):
+                with st.expander(tr("What each step of the search bought",
+                                    "ما اشترته كل خطوة من البحث")):
+                    _table(_flat(r["improvement"]))
+            for n_ in r["note"]:
+                st.info(n_)
+            note = " ".join(r["note"])
+            sheets[tr("tour", "الجولة")] = r["legs"]
+            meth, refs = _methodology("tsp", module=sur, tag="t", n=len(g), length=r["length"],
+                                      bound=r["lower bound"], gap=r["gap %"],
+                                      proved=r["proved optimal"],
+                                      stages=list(r["improvement"].itertuples(index=False,
+                                                                              name=None)))
+    with tab2:
+        c1, c2 = st.columns(2)
+        dcol = c1.selectbox(tr("Load per stop", "الحمولة لكل محطة"),
+                            [c for c in num if c not in (xc, yc)], key="or_sc_r_d")
+        cap = c2.number_input(tr("Vehicle capacity", "سعة المركبة"),
+                              value=float(max(g[dcol].max() * 2, 1.0)), min_value=0.01,
+                              key="or_sc_r_c")
+        try:
+            v = su.vrp(D, g[dcol].to_numpy(float), capacity=float(cap),
+                       depot=str(g[name_col].iloc[0]))
+        except (ValueError, KeyError, TypeError) as ex_:
+            st.error(str(ex_))
+            v = None
+        if v is not None:
+            m1, m2, m3 = st.columns(3)
+            m1.metric(tr("Vehicles used", "المركبات المستخدَمة"), str(v["vehicles used"]))
+            m2.metric(tr("Capacity alone would need", "السعة وحدها تتطلب"),
+                      str(v["minimum vehicles"]))
+            m3.metric(tr("Total distance", "المسافة الكلية"), f"{v['total']:,.1f}")
+            _table(_flat(v["table"]))
+            _sc_route_chart(g, name_col, xc, yc, v["routes"],
+                            tr("the routes", "المسارات"), tag="v",
+                            depot=str(g[name_col].iloc[0]))
+            for n_ in v["note"]:
+                st.info(n_)
+            note = (note + " " + " ".join(v["note"])).strip()
+            sheets[tr("routes", "المسارات")] = v["table"]
+            m2_, r2_ = _methodology("vrp", module=sur, tag="v", customers=len(g) - 1,
+                                    vehicles=v["vehicles used"], total=v["total"],
+                                    bound=v["lower bound"], k_min=v["minimum vehicles"],
+                                    util=float(v["table"]["utilisation %"].mean()))
+            meth = (meth + "\n\n" + m2_) if meth else m2_
+            refs = list(refs) + [x for x in r2_ if x not in refs]
+    if not sheets:
+        return
+    _insight(note)
+    _code(sur.code("vrp"), "or_sc_r_code")
+    sheets[tr("distances", "المسافات")] = D.round(3)
+    _exports(sheets, "routing", "or_sc_r", meth, refs, note,
+             tr("Routing", "التوجيه"))
+
+
+def _sc_route_chart(g, name_col, xc, yc, routes, title, tag="t", depot=None):
+    fig = go.Figure()
+    pos = {str(r[name_col]): (float(r[yc]), float(r[xc])) for _, r in g.iterrows()}
+    for k, route in enumerate(routes):
+        seq = list(route)
+        if depot is not None:
+            seq = [depot] + [s for s in seq if s != depot] + [depot]
+        elif seq and seq[0] != seq[-1]:
+            seq = seq + [seq[0]]
+        xs = [pos[s][0] for s in seq if s in pos]
+        ys = [pos[s][1] for s in seq if s in pos]
+        fig.add_scatter(x=xs, y=ys, mode="lines+markers",
+                        name=tr(f"vehicle {k + 1}", f"المركبة {k + 1}") if len(routes) > 1
+                        else title,
+                        line=dict(color=PAL[k % len(PAL)], width=2),
+                        marker=dict(size=8))
+    allx = [pos[s][0] for s in pos]
+    ally = [pos[s][1] for s in pos]
+    fig.add_scatter(x=allx, y=ally, mode="text", text=list(pos), textposition="top center",
+                    showlegend=False, textfont=dict(size=9))
+    if depot is not None and depot in pos:
+        fig.add_scatter(x=[pos[depot][0]], y=[pos[depot][1]], mode="markers",
+                        name=tr("depot", "المستودع"),
+                        marker=dict(size=16, color="#111", symbol="square"))
+    ch.style_academic(fig, title, x_title="", y_title="", rtl=is_ar())
+    fig.update_yaxes(scaleanchor="x", scaleratio=1)
+    _chart(fig, f"or_sc_r_fig_{tag}", "routes")
+
+
+def _sc_site(guided):
+    if guided:
+        st.info(tr(
+            "Five models that all choose where to build, and disagree about what 'best' means. "
+            "The p-median minimises total travel, which is the utilitarian answer and can leave "
+            "one village far out. The p-center minimises the worst distance anybody faces, which "
+            "is the equitable answer and costs more in total. Set covering asks the smallest "
+            "number of sites that puts everyone inside a radius; maximal covering asks how much "
+            "of the demand a fixed budget can reach. The uncapacitated plant problem chooses the "
+            "number of sites itself, by trading the cost of opening against the cost of "
+            "travelling. Run at least two and compare: the gap between them is the price of "
+            "whichever fairness criterion you chose, and it is a number worth putting in front of "
+            "a decision maker rather than settling silently.",
+            "خمسة أنماذج كلها تختار أين نبني، وتتخالف في معنى «الأفضل». فالوسيط-p يُصغّر إجمالي "
+            "الانتقال، وهو الجواب النفعي وقد يترك قريةً بعيدة. والمركز-p يُصغّر أسوأ مسافةٍ يواجهها "
+            "أحد، وهو الجواب العدالي ويكلّف أكثر في المجموع. والتغطية الشاملة تسأل عن أصغر عددٍ من "
+            "المواقع يُدخل الجميع في نصف قطر؛ والتغطية القصوى تسأل كم من الطلب تبلغه ميزانية "
+            "ثابتة. ومسألة المنشآت غير المقيَّدة بالسعة تختار عدد المواقع بنفسها، مقايضةً بين كلفة "
+            "الفتح وكلفة الانتقال. فشغّل اثنين على الأقل وقارن: فالفرق بينهما هو ثمن معيار العدالة "
+            "الذي اخترتَه، وهو رقمٌ يستحق أن يوضع أمام صانع القرار لا أن يُحسَم صمتاً."))
+    dd, dem, fx = smp.collection_sites_demo()
+    g = _grid(dd.reset_index(names=tr("client", "العميل")), "or_sc_s_m", height=300,
+              label=tr("Distance from each client (rows) to each candidate site (columns).",
+                       "المسافة من كل عميل (صفوف) إلى كل موقعٍ مرشّح (أعمدة)."))
+    cid = g.columns[0]
+    D = g.set_index(cid)
+    D = D[[c for c in D.columns if pd.api.types.is_numeric_dtype(D[c])]]
+    if D.empty:
+        st.error(tr("No numeric distance columns.", "لا أعمدة مسافاتٍ عددية."))
+        return
+    kind = st.selectbox(tr("Model", "الأنموذج"),
+                        ["p-median", "p-center", "set-covering", "maximal-covering", "uflp"],
+                        key="or_sc_s_k",
+                        format_func=lambda k: {
+                            "p-median": tr("p-median — least total travel",
+                                           "الوسيط-p — أقل انتقالٍ كلي"),
+                            "p-center": tr("p-center — least worst distance",
+                                           "المركز-p — أقل أسوأ مسافة"),
+                            "set-covering": tr("set covering — fewest sites to reach everyone",
+                                               "التغطية الشاملة — أقل المواقع لبلوغ الجميع"),
+                            "maximal-covering": tr("maximal covering — most demand on a budget",
+                                                   "التغطية القصوى — أكبر طلبٍ بميزانية"),
+                            "uflp": tr("plant location — it chooses how many",
+                                       "تحديد المنشآت — يختار العدد بنفسه")}[k])
+    c1, c2 = st.columns(2)
+    p = rad = None
+    if kind in ("p-median", "p-center", "maximal-covering"):
+        p = c1.number_input(tr("How many sites", "كم موقعاً"), 1, max(len(D.columns), 1),
+                            min(2, len(D.columns)), key="or_sc_s_p")
+    if kind in ("set-covering", "maximal-covering"):
+        rad = c2.number_input(tr("Acceptable distance", "المسافة المقبولة"),
+                              value=float(np.percentile(D.to_numpy(), 35).round(0)),
+                              min_value=0.01, key="or_sc_s_r")
+    wt = None
+    if kind != "set-covering":
+        use_w = st.checkbox(tr("Weight clients by demand", "رجّح العملاء بالطلب"), True,
+                            key="or_sc_s_w")
+        if use_w:
+            wt = dem.reindex(D.index).fillna(float(dem.mean())).to_numpy(float)
+    fixed = fx.reindex(D.columns).fillna(float(fx.mean())).to_numpy(float) \
+        if kind == "uflp" else None
+    try:
+        r = su.location(D, p=int(p) if p else None, kind=kind, demand=wt, radius=rad, fixed=fixed)
+    except (ValueError, KeyError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    asg = r["assignment"]
+    worst = float(r.get("max distance", asg["distance"].max()))
+    mean = float(np.average(asg["distance"],
+                            weights=asg["demand"] if "demand" in asg else None))
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Sites opened", "المواقع المفتوحة"), str(len(r["opened"])))
+    m2.metric(r["objective name"], f"{r['objective']:,.1f}")
+    m3.metric(tr("Worst distance", "أسوأ مسافة"), f"{worst:,.1f}")
+    m4.metric(tr("Average distance", "متوسط المسافة"), f"{mean:,.1f}",
+              delta=f"{r['coverage %']:.1f}%" if "coverage %" in r else None,
+              delta_color="off")
+    st.success(tr("Opened: ", "المفتوح: ") + "، ".join(map(str, r["opened"])))
+    _table(_flat(asg))
+    _sc_site_chart(r, D, worst, rad)
+    if kind in ("p-median", "p-center"):
+        with st.expander(tr("The price of equity — both objectives side by side",
+                            "ثمن العدالة — الدالتان جنباً إلى جنب")):
+            try:
+                a = su.location(D, p=int(p), kind="p-median", demand=wt)
+                b = su.location(D, p=int(p), kind="p-center", demand=wt)
+                cmp_ = pd.DataFrame({
+                    tr("objective", "الدالة"): [tr("least total", "أقل إجمالي"),
+                                                tr("least worst", "أقل أسوأ")],
+                    tr("opened", "المفتوح"): [", ".join(map(str, a["opened"])),
+                                              ", ".join(map(str, b["opened"]))]})
+                ta = float(a["assignment"]["weighted distance"].sum())
+                tb = float(b["assignment"]["weighted distance"].sum())
+                wa, wb = float(a["max distance"]), float(b["max distance"])
+                cmp_[tr("total travel", "الانتقال الكلي")] = [ta, tb]
+                cmp_[tr("worst distance", "أسوأ مسافة")] = [wa, wb]
+                _table(_flat(cmp_))
+                extra = 100 * (tb - ta) / max(ta, 1e-9)
+                saved = 100 * (wa - wb) / max(wa, 1e-9)
+                st.caption(tr(
+                    f"Equity costs {extra:.1f}% more total travel and cuts the worst distance by "
+                    f"{saved:.1f}%. Neither number is the right answer; the choice between them is "
+                    "a judgement about who bears the inconvenience, and it belongs to the decision "
+                    "maker and not to the model.",
+                    f"تكلّف العدالة {extra:.1f}% زيادةً في الانتقال الكلي وتخفض أسوأ مسافة بـ"
+                    f"{saved:.1f}%. ولا أحد الرقمين هو الجواب الصحيح؛ فالاختيار بينهما حكمٌ على من "
+                    "يتحمّل المشقة، وهو لصانع القرار لا للأنموذج."))
+            except (ValueError, KeyError, TypeError):
+                st.caption(tr("The comparison could not be run on this data.",
+                              "لم يتسنَّ إجراء المقارنة على هذه البيانات."))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("location", module=sur, tag="s", kind=kind,
+                              opened=list(r["opened"]), sites=len(D.columns),
+                              clients=len(D.index), objective=r["objective"],
+                              obj_name=r["objective name"], worst=worst, average=mean,
+                              coverage=r.get("coverage %"))
+    _code(sur.code("location"), "or_sc_s_code")
+    _exports({tr("assignment", "التخصيص"): r["assignment"],
+              tr("distances", "المسافات"): D.round(3)}, "location", "or_sc_s", meth, refs, note,
+             tr("Facility location", "تحديد المواقع"))
+
+
+def _sc_site_chart(r, D, worst, rad):
+    a = r["assignment"]
+    fig = go.Figure()
+    sites = list(dict.fromkeys(a.iloc[:, 1]))
+    for k, s in enumerate(sites):
+        m = a.iloc[:, 1] == s
+        fig.add_bar(y=a.loc[m].iloc[:, 0].astype(str), x=a.loc[m].iloc[:, 2],
+                    name=str(s), orientation="h", marker_color=PAL[k % len(PAL)])
+    if rad is not None:
+        fig.add_vline(x=float(rad), line=dict(color="#c0392b", dash="dash"),
+                      annotation_text=tr("acceptable", "المقبول"))
+    fig.add_vline(x=float(worst), line=dict(color="#111", dash="dot"),
+                  annotation_text=tr("worst", "الأسوأ"))
+    ch.style_academic(fig, tr("Each client and the site that serves it",
+                              "كل عميل والموقع الذي يخدمه"),
+                      x_title=tr("distance", "المسافة"), y_title="", rtl=is_ar())
+    fig.update_layout(height=max(320, 22 * len(a)))
+    _chart(fig, "or_sc_s_fig", "location")
+
+
+def _sc_lot(guided):
+    if guided:
+        st.info(tr(
+            "How much to produce in each period, and when to produce nothing at all. The economic "
+            "order quantity is the familiar answer and it is the wrong tool here, for a structural "
+            "reason rather than a numerical one: it assumes demand arrives as a steady stream, so "
+            "it cannot see that producing just before a peak is cheap and just after one is "
+            "expensive. Where demand is a harvest or a contract schedule, that assumption fails "
+            "exactly where the money is. Wagner and Whitin solved the uneven case exactly, and "
+            "their insight is that a production run always covers whole periods and never part of "
+            "one — so only the cut points have to be searched, and an exact answer becomes cheap.",
+            "كم نُنتج في كل فترة، ومتى لا نُنتج شيئاً البتة. والكمية الاقتصادية للطلب هي الجواب "
+            "المألوف وهي الأداة الخاطئة هنا، لسببٍ بنيوي لا عددي: فهي تفترض أن الطلب يصل تياراً "
+            "ثابتاً، فلا ترى أن الإنتاج قُبيل الذروة رخيص وبُعيدها غالٍ. وحيث يكون الطلب حصاداً أو "
+            "جدول تعاقد يخفق ذلك الافتراض في الموضع الذي فيه المال بالضبط. وقد حلّ فاجنر وويتن "
+            "الحالة غير المنتظمة بالضبط، ومُلتَقطهما أن دفعة الإنتاج تغطي دائماً فتراتٍ كاملة ولا "
+            "تغطي جزءاً من فترة — فلا يلزم إلا البحث في نقاط القطع، فيصير الجواب الدقيق رخيصاً."))
+    g = _grid(smp.seasonal_demand_demo(), "or_sc_l_m", height=300,
+              label=tr("One row per period, in order.", "صفٌّ لكل فترة، بالترتيب."))
+    num = [c for c in g.columns if pd.api.types.is_numeric_dtype(g[c])]
+    txt = [c for c in g.columns if c not in num]
+    if not num:
+        st.error(tr("No numeric demand column.", "لا عمود طلبٍ عددي."))
+        return
+    c1, c2, c3 = st.columns(3)
+    dcol = c1.selectbox(tr("Demand", "الطلب"), num, key="or_sc_l_d")
+    setup = c2.number_input(tr("Cost of a production run", "كلفة دفعة الإنتاج"), value=900.0,
+                            min_value=0.0, key="or_sc_l_s")
+    hold = c3.number_input(tr("Holding cost per unit per period", "كلفة تخزين الوحدة في الفترة"),
+                           value=3.0, min_value=0.0, key="or_sc_l_h")
+    c4, c5 = st.columns(2)
+    unit = c4.number_input(tr("Unit production cost (optional)", "كلفة إنتاج الوحدة (اختياري)"),
+                           value=0.0, min_value=0.0, key="or_sc_l_u")
+    use_cap = c5.checkbox(tr("Impose a capacity per period", "افرض سعةً للفترة"), False,
+                          key="or_sc_l_cc")
+    cap = None
+    if use_cap:
+        cap = c5.number_input(tr("Capacity", "السعة"), value=float(g[dcol].max()),
+                              min_value=0.01, key="or_sc_l_cv")
+    try:
+        r = su.wagner_whitin(g[dcol], setup=float(setup), holding=float(hold),
+                             unit_cost=float(unit), capacity=cap,
+                             periods=g[txt[0]] if txt else None)
+    except (ValueError, KeyError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    m1, m2, m3, m4 = st.columns(4)
+    cost = float(r["total"])
+    m1.metric(tr("Total cost", "الكلفة الكلية"), f"{cost:,.0f}")
+    m2.metric(tr("Production runs", "دفعات الإنتاج"), f"{r['setups']} / {len(g)}")
+    m3.metric(tr("Peak stock", "ذروة المخزون"), f"{r['table']['closing stock'].max():,.0f}")
+    best_rule = float(r["comparison"]["cost"].iloc[1:].min())
+    m4.metric(tr("Saved vs the best rule of thumb", "التوفير على أفضل قاعدة"),
+              f"{best_rule - cost:,.0f}",
+              delta=f"{100 * (best_rule - cost) / max(best_rule, 1e-9):.1f}%")
+    _table(_flat(r["table"]))
+    _sc_lot_chart(r)
+    with st.expander(tr("Against the rules of thumb", "في مقابل القواعد الشائعة")):
+        _table(_flat(r["comparison"]))
+        st.caption(tr(
+            "Lot-for-lot produces to order every period and pays every setup; one big run pays a "
+            "single setup and carries the stock all year. The exact plan is not a compromise "
+            "between them — it produces in exactly the periods where the saved holding outweighs "
+            "the extra setup, which no rule of thumb can locate without looking at the demand.",
+            "الإنتاج حسب الطلب يُنتج كل فترة ويدفع كل تجهيز؛ والدفعة الواحدة تدفع تجهيزاً واحداً "
+            "وتحمل المخزون العام كله. والخطة الدقيقة ليست وسطاً بينهما — بل تُنتج في الفترات التي "
+            "يرجح فيها التخزين الموفَّر على التجهيز الزائد بالضبط، وهو ما لا تستطيع قاعدةٌ شائعة "
+            "تحديده دون النظر في الطلب."))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("lotsize", module=sur, tag="l", periods=len(g), setups=r["setups"],
+                              cost=cost, alt_cost=best_rule,
+                              saving=best_rule - cost, capacity=cap)
+    _code(sur.code("lotsize"), "or_sc_l_code")
+    _exports({tr("plan", "الخطة"): r["table"],
+              tr("comparison", "المقارنة"): r["comparison"]}, "lotsizing", "or_sc_l", meth, refs,
+             note, tr("Dynamic lot-sizing", "تحديد حجم الدفعة الدينامي"))
+
+
+def _sc_lot_chart(r):
+    t = r["table"]
+    per = t.iloc[:, 0].astype(str)
+    fig = go.Figure()
+    fig.add_bar(x=per, y=t["demand"], name=tr("demand", "الطلب"), marker_color="#b0b7c3")
+    fig.add_bar(x=per, y=t["produce"], name=tr("produce", "الإنتاج"), marker_color=PAL[0])
+    fig.add_scatter(x=per, y=t["closing stock"], name=tr("stock carried", "المخزون المحمول"),
+                    mode="lines+markers", line=dict(color=PAL[2], width=2), yaxis="y2")
+    ch.style_academic(fig, tr("The plan: when to run, and what it carries",
+                              "الخطة: متى نُنتج وما تحمله"),
+                      x_title=tr("period", "الفترة"), y_title=tr("units", "الوحدات"), rtl=is_ar())
+    fig.update_layout(barmode="group",
+                      yaxis2=dict(title=tr("stock", "المخزون"), overlaying="y", side="right",
+                                  showgrid=False))
+    _chart(fig, "or_sc_l_fig", "lotsize")
+
+
+def _sc_sched(guided):
+    if guided:
+        st.info(tr(
+            "Sequencing jobs through machines. A flow shop sends every job down the same path — "
+            "wash, grade, pack — and for exactly two machines Johnson's rule gives the proved "
+            "optimum with no search at all. Three machines break the argument and the problem "
+            "becomes NP-hard; that boundary is sharp and worth knowing before promising an optimal "
+            "schedule for a real line. A job shop lets each job take its own route, which is where "
+            "the difficulty lives: every pair of jobs on every machine is a separate yes-or-no "
+            "about who goes first. Both pages report a lower bound, so an unproved answer carries "
+            "the room left beside it rather than being called optimal.",
+            "ترتيب المهامّ على الآلات. ورشة التدفق تُرسل كل مهمة في المسار نفسه — غسلٌ فتدريجٌ "
+            "فتعبئة — ولآلتين بالضبط تعطي قاعدة جونسون الأمثلَ المبرهَن دون بحثٍ البتة. وثلاث آلات "
+            "تكسر الحجة فتصير المسألة صعبة من الصنف NP؛ وذلك حدٌّ حادّ يستحق معرفته قبل الوعد "
+            "بجدولٍ أمثل لخط إنتاجٍ حقيقي. وورشة المهامّ تدع كل مهمة تسلك مسارها، وهناك تسكن "
+            "الصعوبة: فكل زوج مهامّ على كل آلة سؤال نعم-أو-لا منفصل عن الأسبق. وكلتا الصفحتين "
+            "تُعلن حدّاً أدنى، فيحمل الجوابُ غير المبرهَن الفسحةَ الباقية بجانبه لا أن يُسمّى أمثل."))
+    tab1, tab2 = st.tabs([tr("➡️ One path (flow shop)", "➡️ مسار واحد"),
+                          tr("🔀 Each its own path (job shop)", "🔀 لكلٍّ مساره")])
+    flow, routes, durations = smp.packing_line_demo()
+    with tab1:
+        g = _grid(pd.DataFrame(flow, columns=[tr("wash", "غسل"), tr("grade", "تدريج"),
+                                              tr("pack", "تعبئة")]),
+                  "or_sc_h_m", height=280,
+                  label=tr("One row per job, one column per machine, in the order they are used.",
+                           "صفٌّ لكل مهمة، وعمودٌ لكل آلة، بترتيب استخدامها."))
+        P = g[[c for c in g.columns if pd.api.types.is_numeric_dtype(g[c])]]
+        method = st.radio(tr("Method", "الطريقة"), ["auto", "johnson", "neh", "exact"],
+                          horizontal=True, key="or_sc_h_me",
+                          format_func=lambda m: {"auto": tr("choose for me", "اختر عني"),
+                                                 "johnson": tr("Johnson (2 machines)",
+                                                               "جونسون (آلتان)"),
+                                                 "neh": tr("NEH insertion", "إدراج NEH"),
+                                                 "exact": tr("enumerate (small only)",
+                                                             "تعداد (للصغير فقط)")}[m])
+        try:
+            r = su.flow_shop(P, method=method)
+        except (ValueError, KeyError, TypeError) as ex_:
+            st.error(str(ex_))
+            r = None
+        if r is not None:
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric(tr("Makespan", "زمن الإنجاز"), f"{r['makespan']:,.1f}")
+            m2.metric(tr("Lower bound", "الحدّ الأدنى"), f"{r['lower bound']:,.1f}")
+            gap = 100 * (r["makespan"] - r["lower bound"]) / max(r["lower bound"], 1e-9)
+            idle_pct = 100 * r["idle"] / max(r["makespan"] * P.shape[1], 1e-9)
+            m3.metric(tr("Proved optimal?", "مُبرهَن؟"),
+                      tr("yes", "نعم") if r["proved optimal"] else f"≤ {gap:.1f}%")
+            m4.metric(tr("Machine idle time", "زمن عطالة الآلات"),
+                      f"{r['idle']:,.1f}", delta=f"{idle_pct:.0f}%", delta_color="inverse")
+            st.success(tr("Order: ", "الترتيب: ") + " → ".join(map(str, r["order"])))
+            _sc_gantt(r["gantt"], tr("The line, machine by machine", "الخط، آلةً آلة"), "h")
+            _table(_flat(r["gantt"]))
+            for n_ in r["note"]:
+                st.info(n_)
+            note = " ".join(r["note"])
+            _insight(note)
+            meth, refs = _methodology("flowshop", module=sur, tag="h", jobs=len(P),
+                                      machines=P.shape[1], makespan=r["makespan"],
+                                      bound=r["lower bound"], proved=r["proved optimal"],
+                                      method=r["method"], idle=r["idle"], idle_pct=idle_pct)
+            _code(sur.code("flowshop"), "or_sc_h_code")
+            _exports({tr("schedule", "الجدول"): r["gantt"]}, "flowshop", "or_sc_h", meth, refs,
+                     note, tr("Flow shop", "ورشة التدفق"))
+    with tab2:
+        st.caption(tr(
+            "Each row is a job: the machines it visits, in order, and how long it spends on each. "
+            "Machines are numbered from 1.",
+            "كل صفٍّ مهمة: الآلات التي تزورها بالترتيب، والمدة على كل منها. والآلات مرقّمة من 1."))
+        rt = _grid(pd.DataFrame({tr("route", "المسار"): [" ".join(str(k + 1) for k in r_)
+                                                         for r_ in routes],
+                                 tr("durations", "المدد"): [" ".join(str(int(x)) for x in row)
+                                                            for row in durations]}),
+                   "or_sc_j_m", height=220)
+        try:
+            R = [[int(k) - 1 for k in str(s).split()] for s in rt.iloc[:, 0]]
+            P2 = [[float(x) for x in str(s).split()] for s in rt.iloc[:, 1]]
+        except ValueError:
+            st.error(tr("Routes and durations must be whole numbers separated by spaces.",
+                        "المسارات والمدد أعدادٌ مفصولة بمسافات."))
+            return
+        lim = st.slider(tr("Seconds to search", "ثواني البحث"), 5, 120, 30, key="or_sc_j_t")
+        try:
+            j = su.job_shop(R, P2, time_limit=int(lim))
+        except (ValueError, KeyError, TypeError) as ex_:
+            st.error(str(ex_))
+            return
+        m1, m2, m3 = st.columns(3)
+        m1.metric(tr("Makespan", "زمن الإنجاز"), f"{j['makespan']:,.1f}")
+        m2.metric(tr("Lower bound", "الحدّ الأدنى"), f"{j['lower bound']:,.1f}")
+        jgap = 100 * (j["makespan"] - j["lower bound"]) / max(j["lower bound"], 1e-9)
+        nmach = max(max(x) for x in R) + 1
+        nbin = nmach * len(R) * (len(R) - 1) // 2
+        m3.metric(tr("Proved optimal?", "مُبرهَن؟"),
+                  tr("yes", "نعم") if j["proved optimal"] else f"≤ {jgap:.1f}%")
+        _sc_gantt(j["gantt"], tr("The shop, machine by machine", "الورشة، آلةً آلة"), "j")
+        _table(_flat(j["gantt"]))
+        for n_ in j["note"]:
+            st.info(n_)
+        note = " ".join(j["note"])
+        _insight(note)
+        meth, refs = _methodology("jobshop", module=sur, tag="j", jobs=len(R),
+                                  machines=nmach, makespan=j["makespan"],
+                                  bound=j["lower bound"], proved=j["proved optimal"],
+                                  binaries=nbin)
+        _code(sur.code("jobshop"), "or_sc_j_code")
+        _exports({tr("schedule", "الجدول"): j["gantt"]}, "jobshop", "or_sc_j", meth, refs, note,
+                 tr("Job shop", "ورشة المهامّ"))
+
+
+def _sc_gantt(gt, title, tag):
+    fig = go.Figure()
+    machines = list(dict.fromkeys(gt["machine"]))
+    jobs = list(dict.fromkeys(gt["job"]))
+    for _, row in gt.iterrows():
+        k = jobs.index(row["job"])
+        fig.add_shape(type="rect", x0=float(row["start"]), x1=float(row["finish"]),
+                      y0=machines.index(row["machine"]) - 0.36,
+                      y1=machines.index(row["machine"]) + 0.36,
+                      fillcolor=PAL[k % len(PAL)], line=dict(color="white", width=1),
+                      layer="below")
+        fig.add_annotation(x=(float(row["start"]) + float(row["finish"])) / 2,
+                           y=machines.index(row["machine"]), text=str(row["job"]),
+                           showarrow=False, font=dict(size=9, color="white"))
+    fig.add_scatter(x=[float(gt["finish"].max())], y=[0], mode="markers",
+                    marker=dict(opacity=0), showlegend=False)
+    ch.style_academic(fig, title, x_title=tr("time", "الزمن"), y_title="", rtl=is_ar())
+    fig.update_yaxes(tickmode="array", tickvals=list(range(len(machines))),
+                     ticktext=[str(m) for m in machines], range=[-0.6, len(machines) - 0.4])
+    fig.update_xaxes(range=[0, float(gt["finish"].max()) * 1.02])
+    fig.update_layout(height=max(280, 60 * len(machines)))
+    _chart(fig, f"or_sc_{tag}_fig", "gantt")
+
+
+def _sc_policy(guided):
+    if guided:
+        st.info(tr(
+            "Two models in which somebody else decides. The bi-level model puts a subsidy, a tax "
+            "or an administered price where it actually sits — in the farmer's objective, not as a "
+            "constraint on the farmer's behaviour. Modelling it as a constraint assumes the "
+            "response, and the whole purpose of a subsidy is to change what farmers choose to "
+            "grow, so a model that holds the cropping pattern fixed cannot evaluate it. The "
+            "network design model opens facilities and routes quantities at the same time, which "
+            "is the right shape for anything divisible: a market can draw from two stores at "
+            "once, and the question is how much from each.",
+            "أنموذجان يقرّر فيهما شخصٌ آخر. فالأنموذج ذو المستويين يضع الدعم أو الضريبة أو السعر "
+            "المُدار في موضعه الحقيقي — في دالة المزارع الهدفية، لا قيداً على سلوكه. ونمذجته قيداً "
+            "تفترض الاستجابة، وغرض الدعم كله تغيير ما يختار المزارعون زراعته، فنموذجٌ يُثبّت النمط "
+            "الزراعي لا يستطيع تقييمه. وأنموذج تصميم الشبكة يفتح المنشآت ويوجّه الكميات في الوقت "
+            "نفسه، وهي الصيغة الصحيحة لكل ما هو قابل للقسمة: فالسوق قد يسحب من مخزنين معاً، "
+            "والسؤال كم من كلٍّ منهما."))
+    tab1, tab2 = st.tabs([tr("🏛️ A policy and its response", "🏛️ سياسةٌ واستجابتها"),
+                          tr("🏭 Where to build and what to ship", "🏭 أين نبني وماذا نشحن")])
+    with tab1:
+        pol = smp.crop_policy_demo()
+        g = _grid(pd.DataFrame({tr("crop", "المحصول"): pol["names"],
+                                tr("margin per feddan", "الهامش للفدان"): pol["follower_obj"],
+                                tr("land per feddan", "الأرض للفدان"): pol["A"][0],
+                                tr("water per feddan", "المياه للفدان"): pol["A"][1],
+                                tr("the leader values", "القائد يُقدّر"): pol["leader_values"],
+                                tr("subsidy applies", "الدعم يُطبَّق"): pol["leader_cost"]}),
+                  "or_sc_p_m", height=200,
+                  label=tr("One row per crop. The last two columns say what the leader is trying "
+                           "to raise and what the instrument is paid on.",
+                           "صفٌّ لكل محصول. والعمودان الأخيران يبيّنان ما يسعى القائد لرفعه وما "
+                           "تُدفع الأداة عليه."))
+        c1, c2, c3 = st.columns(3)
+        land = c1.number_input(tr("Land available", "الأرض المتاحة"), value=float(pol["b"][0]),
+                               min_value=0.01, key="or_sc_p_b1")
+        water = c2.number_input(tr("Water available", "المياه المتاحة"), value=float(pol["b"][1]),
+                                min_value=0.01, key="or_sc_p_b2")
+        hi = c3.number_input(tr("Largest instrument considered", "أكبر قيمةٍ للأداة"),
+                             value=float(pol["policy_range"][1]), min_value=0.01,
+                             key="or_sc_p_hi")
+        steps = st.slider(tr("Grid resolution", "دقة الشبكة"), 21, 401, 97, step=4,
+                          key="or_sc_p_st")
+        try:
+            num = [c for c in g.columns if pd.api.types.is_numeric_dtype(g[c])]
+            r = su.bilevel(leader_values=g[num[3]].to_numpy(float),
+                           follower_obj=g[num[0]].to_numpy(float),
+                           A=[g[num[1]].to_numpy(float), g[num[2]].to_numpy(float)],
+                           b=[float(land), float(water)],
+                           policy_range=(0.0, float(hi)), steps=int(steps),
+                           leader_cost=g[num[4]].to_numpy(float),
+                           names=[str(x) for x in g.iloc[:, 0]])
+        except (ValueError, KeyError, TypeError) as ex_:
+            st.error(str(ex_))
+            r = None
+        if r is not None:
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric(tr("Best instrument", "أفضل قيمةٍ للأداة"), f"{r['policy']:,.2f}")
+            m2.metric(tr("Leader's objective", "دالة القائد"),
+                      f"{r['best']['leader objective']:,.1f}")
+            m3.metric(tr("Public cost", "الكلفة العامة"),
+                      f"{r['best']['public cost']:,.1f}")
+            m4.metric(tr("Behaviour changes at", "يتغير السلوك عند"),
+                      str(len(r["switch points"])) + tr(" point(s)", " نقطة"))
+            _sc_policy_chart(r)
+            if r["switch points"]:
+                st.warning(tr(
+                    "The response is a step function, not a slope. The plan switches at "
+                    + "، ".join(f"{s:.2f}" for s in r["switch points"]) +
+                    " and nothing happens between those points. An elasticity estimated between "
+                    "two steps is zero and one estimated across a step is enormous, and neither "
+                    "describes the policy.",
+                    "الاستجابة دالة درجية لا ميل. تنقلب الخطة عند "
+                    + "، ".join(f"{s:.2f}" for s in r["switch points"]) +
+                    " ولا يحدث شيء بين تلك النقاط. ومرونةٌ تُقدَّر بين درجتين تساوي صفراً، وأخرى "
+                    "عبر درجة تساوي رقماً هائلاً، ولا واحدة منهما تصف السياسة."))
+            else:
+                st.warning(tr(
+                    "The plan never changes anywhere in the range considered. The instrument is a "
+                    "transfer, not an incentive: it moves money without moving behaviour. That "
+                    "may be the intention, but it should be stated rather than discovered.",
+                    "لا تتغير الخطة في أي موضعٍ من المدى المنظور. فالأداة تحويلٌ لا حافز: تُحرّك "
+                    "المال ولا تُحرّك السلوك. وقد يكون ذلك هو المقصود، لكن ينبغي قوله لا اكتشافه."))
+            _table(_flat(r["curve"]))
+            for n_ in r["note"]:
+                st.info(n_)
+            note = " ".join(r["note"])
+            _insight(note)
+            flat = any((b_ - a_) > 0.33 * float(hi) for a_, b_ in
+                       zip([0.0] + list(r["switch points"]),
+                           list(r["switch points"]) + [float(hi)]))
+            meth, refs = _methodology("bilevel", module=sur, tag="p", policy=r["policy"],
+                                      leader=float(r["best"]["leader objective"]),
+                                      cost=float(r["best"]["public cost"]),
+                                      switches=r["switch points"], flat=flat)
+            _code(sur.code("bilevel"), "or_sc_p_code")
+            _exports({tr("response", "الاستجابة"): r["curve"]}, "bilevel", "or_sc_p", meth, refs,
+                     note, tr("Bi-level policy", "سياسة ذات مستويين"))
+    with tab2:
+        nd = smp.supply_network_demo()
+        pl = _grid(pd.DataFrame({tr("plant", "المنشأة"): nd["plants"],
+                                 tr("fixed cost", "الكلفة الثابتة"): nd["fixed"],
+                                 tr("capacity", "السعة"): nd["capacity"]}),
+                   "or_sc_d_p", height=180,
+                   label=tr("The candidate facilities.", "المنشآت المرشّحة."))
+        mk = _grid(pd.DataFrame({tr("market", "السوق"): nd["markets"],
+                                 tr("demand", "الطلب"): nd["demand"]}),
+                   "or_sc_d_k", height=200, label=tr("The markets.", "الأسواق."))
+        cst = _grid(pd.DataFrame(nd["supply_cost"], columns=nd["markets"]), "or_sc_d_c",
+                    height=180, label=tr("Cost of shipping one unit, plant by market.",
+                                         "كلفة شحن الوحدة، منشأةً في سوق."))
+        try:
+            r = su.network_design(
+                fixed=pl.iloc[:, 1].to_numpy(float), capacity=pl.iloc[:, 2].to_numpy(float),
+                supply_cost=cst[[c for c in cst.columns
+                                 if pd.api.types.is_numeric_dtype(cst[c])]].to_numpy(float),
+                demand=mk.iloc[:, 1].to_numpy(float),
+                plants=[str(x) for x in pl.iloc[:, 0]], markets=[str(x) for x in mk.iloc[:, 0]])
+        except (ValueError, KeyError, TypeError) as ex_:
+            st.error(str(ex_))
+            return
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric(tr("Opened", "المفتوح"), f"{len(r['opened'])} / {len(pl)}")
+        m2.metric(tr("Total cost", "الكلفة الكلية"), f"{r['total']:,.0f}")
+        m3.metric(tr("Fixed", "ثابتة"), f"{r['fixed']:,.0f}",
+                  delta=f"{100 * r['fixed'] / max(r['total'], 1e-9):.0f}%")
+        m4.metric(tr("Transport", "النقل"), f"{r['transport']:,.0f}",
+                  delta=f"{100 * r['transport'] / max(r['total'], 1e-9):.0f}%")
+        st.success(tr("Opened: ", "المفتوح: ") + "، ".join(map(str, r["opened"])))
+        _table(_flat(r["table"]))
+        _sc_design_chart(r)
+        with st.expander(tr("The shipping plan", "خطة الشحن")):
+            _table(_flat(r["flows"]))
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        _insight(note)
+        t_ = r["table"]
+        open_rows = t_[t_["open"].astype(bool)] if "open" in t_ else t_
+        slack = float((open_rows["capacity"] - open_rows["shipped"]).sum())
+        opencap = float(open_rows["capacity"].sum())
+        meth, refs = _methodology("design", module=sur, tag="d", opened=len(r["opened"]),
+                                  total_sites=len(pl), cost=r["total"], fixed=r["fixed"],
+                                  transport=r["transport"], slack=slack,
+                                  slack_pct=100 * slack / max(opencap, 1e-9))
+        _code(sur.code("design"), "or_sc_d_code")
+        _exports({tr("facilities", "المنشآت"): r["table"],
+                  tr("flows", "التدفقات"): r["flows"]}, "network_design", "or_sc_d", meth, refs,
+                 note, tr("Network design", "تصميم الشبكة"))
+
+
+def _sc_policy_chart(r):
+    c = r["curve"]
+    crops = [x for x in c.columns if x not in ("policy", "leader objective", "follower objective",
+                                               "public cost", "value per pound spent")]
+    fig = go.Figure()
+    for k, cr in enumerate(crops):
+        fig.add_scatter(x=c["policy"], y=c[cr], name=str(cr), mode="lines",
+                        line=dict(color=PAL[k % len(PAL)], width=2, shape="hv"))
+    for s in r["switch points"]:
+        fig.add_vline(x=float(s), line=dict(color="#c0392b", dash="dash"))
+    fig.add_vline(x=float(r["policy"]), line=dict(color="#111", dash="dot"),
+                  annotation_text=tr("chosen", "المختار"))
+    ch.style_academic(fig, tr("How the farm responds — a step, not a slope",
+                              "كيف تستجيب المزرعة — درجةٌ لا ميل"),
+                      x_title=tr("instrument", "الأداة"), y_title=tr("area", "المساحة"),
+                      rtl=is_ar())
+    _chart(fig, "or_sc_p_fig", "bilevel")
+
+
+def _sc_design_chart(r):
+    t = r["table"]
+    fig = go.Figure()
+    fig.add_bar(x=t["plant"].astype(str), y=t["shipped"], name=tr("shipped", "المشحون"),
+                marker_color=PAL[0])
+    fig.add_bar(x=t["plant"].astype(str), y=(t["capacity"] - t["shipped"]).clip(lower=0),
+                name=tr("spare capacity", "السعة الفائضة"), marker_color="#d5d9e0")
+    ch.style_academic(fig, tr("What each open facility carries, and what it does not",
+                              "ما تحمله كل منشأةٍ مفتوحة وما لا تحمله"),
+                      x_title="", y_title=tr("units", "الوحدات"), rtl=is_ar())
+    fig.update_layout(barmode="stack")
+    _chart(fig, "or_sc_d_fig", "design")
