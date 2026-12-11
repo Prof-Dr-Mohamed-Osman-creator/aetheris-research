@@ -42,11 +42,11 @@ def _on_lang_change():
     set_language(st.session_state["lang_select"])
 
 
-WINGS = ["home", "data_hub", "descriptive", "inferential", "experiments", "psychometrics", "econometrics", "forecasting", "applied", "impact",
+WINGS = ["home", "data_hub", "descriptive", "inferential", "experiments", "psychometrics", "econometrics", "forecasting", "applied", "impact", "appraisal",
          "operations", "reports", "assistant", "dashboard", "academy", "community"]
 WING_ICONS = {"home": "🏠", "data_hub": "📥", "descriptive": "📋", "inferential": "🧪", "experiments": "🔬",
               "psychometrics": "🧠",
-              "econometrics": "📐", "forecasting": "🔮", "applied": "🌾", "impact": "🧭", "assistant": "🤖", "dashboard": "🏛️", "operations": "⚙️", "reports": "📄", "academy": "🎓", "community": "💬"}
+              "econometrics": "📐", "forecasting": "🔮", "applied": "🌾", "impact": "🧭", "appraisal": "💰", "assistant": "🤖", "dashboard": "🏛️", "operations": "⚙️", "reports": "📄", "academy": "🎓", "community": "💬"}
 
 # ------------------------------------------
 # Sidebar - Language + Navigation
@@ -186,6 +186,41 @@ if page == "home":
             "السياسات (التجارب العشوائية والمتغيرات الأداتية وفرق الفروق المتدرج لكالاواي-سانت آنا وسن-أبراهام والضابط التركيبي وSDiD "
             "وانقطاع الانحدار والمطابقة والترجيح)؛ واقتصاد المناخ (درجات الأيام ونماذج الحرارة والإنتاجية والمنهج الريكاردي ودالة الضرر "
             "وتكلفة الكربون وSTIRPAT ومنحنى كوزنتس البيئي وفك الارتباط وتفكيك LMDI).")),
+        ("💰", tr("Project Appraisal & Finance", "تقييم المشروعات والتحليل المالي"),
+         tr("Whether a project is worth doing, with the convention attached to every measure: "
+            "net present value under end-of-period or mid-period discounting; **every** real "
+            "internal rate of return rather than the first one a search finds, because the rate "
+            "is a polynomial root and a project with a later outlay can have several — in which "
+            "case the output says the measure does not apply; the modified rate of return, "
+            "unique because it states its reinvestment assumption; the benefit-cost ratio under "
+            "both the gross and the net convention, which differ and can rank projects in "
+            "opposite orders while net present value does not move; payback and discounted "
+            "payback, with the tail they both discard named; projects ranked three ways so the "
+            "conflict between value and rate of return is visible rather than a footnote, and "
+            "value per unit of outlay when capital is rationed; sensitivity ranked by "
+            "elasticity, switching values verified by substitution, and Monte Carlo risk whose "
+            "headline is the probability of loss and whose variance is checked against its "
+            "analytic expression; economic analysis with every conversion factor on the page, a "
+            "shadow wage that accounts for peak-season labour, and a shadow exchange rate with "
+            "its standard conversion factor; and loan amortisation — level, equal-principal and "
+            "interest-only, with grace, capitalisation and balloons, every schedule checked "
+            "against four identities including the present-value one that catches a schedule "
+            "which closes at zero and is still mispriced.",
+            "هل المشروع يستحقّ التنفيذ، مع إعلان اصطلاح كل مقياس: صافي القيمة الحالية بخصم "
+            "نهاية الفترة أو منتصفها؛ و**كل** معدّل عائدٍ داخليٍّ حقيقي لا أوّل ما يجده البحث، "
+            "لأن المعدّل جذرُ كثيرة حدودٍ ومشروعٌ فيه إنفاقٌ لاحق قد يكون له عدّة جذور — "
+            "وعندها يقول المُخرَج إن المقياس لا ينطبق؛ ومعدّل العائد المُعدَّل، وحيدٌ لأنه "
+            "يُعلن افتراض إعادة استثماره؛ ونسبة المنافع إلى التكاليف بالاصطلاحين الإجمالي "
+            "والصافي، وهما يفترقان وقد يُرتّبان المشروعات ترتيبين متعاكسين بينما صافي القيمة "
+            "الحالية لا يتحرّك؛ وفترة الاسترداد والاسترداد المخصوم، مع تسمية الذيل الذي "
+            "تتجاهله كلتاهما؛ وترتيب المشروعات بثلاثة مقاييس ليكون التعارض بين القيمة والعائد "
+            "ظاهراً لا هامشاً، والقيمة لكل وحدة إنفاقٍ عند تقنين رأس المال؛ والحساسية مُرتَّبةً "
+            "بالمرونة، وقِيَم التحوّل مُتحقَّقةً بالتعويض، والمخاطر بمونت كارلو وعنوانها احتمال "
+            "الخسارة وتباينها مفحوصٌ أمام تعبيره التحليلي؛ والتحليل الاقتصادي بكل مُعامِلات "
+            "التحويل على الصفحة، وأجر ظلٍّ يُحاسب عمل الذروة، وسعر صرفٍ ظلّيٍّ مع مُعامِل "
+            "تحويله القياسي؛ واستهلاك القروض — قسطٌ متساوٍ وأصلٌ متساوٍ وفائدةٌ فقط، مع السماح "
+            "والرسملة والدفعات الأخيرة، وكل جدولٍ مفحوصٌ أمام أربع متطابقاتٍ منها متطابقة "
+            "القيمة الحالية التي تكشف جدولاً يُقفل على صفرٍ وهو مع ذلك مُسعَّرٌ خطأً.")),
         ("⚙️", tr("Operations Research", "بحوث العمليات"),
          tr("Linear and integer programming with the simplex tableaux written out, the dual problem and full "
             "sensitivity analysis; transportation, transshipment and Hungarian assignment; networks (shortest "
@@ -375,6 +410,11 @@ elif page == "impact":
     st.header(t("impact"))
     from analytics.impact_ui import render_impact
     render_impact()
+
+elif page == "appraisal":
+    st.header(t("appraisal"))
+    from analytics.appraisal_ui import render_appraisal
+    render_appraisal()
 
 elif page == "operations":
     st.header(t("operations"))

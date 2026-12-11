@@ -92,6 +92,10 @@ def test_every_card_describes_its_wing_in_both_languages():
                              "nsga-ii", "function evaluations",
                              "bayesian optimisation", "gaussian processes", "surrogate",
                              "decision regret", "learning to branch"]),
+    ("Project Appraisal & Finance", ["net present value", "internal rate of return",
+                                     "modified rate of return", "benefit-cost ratio",
+                                     "payback", "switching values", "shadow wage",
+                                     "shadow exchange rate", "amortisation"]),
     ("Inferential Statistics", ["manova", "sem", "power"]),
     ("Social & Psychological Statistics", ["reliability", "validity", "factor", "cluster"]),
 ])

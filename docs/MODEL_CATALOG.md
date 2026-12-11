@@ -662,10 +662,10 @@
 | 🧠 التعلم المعزز متعدد الوكلاء لبحوث العمليات (MARL) — خلف البوابة نفسها | Multi-agent reinforcement learning for OR |
 | 🧠 الشبكات العصبية البيانية للتحسين التوافقي (GNN) — خلف البوابة نفسها | Graph neural networks for combinatorial optimisation |
 
-## 6. محور تقييم المشروعات والتحليل المالي — Project Appraisal
-- صافي القيمة الحالية، ومعدل العائد الداخلي، ونسبة المنافع إلى التكاليف، وفترة الاسترداد · NPV, IRR, B/C, payback
-- تحليل الحساسية والتعادل، والتحليل الاقتصادي بأسعار الظل · sensitivity, switching values, economic analysis
-- جداول استهلاك القروض · loan amortization
+## 6. محور تقييم المشروعات والتحليل المالي — Project Appraisal ✅ v2.1 (مكتمل)
+- ✅ **v2.1** صافي القيمة الحالية (بخصم نهاية الفترة أو منتصفها)، و**كل** معدّل عائدٍ داخليٍّ حقيقي لا أوّل ما يجده البحث — فالمعدّل جذرُ كثيرة حدودٍ ومشروعٌ فيه إنفاقٌ لاحق قد يكون له عدّة جذور، وعندها يقول المُخرَج إن المقياس لا ينطبق؛ ومعدّل العائد المُعدَّل MIRR؛ ونسبة المنافع إلى التكاليف بالاصطلاحين الإجمالي والصافي؛ وفترة الاسترداد والاسترداد المخصوم؛ وترتيب المشروعات بثلاثة مقاييس مع إظهار التعارض، والقيمة لكل وحدة إنفاقٍ عند تقنين رأس المال · NPV with both timing conventions, **every** real IRR rather than the first one found, MIRR, B/C under both conventions, payback and discounted payback, three-way ranking with the conflict made visible, and value per unit outlay under rationing — `appraisal.py`
+- ✅ **v2.1** تحليل الحساسية مُرتَّباً بالمرونة ومخطّط العنكبوت؛ وقِيَم التحوّل بصيغٍ مغلقةٍ مُتحقَّقةٍ بالتعويض (وقيمة تحوّل معدّل الخصم تساوي معدّل العائد الداخلي بالضبط)؛ وتحليل المخاطر بمونت كارلو وعنوانه احتمال الخسارة، وتباينه مفحوصٌ أمام ‎sd²(PVB² + PVC² − 2ρ·PVB·PVC)‎؛ والتحليل الاقتصادي بمُعامِلات تحويلٍ ظاهرةً بنداً بنداً، وأجر ظلٍّ يُحاسب موسم الذروة، وسعر صرفٍ ظلّيٍّ مع مُعامِل التحويل القياسي · sensitivity with elasticities and a spider diagram, switching values in closed form verified by substitution, Monte Carlo risk with its variance checked against the analytic expression, and economic analysis with every conversion factor on the page plus shadow wage and shadow exchange rate — `appraisal.py`
+- ✅ **v2.1** جداول استهلاك القروض: القسط المتساوي والأصل المتساوي والفائدة فقط، مع فترات السماح ورسملة فائدتها والدفعات الأخيرة والمعدّل الفعلي في مقابل الاسمي — وكل جدولٍ مفحوصٌ أمام **أربع متطابقات**، منها متطابقة القيمة الحالية التي تكشف جدولاً يُقفل على صفرٍ وهو مُسعَّرٌ خطأً (فُحصت 108 تهيئة) · loan amortisation in three forms with grace, capitalisation, balloons and effective rates, every schedule checked against four identities including the present-value one — `appraisal.py`
 
 ## 7. محور الأرقام القياسية — Index Numbers
 - لاسبير، وباشي، وفيشر، وتورنكفيست، والأرقام المتسلسلة · Laspeyres, Paasche, Fisher, Törnqvist, chain indices
