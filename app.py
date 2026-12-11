@@ -225,7 +225,15 @@ if page == "home":
             "colony and tabu search calibrated against a proven optimum, and NSGA-II with the "
             "inverted generational distance read against the floor a front of that size could "
             "not go below — the number that says whether a plausible-looking front is actually "
-            "converged.",
+            "converged; and optimisation for problems where an evaluation is expensive — "
+            "Bayesian optimisation with Gaussian processes, Matern kernels and expected "
+            "improvement, which on a forty-evaluation budget had the best median of five "
+            "methods on every benchmark function, surrogate models checked by cross-validation "
+            "and by spending a real evaluation at the surrogate's own optimum, smart "
+            "predict-then-optimise (SPO+) which trains a forecast on decision regret rather "
+            "than on forecast error and comes with the diagnostic that says in advance whether "
+            "it will help, warm starts and learning to branch measured against exact strong "
+            "branching, and constraint learning that reports both of its error counts.",
             "البرمجة الخطية والصحيحة بجداول السمبلكس مكتوبةً خطوةً خطوة، والمسألة الثنائية، وتحليل الحساسية "
             "الكامل؛ والنقل والشحن العابر والتخصيص بالطريقة المجرية؛ والشبكات (أقصر مسار، وأصغر شجرة ممتدة، "
             "وأقصى تدفق بأصغر قطع، والتدفق الأقل تكلفة) وإدارة المشروعات (فوائض المسار الحرج، واحتمالات الإنجاز "
@@ -260,7 +268,14 @@ if page == "home":
             "وضبط المُعامِلات بإظهار ضجيج التشغيلات جوار الأثر، ومستعمرة النمل والبحث المحرّم "
             "مُعايَرَين أمام حلٍّ مُبرهَن، وNSGA-II بالمسافة الجيلية المعكوسة مقروءةً بالنسبة "
             "إلى الأرضية التي لا تنزل عنها جبهةٌ بذلك الحجم — وهو الرقم الذي يقول هل الجبهة "
-            "التي تبدو معقولةً متقاربةٌ فعلاً.")),
+            "التي تبدو معقولةً متقاربةٌ فعلاً؛ والتحسين حين يكون التقييم مُكلِّفاً — التحسين "
+            "البايزي بالعمليات الغاوسية ونوى ماتيرن والتحسّن المتوقَّع، وقد كان له بميزانية "
+            "أربعين تقييماً أفضل وسيطٍ من خمس طرائق على كل دالّةٍ مرجعية، والنماذج البديلة "
+            "مفحوصةً بالتحقّق المتقاطع وبإنفاق تقييمٍ فعليٍّ عند الموضع الأمثل الذي اقترحه "
+            "البديل، و«التنبؤ ثم التحسين الذكي» SPO+ الذي يُدرّب التنبؤ على أسف القرار لا على "
+            "خطأ التنبؤ ويأتي معه التشخيص الذي يقول سلفاً هل سيُفيد، والبدايات الدافئة "
+            "وتعلُّم التفرّع مقيسين أمام التفرّع القوي الدقيق، وتعلُّم القيود مُبلِّغاً عن "
+            "نوعَي خطئه معاً.")),
         ("📄", tr("Report Studio", "استوديو التقارير"),
          tr("Every analysis is captured with its tables, charts, interpretation and references; arrange them into one report with numbered APA tables "
             "and figures and export to Word, PDF, LaTeX, HTML or Markdown — in Arabic (RTL) or English.",

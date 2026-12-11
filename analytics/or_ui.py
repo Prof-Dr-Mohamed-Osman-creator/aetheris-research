@@ -39,6 +39,9 @@ from analytics import fuzzy as fzz
 from analytics import meta as mhe
 from analytics import meta_report as mhr
 from analytics import moea as moa
+from analytics import aiopt as aio
+from analytics import aiopt_report as aior
+from analytics import spo as spo
 from analytics import robust_report as rbr
 from analytics import transport as trp
 from analytics import ts_ui as tu
@@ -272,7 +275,7 @@ def render_operations():
                       if m == "guided" else tr("🎛️ Expert (all options)", "🎛️ خبير (كل الخيارات)")) == "guided"
     pages = ["lp", "integer", "transport", "network", "project", "inventory", "queue", "decision",
              "nonlinear", "goal", "mcdm", "game", "markov", "dynamic", "efficiency",
-             "supply", "complex", "robust", "meta"]
+             "supply", "complex", "robust", "meta", "aiopt"]
     labels = {"lp": tr("📐 Linear programming", "📐 البرمجة الخطية"),
               "integer": tr("🔢 Integer programming", "🔢 البرمجة الصحيحة"),
               "transport": tr("🚚 Transportation & assignment", "🚚 النقل والتخصيص"),
@@ -292,7 +295,9 @@ def render_operations():
               "complex": tr("🌀 Complex systems", "🌀 الأنظمة المعقدة"),
               "robust": tr("🛡️ Robust & fuzzy", "🛡️ الحصين والضبابي"),
               "meta": tr("🧬 Metaheuristics & many objectives",
-                         "🧬 الخوارزميات الاستدلالية والأهداف المتعدّدة")}
+                         "🧬 الخوارزميات الاستدلالية والأهداف المتعدّدة"),
+              "aiopt": tr("🤖 AI-driven optimisation",
+                          "🤖 التحسين بالذكاء الاصطناعي")}
     page = st.radio(tr("Model", "الأنموذج"), pages, horizontal=True, key="or_page",
                     format_func=lambda p: labels[p], label_visibility="collapsed")
     with guard():
@@ -302,7 +307,7 @@ def render_operations():
          "goal": _gp_page, "mcdm": _mc_page, "game": _gm_page, "markov": _mk_page,
          "dynamic": _dy_page, "efficiency": _ef_page,
          "supply": _sc_page, "complex": _cx_page,
-         "robust": _rb_page, "meta": _mh_page}[page](guided)
+         "robust": _rb_page, "meta": _mh_page, "aiopt": _ai_page}[page](guided)
 
 
 # ==========================================================
@@ -10684,3 +10689,504 @@ def _mh_igd_chart(r):
                       x_title=tr("generation", "الجيل"), y_title="IGD", rtl=is_ar())
     fig.update_yaxes(type="log")
     _chart(fig, "or_mh_n_fig2", "igd_history")
+
+
+# ==========================================================
+# 20. AI-driven operations research
+# ==========================================================
+def _ai_page(guided):
+    sub = st.radio(tr("Step", "الخطوة"),
+                   ["bayes", "surrogate", "spo", "solver", "constraints"],
+                   horizontal=True, key="or_ai_sub",
+                   format_func=lambda s: {
+                       "bayes": tr("🎯 Expensive evaluations", "🎯 تقييماتٌ مُكلِّفة"),
+                       "surrogate": tr("🪞 Surrogate models", "🪞 نماذج بديلة"),
+                       "spo": tr("🔗 Forecast for the decision", "🔗 تنبُّؤٌ من أجل القرار"),
+                       "solver": tr("🌿 Learning inside the solver", "🌿 التعلّم داخل الحلّ"),
+                       "constraints": tr("📏 Learned constraints", "📏 قيودٌ متعلَّمة")}[s])
+    {"bayes": _ai_bayes, "surrogate": _ai_surrogate, "spo": _ai_spo, "solver": _ai_solver,
+     "constraints": _ai_constraints}[sub](guided)
+
+
+# ---------------------------------------------------------------- Bayesian optimisation
+def _ai_bayes(guided):
+    if guided:
+        _teach(tr("When an evaluation costs a season, thirty of them is the whole budget",
+                  "حين يُكلِّف التقييم موسماً، تكون ثلاثون تقييماً هي الميزانية كلّها"),
+               tr("The algorithms on the previous page assume evaluations are nearly free: "
+                  "twenty thousand of them is a few seconds of arithmetic. That assumption "
+                  "fails for most problems an economist actually meets — a simulation that "
+                  "takes a minute a run, a field trial that takes a season, a survey that costs "
+                  "money. At a budget of thirty, a genetic algorithm has barely finished "
+                  "initialising.\n\nWhat changes is that it becomes worth spending real "
+                  "computation deciding where to look next. A model is fitted to what has been "
+                  "seen and the next point maximises something the model can compute. The model "
+                  "is wrong, of course; the point is that a wrong model consulted carefully "
+                  "still beats a guess when guesses are scarce. Measured on this platform's own "
+                  "benchmark suite at forty evaluations, this method had the best median on all "
+                  "six functions — and it costs twenty-five seconds a run where differential "
+                  "evolution costs milliseconds, so it wins per evaluation and loses per second.",
+                  "خوارزميات الصفحة السابقة تفترض أن التقييم شبه مجاني: عشرون ألف تقييمٍ ثوانٍ "
+                  "من الحساب. ويسقط هذا الافتراض في معظم ما يلقاه الاقتصادي فعلاً — محاكاةٌ "
+                  "تستغرق دقيقةً للتشغيلة، أو تجربةٌ حقلية تستغرق موسماً، أو مسحٌ يُكلِّف "
+                  "مالاً. وبميزانية ثلاثين تقييماً تكون الخوارزمية الجينية قد فرغت من التهيئة "
+                  "فقط.\n\nوالذي يتغيّر أن إنفاق حسابٍ حقيقيٍّ على اختيار الموضع التالي يصير "
+                  "مُجزياً. فيُقدَّر نموذجٌ على ما رُئي، ويُختار الموضع التالي بتعظيم ما "
+                  "يستطيع النموذج حسابه. والنموذج خاطئٌ بالطبع؛ والمقصود أن نموذجاً خاطئاً "
+                  "يُستشار بعناية يتفوّق على التخمين حين تكون التخمينات شحيحة. وقياساً على "
+                  "مجموعة الاختبار نفسها عند أربعين تقييماً، كان لهذه الطريقة أفضل وسيطٍ على "
+                  "الدوالّ الستّ كلّها — وكلفتها 25 ثانيةً للتشغيلة حيث يكلّف التطوّر التفاضلي "
+                  "أجزاءً من الثانية، فهي تفوز بالتقييم وتخسر بالثانية."))
+    p = _mh_problem_pick("or_ai_b", default="ackley")
+    c1, c2, c3 = st.columns(3)
+    budget = c1.select_slider(tr("Evaluations in total", "التقييمات كلّها"),
+                              [20, 30, 40, 60, 80], value=40, key="or_ai_b_n")
+    acq = c2.selectbox(tr("Acquisition", "دالّة الاكتساب"), ["ei", "pi", "lcb"],
+                       key="or_ai_b_a", format_func=lambda a: {
+                           "ei": tr("Expected improvement", "التحسّن المتوقَّع"),
+                           "pi": tr("Probability of improvement", "احتمال التحسّن"),
+                           "lcb": tr("Lower confidence bound", "الحدّ الأدنى للثقة")}[a])
+    ker = c3.selectbox(tr("Kernel", "النواة"), ["matern52", "matern32", "rbf"],
+                       key="or_ai_b_k")
+    r = aio.bayesopt(p, budget=int(budget), kind=acq, kernel_kind=ker, seed=1)
+    d = r["design"]
+    n0 = int((d["stage"] == "initial").sum())
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Best found", "أفضل ما وُجد"), f"{r['best']:,.5g}",
+              delta=f"{r['best'] - float(p['optimum']):+,.4g} "
+                    + tr("from the known optimum", "عن الحلّ الأمثل"), delta_color="off")
+    m2.metric(tr("Spent on the design", "أُنفق على التصميم"),
+              f"{n0}/{int(budget)}", delta=f"{n0 / int(budget):.0%}",
+              delta_color="inverse" if n0 / int(budget) > 0.5 else "off")
+    gain = float(d.loc[d["stage"] == "initial", "f"].min() - d["f"].min())
+    m3.metric(tr("The modelling bought", "ما اشترته النمذجة"), f"{gain:,.5g}",
+              delta=tr("improvement on the design", "تحسُّنٌ على التصميم"), delta_color="off")
+    _ai_bayes_chart(d, p)
+    if int(np.atleast_1d(p["lo"]).size) == 2:
+        _ai_posterior_chart(p, d)
+    _table(_flat(d.round(6)))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("bayes", module=aior, budget=int(budget), initial=n0,
+                              acquisition=acq, kernel=ker, best=float(r["best"]), gain=gain,
+                              evaluations=int(r["evaluations"]))
+    _code(aior.code("bayes"), "or_ai_b_code")
+    _exports({tr("design", "التصميم"): d.round(6)}, "bayesian_optimisation", "or_ai_b", meth,
+             refs, note, tr("Optimisation on a small budget", "تحسينٌ بميزانيةٍ صغيرة"))
+
+
+def _ai_bayes_chart(d, p):
+    fig = go.Figure()
+    for stage, col, sym in (("initial", PAL[2], "square"), ("model-chosen", PAL[0], "circle")):
+        sl = d[d["stage"] == stage]
+        fig.add_scatter(x=sl.index + 1, y=sl["f"].astype(float), mode="markers",
+                        marker=dict(size=9, color=col, symbol=sym),
+                        name=tr(stage, "التصميم الابتدائي" if stage == "initial"
+                                else "اختارها النموذج"))
+    fig.add_scatter(x=d.index + 1, y=d["best so far"].astype(float), mode="lines",
+                    line=dict(width=2.4, color=PAL[1]),
+                    name=tr("best so far", "الأفضل حتى الآن"))
+    fig.add_hline(y=float(p["optimum"]), line_dash="dash", line_color="green",
+                  annotation_text=tr("known optimum", "الحلّ الأمثل المعلوم"))
+    ch.style_academic(fig, tr("Every evaluation spent, and what it bought",
+                              "كل تقييمٍ أُنفق، وما اشتراه"),
+                      x_title=tr("evaluation", "التقييم"),
+                      y_title=tr("objective", "الهدف"), rtl=is_ar())
+    _chart(fig, "or_ai_b_fig1", "bayesopt_progress")
+
+
+def _ai_posterior_chart(p, d):
+    """What the model believes, next to where it chose to look — only drawn in two variables."""
+    lo = np.atleast_1d(np.asarray(p["lo"], float))
+    hi = np.atleast_1d(np.asarray(p["hi"], float))
+    X = d[["x1", "x2"]].to_numpy(float)
+    y = d["f"].to_numpy(float)
+    try:
+        gp = aio.GP("matern52").fit(X, y, seed=1)
+    except Exception:
+        return
+    g1 = np.linspace(lo[0], hi[0], 60)
+    g2 = np.linspace(lo[1], hi[1], 60)
+    G = np.array([[a, b_] for b_ in g2 for a in g1])
+    mu, sd = gp.predict(G)
+    for z, ttl, key in ((mu, tr("What the model believes (posterior mean)",
+                                "ما يعتقده النموذج (المتوسّط البعدي)"), "mean"),
+                        (sd, tr("Where it is still unsure (posterior sd)",
+                                "حيث ما زال غير متأكّد (الانحراف البعدي)"), "sd")):
+        fig = go.Figure(go.Contour(x=g1, y=g2, z=z.reshape(len(g2), len(g1)),
+                                   colorscale="Viridis", contours=dict(showlines=False)))
+        fig.add_scatter(x=X[:, 0], y=X[:, 1], mode="markers",
+                        marker=dict(size=8, color="white", line=dict(width=1.4, color="black")),
+                        name=tr("evaluated", "ما قُيّم"))
+        ch.style_academic(fig, ttl, x_title="x₁", y_title="x₂", rtl=is_ar())
+        _chart(fig, f"or_ai_b_fig_{key}", f"posterior_{key}")
+
+
+# ---------------------------------------------------------------- surrogates
+def _ai_surrogate(guided):
+    if guided:
+        _teach(tr("A surrogate's optimum is not the function's optimum",
+                  "الحلّ الأمثل للبديل ليس الحلّ الأمثل للدالّة"),
+               tr("Fit a cheap stand-in to a handful of expensive runs, optimise the stand-in, "
+                  "and report the answer. This is what engineers do when one evaluation is a "
+                  "finite-element run, and it is the method here most likely to mislead — "
+                  "because the surrogate's optimum gets reported as the function's and the two "
+                  "can be very far apart.\n\nTwo things are therefore always shown. "
+                  "Cross-validated error, because an interpolating surrogate has *zero* error "
+                  "at its own data by construction: quoting its in-sample fit is not a weak "
+                  "check, it is no check at all. And the true value at the surrogate's own "
+                  "proposed optimum, paid for with a real evaluation — which on a curved valley "
+                  "can be out by hundreds while the surrogate looks like an excellent fit.",
+                  "قدِّر نموذجاً رخيصاً بديلاً على حفنةٍ من التشغيلات المُكلِّفة، ثم عظِّم "
+                  "البديل وأبلِغ عن الجواب. هذا ما يفعله المهندسون حين يكون التقييم الواحد "
+                  "تشغيلَ عناصرَ محدودة، وهو أكثر طرق هذه الصفحة تضليلاً — لأن الحلّ الأمثل "
+                  "للبديل يُبلَّغ كأنه حلّ الدالّة، وقد يتباعدان كثيراً جداً.\n\nولذلك "
+                  "يُعرَض أمران دائماً. خطأ التحقّق المتقاطع، لأن النموذج المُستوفي خطؤه "
+                  "**صفرٌ** على بياناته بحكم البناء: فالاستشهاد بمطابقته الداخلية ليس فحصاً "
+                  "ضعيفاً بل ليس فحصاً. والقيمة الحقيقية عند الموضع الأمثل الذي اقترحه البديل، "
+                  "بإنفاق تقييمٍ فعليٍّ عليها — وقد تُخطئ بالمئات في وادٍ منحنٍ والبديل يبدو "
+                  "مطابقةً ممتازة."))
+    p = _mh_problem_pick("or_ai_s", default="rosenbrock")
+    c1, c2, c3 = st.columns(3)
+    model = c1.selectbox(tr("Surrogate", "البديل"), ["gp", "rbf", "quadratic", "forest"],
+                         key="or_ai_s_m", format_func=lambda m: {
+                             "gp": tr("Gaussian process", "عمليةٌ غاوسية"),
+                             "rbf": tr("Radial basis functions", "دوالّ أساسٍ شعاعية"),
+                             "quadratic": tr("Quadratic response surface",
+                                             "سطحُ استجابةٍ تربيعي"),
+                             "forest": tr("Random forest", "غابةٌ عشوائية")}[m])
+    budget = c2.select_slider(tr("Evaluations in total", "التقييمات كلّها"),
+                              [40, 60, 90, 120], value=60, key="or_ai_s_n")
+    folds = c3.slider(tr("Cross-validation folds", "طبقات التحقّق"), 3, 8, 5,
+                      key="or_ai_s_f")
+    rbf = "multiquadric"
+    if model == "rbf":
+        rbf = st.selectbox(tr("Basis", "الأساس"),
+                           ["multiquadric", "inverse", "gaussian", "linear", "cubic",
+                            "thin_plate"], key="or_ai_s_rb")
+    r = aio.surrogate(p, budget=int(budget), model=model, rbf=rbf, folds=int(folds), seed=1)
+    h = r["rounds"]
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Best found", "أفضل ما وُجد"), f"{r['best']:,.5g}")
+    if len(h):
+        m2.metric(tr("Cross-validated RMSE", "جذر متوسّط المربعات (متقاطع)"),
+                  f"{float(h['cv RMSE'].iloc[-1]):,.5g}",
+                  delta=f"R² {float(h['cv R²'].iloc[-1]):.4f}", delta_color="off")
+        worst = float(np.nanmax(np.abs(h["surrogate error there"].astype(float))))
+        m3.metric(tr("Worst error at its own optimum", "أسوأ خطأٍ عند موضعه الأمثل"),
+                  f"{worst:,.5g}",
+                  delta=tr("the number that decides it", "الرقم الحاسم"), delta_color="off")
+        _ai_surrogate_chart(h)
+        _table(_flat(h.round(6)))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology(
+        "surrogate", module=aior, model=model, design=int(h["design points"].iloc[0])
+        if len(h) else 0, rounds=len(h), folds=int(folds),
+        rmse=float(h["cv RMSE"].iloc[-1]) if len(h) else float("nan"),
+        r2=float(h["cv R²"].iloc[-1]) if len(h) else float("nan"),
+        worst_error=float(np.nanmax(np.abs(h["surrogate error there"].astype(float))))
+        if len(h) else float("nan"))
+    _code(aior.code("surrogate"), "or_ai_s_code")
+    _exports({tr("rounds", "الدورات"): h.round(6)} if len(h) else {}, "surrogate_model",
+             "or_ai_s", meth, refs, note,
+             tr("A surrogate, and its honest error", "نموذجٌ بديل وخطؤه الأمين"))
+
+
+def _ai_surrogate_chart(h):
+    fig = ch.make_subplots(specs=[[{"secondary_y": True}]]) if hasattr(ch, "make_subplots") \
+        else go.Figure()
+    x = h["round"].astype(float)
+    fig.add_bar(x=x, y=np.abs(h["surrogate error there"].astype(float)),
+                marker_color=PAL[3], name=tr("|error at its own optimum|",
+                                             "|الخطأ عند موضعه الأمثل|"))
+    fig.add_scatter(x=x, y=h["cv RMSE"].astype(float), mode="lines+markers",
+                    line=dict(width=2.4, color=PAL[0]), marker=dict(size=9),
+                    name=tr("cross-validated RMSE", "جذر متوسّط المربعات المتقاطع"))
+    ch.style_academic(fig, tr("Held-out error, and the error where it actually matters",
+                              "الخطأ المحجوز، والخطأ حيث يُهمّ فعلاً"),
+                      x_title=tr("round", "الدورة"), y_title=tr("error", "الخطأ"), rtl=is_ar())
+    fig.update_yaxes(type="log")
+    _chart(fig, "or_ai_s_fig", "surrogate_error")
+
+
+# ---------------------------------------------------------------- predict then optimise
+def _ai_spo(guided):
+    if guided:
+        _teach(tr("A forecast that feeds a decision should be judged by the decision",
+                  "التنبؤ الذي يُغذّي قراراً يُحكَم عليه بالقرار"),
+               tr("The usual pipeline is two independent stages: predict the costs or margins "
+                  "as accurately as possible, then optimise using the predictions. Each stage "
+                  "is done well on its own terms. The trouble is that the first stage's terms "
+                  "are the wrong ones — least squares reduces error everywhere, including where "
+                  "being wrong changes no decision, and it will trade a large reduction in "
+                  "harmless error for a small increase in the error that flips the optimal "
+                  "choice.\n\nWhat matters is decision regret: what your decision cost against "
+                  "what it would have cost knowing the truth. SPO+ targets that directly, and "
+                  "its gradient needs just one extra solve of the same optimisation per "
+                  "observation.\n\nWhether it helps is not a matter of taste. It turns on "
+                  "whether the decision is sensitive to prediction error — and the share of "
+                  "decisions that were already optimal measures exactly that, from the standard "
+                  "pipeline alone, before you commit to the harder one.",
+                  "المسار المعتاد مرحلتان مستقلّتان: تنبَّأ بالكلف أو الهوامش بأدقّ ما يمكن، ثم "
+                  "حسِّن بالتنبؤات. وكل مرحلةٍ مُتقَنةٌ بشرطها. والمشكلة أن شرط الأولى خاطئ — "
+                  "فالمربعات الصغرى تُقلّل الخطأ في كل مكان، ومنه حيث لا يُغيّر الخطأ أيّ "
+                  "قرار، وتُبادل انخفاضاً كبيراً في خطأٍ غير مؤذٍ بارتفاعٍ صغيرٍ في الخطأ الذي "
+                  "يقلب الاختيار الأمثل.\n\nوالمهمّ هو أسف القرار: ما كلّفك قرارك مقابل ما كان "
+                  "سيُكلِّفك لو عرفتَ الحقيقة. وSPO+ يستهدف ذلك مباشرةً، ويحتاج اشتقاقه حلّاً "
+                  "إضافياً واحداً لنفس مسألة التحسين لكل مشاهدة.\n\nوهل يُفيد؟ ليس أمر ذوق. "
+                  "يعتمد على حساسية القرار لخطأ التنبؤ — ونسبة القرارات المثالية أصلاً تقيس "
+                  "ذلك بالضبط، من المسار المعتاد وحده، قبل الالتزام بالأصعب."))
+    kind = st.radio(tr("Decision problem", "مسألة القرار"), ["path", "crops"],
+                    horizontal=True, key="or_ai_p_k", format_func=lambda k: {
+                        "path": tr("🗺️ Shortest path (sensitive decision)",
+                                   "🗺️ أقصر مسار (قرارٌ حسّاس)"),
+                        "crops": tr("🌾 Cropping plan (robust decision)",
+                                    "🌾 خطّة محاصيل (قرارٌ متين)")}[k])
+    c1, c2, c3 = st.columns(3)
+    n = c1.select_slider(tr("Observations", "المشاهدات"), [120, 200, 300], value=200,
+                         key="or_ai_p_n")
+    ep = c2.select_slider(tr("Training epochs", "حقب التدريب"), [15, 30, 50], value=30,
+                          key="or_ai_p_e")
+    lr = c3.select_slider(tr("Step size", "حجم الخطوة"), [0.01, 0.03, 0.05, 0.1], value=0.05,
+                          key="or_ai_p_l")
+    d = spo.demo(kind, n=int(n), seed=5)
+    st.caption(tr(f"Problem: {d['label']}.", f"المسألة: {d['label']}."))
+    r = spo.compare(d["X"], d["C"], d["problem"], epochs=int(ep), lr=float(lr), seed=1)
+    t = r["table"].set_index("pipeline")
+    m1, m2, m3 = st.columns(3)
+    better = float(t.loc["SPO+", "mean regret"]) < float(t.loc["two-stage", "mean regret"])
+    m1.metric(tr("Regret — standard pipeline", "الأسف — المسار المعتاد"),
+              f"{float(t.loc['two-stage', 'mean regret']):,.4f}")
+    m2.metric(tr("Regret — SPO+", "الأسف — SPO+"),
+              f"{float(t.loc['SPO+', 'mean regret']):,.4f}",
+              delta=f"{100 * (float(t.loc['SPO+', 'mean regret']) / max(float(t.loc['two-stage', 'mean regret']), 1e-12) - 1):+.1f}%",
+              delta_color="normal" if better else "inverse")
+    m3.metric(tr("Decisions already optimal", "قرارات مثالية أصلاً"),
+              f"{float(t.loc['two-stage', 'decisions already optimal %']):.0f}%",
+              delta=tr("the sensitivity diagnostic", "تشخيص الحساسية"), delta_color="off")
+    _table(_flat(r["table"].round(6)))
+    _ai_regret_chart(r)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology(
+        "spo", module=aior, n=int(n), test=int(round(0.35 * int(n))),
+        regret_spo=float(t.loc["SPO+", "mean regret"]),
+        regret_two=float(t.loc["two-stage", "mean regret"]),
+        mse_spo=float(t.loc["SPO+", "MSE after best rescaling"]),
+        mse_two=float(t.loc["two-stage", "MSE after best rescaling"]),
+        scale=float(t.loc["SPO+", "scale factor"]),
+        optimal_share=float(t.loc["two-stage", "decisions already optimal %"]))
+    _code(aior.code("spo"), "or_ai_p_code")
+    _exports({tr("comparison", "المقارنة"): r["table"].round(6)}, "predict_then_optimise",
+             "or_ai_p", meth, refs, note,
+             tr("Two pipelines, judged on the decision", "مساران يُحكَم عليهما بالقرار"))
+
+
+def _ai_regret_chart(r):
+    fig = go.Figure()
+    for i, (name, regs) in enumerate(r["regrets"].items()):
+        fig.add_box(y=np.asarray(regs, float), name=str(name), boxpoints="all", jitter=0.4,
+                    pointpos=-1.6, marker=dict(color=PAL[i % len(PAL)], size=6),
+                    line=dict(color=PAL[i % len(PAL)]))
+    ch.style_academic(fig, tr("Held-out regret, decision by decision — zero means the decision "
+                              "was already right",
+                              "الأسف المحجوز، قراراً قراراً — والصفر يعني أن القرار كان صحيحاً "
+                              "أصلاً"),
+                      y_title=tr("regret", "الأسف"), rtl=is_ar())
+    _chart(fig, "or_ai_p_fig", "regret")
+
+
+# ---------------------------------------------------------------- learning inside the solver
+def _ai_solver(guided):
+    if guided:
+        _teach(tr("These tricks change the work, never the answer",
+                  "هذه الحِيَل تُغيّر العمل، لا الجواب"),
+               tr("Two ways machine learning gets inside an optimisation. A warm start: a model "
+                  "trained on past instances proposes a solution, and the solver uses it to "
+                  "prune — which cuts the work, and *cannot* change the optimum, because the "
+                  "optimal value is a property of the model and not of the search. A warm start "
+                  "that appears to improve the objective has either been handed an infeasible "
+                  "point that was accepted, or is being compared against a run that stopped "
+                  "early. Both runs are shown here and checked for agreement.\n\nAnd learning "
+                  "to branch: strong branching measures the true improvement from branching on "
+                  "each variable, which is accurate and expensive, so a cheap model is trained "
+                  "to imitate it. Both are computed here and the rank correlation between them "
+                  "reported — because branching order changes how long the search takes and "
+                  "never what it returns, so a learned rule cannot make the answer wrong, only "
+                  "the claimed speed-up hollow.",
+                  "طريقتان يَدخل بهما التعلّم الآلي في التحسين. البداية الدافئة: نموذجٌ مُدرَّب "
+                  "على حالاتٍ سابقة يقترح حلّاً فيستخدمه الحلّال للتقليم — فيُقلّل العمل، "
+                  "و**لا يستطيع** تغيير الحلّ الأمثل، لأن القيمة المثلى خاصّيةٌ للنموذج لا "
+                  "للبحث. وبداية دافئة تُحسّن الهدف إمّا أُعطيت نقطةً غير مقبولةٍ فقُبلت، "
+                  "وإمّا تُقارن بتشغيلٍ توقّف مبكراً. والتشغيلان معروضان هنا ومفحوصٌ "
+                  "تطابقهما.\n\nوتعلُّم التفرّع: التفرّع القوي يقيس التحسّن الحقيقي من "
+                  "التفرّع على كل متغيّر، وهو دقيقٌ ومُكلِّف، فيُدرَّب نموذجٌ رخيصٌ على "
+                  "محاكاته. والاثنان محسوبان هنا ويُبلَّغ ارتباط الرُّتَب بينهما — لأن ترتيب "
+                  "التفرّع يُغيّر زمن البحث ولا يُغيّر ما يُعيده، فقاعدةٌ متعلَّمةٌ لا تستطيع "
+                  "إخطاء الجواب، بل إفراغ التسريع المُدَّعى."))
+    c1, c2, c3 = st.columns(3)
+    n = c1.slider(tr("Decision variables", "متغيّرات القرار"), 6, 20, 12, key="or_ai_v_n")
+    rows = c2.slider(tr("Constraints", "القيود"), 1, 5, 3, key="or_ai_v_m")
+    seed = c3.number_input(tr("Instance", "الحالة"), 1, 999, 3, key="or_ai_v_s")
+    rng = np.random.default_rng(int(seed))
+    c = -rng.uniform(1, 9, int(n))
+    A = rng.uniform(1, 5, (int(rows), int(n)))
+    b = rng.uniform(10, 30, int(rows))
+    up = rng.integers(1, 5, int(n)).astype(float)
+    # a greedy incumbent, standing in for a learned proposal
+    w = np.zeros(int(n))
+    for j in np.argsort(c):
+        while w[j] < up[j] and (A @ (w + np.eye(int(n))[j]) <= b).all():
+            w[j] += 1
+    ws = spo.warm_start(c, A, b, up, incumbent=w)
+    bs = spo.branch_scores(c, A, b, up)
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Optimum (cold start)", "الحلّ الأمثل (بدايةٌ باردة)"),
+              f"{ws['objective']:,.6g}")
+    if "warm objective" in ws:
+        m2.metric(tr("Optimum (with the cutoff)", "الحلّ الأمثل (مع القطع)"),
+                  f"{ws['warm objective']:,.6g}",
+                  delta=tr("identical, as it must be" if ws.get("objectives agree")
+                           else "DIFFERENT — a bug",
+                           "متطابق، كما يجب" if ws.get("objectives agree")
+                           else "مختلف — خلل"),
+                  delta_color="off" if ws.get("objectives agree") else "inverse")
+    else:
+        m2.metric(tr("Proposed solution", "الحلّ المُقترَح"),
+                  tr("not feasible", "غير مقبول"),
+                  delta=tr("so it was not used", "فلم يُستخدَم"), delta_color="off")
+    if len(bs["correlations"]):
+        best = bs["correlations"].iloc[0]
+        m3.metric(tr("Best cheap score", "أفضل درجةٍ رخيصة"), str(best["cheap score"]),
+                  delta=f"ρ = {float(best['rank correlation with strong branching']):+.3f}",
+                  delta_color="off")
+    if len(bs["table"]):
+        _ai_branch_chart(bs)
+        _table(_flat(bs["table"].round(6)))
+    if len(bs["correlations"]):
+        _table(_flat(bs["correlations"].round(4)))
+    notes = list(ws.get("note", [])) + list(bs.get("note", []))
+    for n_ in notes:
+        st.info(n_)
+    note = " ".join(notes)
+    _insight(note)
+    best_name, rho, nv = "", float("nan"), len(bs["table"])
+    if len(bs["correlations"]):
+        best_name = str(bs["correlations"].iloc[0]["cheap score"])
+        rho = float(bs["correlations"].iloc[0]["rank correlation with strong branching"])
+    meth, refs = _methodology("solver", module=aior, agree=ws.get("objectives agree"),
+                              cold=float(ws["objective"]),
+                              warm=float(ws.get("warm objective", float("nan"))),
+                              best_score=best_name, correlation=rho, variables=nv)
+    _code(aior.code("solver"), "or_ai_v_code")
+    _exports({tr("branching", "التفرّع"): bs["table"].round(6)} if len(bs["table"]) else {},
+             "learned_solving", "or_ai_v", meth, refs, note,
+             tr("Learning inside the solver", "التعلّم داخل الحلّ"))
+
+
+def _ai_branch_chart(bs):
+    t = bs["table"]
+    fig = go.Figure()
+    fig.add_scatter(x=t["strong branching (exact)"].astype(float),
+                    y=t["pseudocost"].astype(float), mode="markers+text",
+                    text=[f"x{int(v) + 1}" for v in t["variable"]], textposition="top center",
+                    marker=dict(size=11, color=PAL[0]),
+                    name=tr("pseudocost", "تكلفة الظلّ"))
+    fig.add_scatter(x=t["strong branching (exact)"].astype(float),
+                    y=t["fractionality"].astype(float), mode="markers",
+                    marker=dict(size=9, color=PAL[3], symbol="diamond"),
+                    name=tr("fractionality", "الكسرية"))
+    ch.style_academic(fig, tr("Cheap scores against the exact thing they imitate",
+                              "الدرجات الرخيصة أمام ما تُحاكيه بالضبط"),
+                      x_title=tr("strong branching (exact, expensive)",
+                                 "التفرّع القوي (دقيقٌ مُكلِّف)"),
+                      y_title=tr("cheap score", "الدرجة الرخيصة"), rtl=is_ar())
+    fig.update_xaxes(type="log")
+    _chart(fig, "or_ai_v_fig", "branch_scores")
+
+
+# ---------------------------------------------------------------- learned constraints
+def _ai_constraints(guided):
+    if guided:
+        _teach(tr("A learned constraint without its two error counts is an assumption",
+                  "قيدٌ متعلَّمٌ بلا رقمَي خطئه هو افتراض"),
+               tr("Some limits are real but never written down: a rotation a farm will not "
+                  "break, a mix a plant cannot run, a combination no operator has ever chosen. "
+                  "What is available is a record of what was and was not acceptable, and the "
+                  "aim is linear constraints that can enter an optimisation.\n\nEvery choice "
+                  "here trades one error against another. A tight hull fits the acceptable "
+                  "points well and excludes acceptable points that simply have not been "
+                  "observed — which in an optimisation shows up as a plan the model refuses for "
+                  "no reason anyone can state. A loose one admits some unacceptable plans "
+                  "instead. Both counts are shown, because the choice between the two errors "
+                  "belongs to whoever owns the decision, on numbers — not to the method.",
+                  "بعض القيود حقيقيةٌ لكنها غير مكتوبة: دورةٌ زراعية لا تخرج عنها المزرعة، أو "
+                  "خلطٌ لا يعمل به المصنع، أو تركيبةٌ لم يَخترها مُشغِّلٌ قطّ. والمتاح سجلٌّ "
+                  "بما قُبل وما رُفض، والمطلوب قيودٌ خطيةٌ تَدخل التحسين.\n\nوكل اختيارٍ هنا "
+                  "يُبادل خطأً بخطأ. فالهيكل الضيّق يُطابق النقاط المقبولة جيّداً ويستبعد "
+                  "نقاطاً مقبولةً لم تُرصَد — وفي التحسين يظهر ذلك كخطّةٍ يرفضها النموذج لسببٍ "
+                  "لا يستطيع أحدٌ ذكره. والواسع يُدخل بدلاً من ذلك خططاً غير مقبولة. "
+                  "والرقمان معروضان، لأن الاختيار بين الخطأين لصاحب القرار على أرقام — لا "
+                  "للطريقة."))
+    c1, c2, c3 = st.columns(3)
+    n = c1.select_slider(tr("Observed decisions", "القرارات المرصودة"),
+                         [80, 150, 200, 250, 400], value=200, key="or_ai_c_n")
+    d = c2.slider(tr("Decision variables", "متغيّرات القرار"), 2, 5, 3, key="or_ai_c_d")
+    tight = c3.slider(tr("How tight the unwritten rule is", "كم القاعدة غير المكتوبة ضيّقة"),
+                      0.3, 0.95, 0.6, 0.05, key="or_ai_c_t")
+    rng = np.random.default_rng(11)
+    X = rng.uniform(0, 10, (int(n), int(d)))
+    lim = float(tight) * 10 * int(d) / 2.0
+    ok = (X.sum(1) <= lim) & (X[:, -1] <= 10 * float(tight))
+    if ok.sum() < 2:
+        st.warning(tr("That rule rejects almost everything; loosen it.",
+                      "هذه القاعدة ترفض كل شيءٍ تقريباً؛ وسِّعها."))
+        return
+    r = spo.learn_constraints(X, ok)
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Acceptable, wrongly excluded", "مقبولٌ استُبعد خطأً"),
+              f"{int(r['excluded acceptable'])}")
+    m2.metric(tr("Unacceptable, wrongly admitted", "غير مقبولٍ أُدخل خطأً"),
+              f"{int(r['admitted unacceptable'])}/{int((~ok).sum())}",
+              delta=f"{100 * r['admitted unacceptable'] / max(int((~ok).sum()), 1):.0f}%",
+              delta_color="inverse")
+    m3.metric(tr("Acceptable observations", "المشاهدات المقبولة"),
+              f"{int(ok.sum())}/{int(n)}")
+    _table(_flat(r["table"]))
+    if int(d) == 2:
+        _ai_region_chart(X, ok, r)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("constraints", module=aior,
+                              excluded=int(r["excluded acceptable"]),
+                              admitted=int(r["admitted unacceptable"]),
+                              infeasible=int((~ok).sum()), points=int(n))
+    _code(aior.code("constraints"), "or_ai_c_code")
+    _exports({tr("learned region", "الحيّز المتعلَّم"): r["table"]}, "learned_constraints",
+             "or_ai_c", meth, refs, note,
+             tr("A feasible region inferred from data", "حيّزٌ مقبولٌ مُستنبطٌ من البيانات"))
+
+
+def _ai_region_chart(X, ok, r):
+    fig = go.Figure()
+    fig.add_scatter(x=X[ok, 0], y=X[ok, 1], mode="markers",
+                    marker=dict(size=7, color=PAL[0]), name=tr("acceptable", "مقبول"))
+    fig.add_scatter(x=X[~ok, 0], y=X[~ok, 1], mode="markers",
+                    marker=dict(size=7, color=PAL[3], symbol="x"),
+                    name=tr("not acceptable", "غير مقبول"))
+    lo, hi = np.asarray(r["lower"], float), np.asarray(r["upper"], float)
+    fig.add_shape(type="rect", x0=lo[0], x1=hi[0], y0=lo[1], y1=hi[1],
+                  line=dict(color="black", width=2, dash="dash"), fillcolor="rgba(0,0,0,0.04)")
+    ch.style_academic(fig, tr("The learned box — the crosses inside it are what it gets wrong",
+                              "الصندوق المتعلَّم — والعلامات داخله هي ما يُخطئ فيه"),
+                      x_title="x₁", y_title="x₂", rtl=is_ar())
+    _chart(fig, "or_ai_c_fig", "learned_region")

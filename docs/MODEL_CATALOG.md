@@ -648,16 +648,19 @@
 | ✅ **أحجام الدفعات والجدولة**: Wagner-Whitin دقيقاً، والمسألة ذات السعة (CLSP) كبرنامجٍ مختلط، وقاعدة جونسون (دقيقة لآلتين) وNEH وورشة المهامّ بنموذجٍ فاصل | Lot-sizing: exact Wagner-Whitin, CLSP as a MILP; Johnson's rule (exact for 2 machines), NEH, disjunctive job shop |
 | ✅ تصميم شبكة الإمداد (فتح المنشآت وتوجيه الكميات معاً) · ⬜ توجيه المخزون وسلاسل التبريد | ✅ Supply-chain network design (openings and flows together) · ⬜ inventory routing, cold chains |
 
-### 5.17 بحوث العمليات المعتمدة على الذكاء الاصطناعي — AI-Driven Operations Research 🧠
+### 5.17 بحوث العمليات المعتمدة على الذكاء الاصطناعي — AI-Driven Operations Research ✅ v2.0.9 (الأربعة غير المُعاقة)
+
+> **تصحيحٌ للتصنيف:** كان القسم كلّه مُعلَّماً 🧠 أي مُعاقاً بالبنية التحتية، وهذا خطأ. فأربعةٌ من بنوده السبعة تعمل على الاستضافة الحالية بلا PyTorch ولا خادمٍ مستقلّ، وهي المُنفَّذة في v2.0.9. والثلاثة الباقية (RL4CO وMARL وGNN) هي وحدها التي تحتاج التعلّم العميق، وتبقى خلف بوابة خادم الحوسبة.
+
 | النموذج / الطريقة | Model / method |
 |---|---|
-| التحسين التوافقي بالتعلم المعزز (RL4CO) | Reinforcement learning for combinatorial optimisation |
-| **التنبؤ ثم التحسين** و«التنبؤ ثم التحسين الذكي» (SPO / SPO+) | Predict-then-optimise, Smart Predict-then-Optimise |
-| التحسين المعزز بالتعلم الآلي: تعلّم التفرع، والبدايات الدافئة، وتعلّم القيود | ML-augmented optimisation: learning to branch, warm starts, constraint learning |
-| التعلم المعزز متعدد الوكلاء لبحوث العمليات (MARL) | Multi-agent reinforcement learning for OR |
-| الشبكات العصبية البيانية للتحسين التوافقي (GNN) | Graph neural networks for combinatorial optimisation |
-| **التحسين البايزي** (العمليات الغاوسية ودوال الاكتساب) | Bayesian optimisation |
-| التحسين القائم على المحاكاة بالنماذج البديلة (Surrogate) | Simulation-based optimisation with surrogate models |
+| ✅ **التحسين البايزي** (العمليات الغاوسية ونوى ماتيرن ودوالّ الاكتساب): التوزيع البعدي مُتحقَّقٌ أمام scikit-learn في 24 تهيئةً عند 1e-9، ودالّتا الاكتساب أمام تقدير مونت كارلو لتعريفَيهما. وقياساً عند 40 تقييماً في ثلاثة متغيّرات: **أفضل وسيطٍ على الدوالّ المرجعية الستّ كلّها** برُتبةٍ متوسّطة 1.00 | ✅ Bayesian optimisation: posterior verified against scikit-learn to 1e-9 across 24 configurations; acquisitions against Monte Carlo estimates of their own definitions; best median on **all six** benchmark functions at a 40-evaluation budget (mean rank 1.00) |
+| ✅ **التحسين بالنماذج البديلة** (غاوسية، ودوالّ أساسٍ شعاعية بستّة أُسُس، وسطحٌ تربيعي، وغابةٌ عشوائية) مع **خطأ تحقّقٍ متقاطع** و**القيمة الحقيقية عند الموضع الأمثل الذي اقترحه البديل** مدفوعةً بتقييمٍ فعلي | ✅ Surrogate-based optimisation with cross-validated error and the true value at the surrogate's own optimum, paid for with a real evaluation |
+| ✅ **التنبؤ ثم التحسين** و**SPO+** (Elmachtoub & Grigas, 2022): الأسف مقيسٌ أمام حلٍّ أمثل محسوبٍ بالضبط، والاشتقاق الجزئي مُتحقَّقٌ أمام متباينة الاشتقاق الجزئي نفسها، مع **تشخيصٍ يتنبّأ متى يُفيد** | ✅ Predict-then-optimise and SPO+: regret against an exact oracle, the subgradient against the subgradient inequality, and a diagnostic that predicts when it helps |
+| ✅ **التحسين المعزَّز بالتعلّم الآلي**: البدايات الدافئة (بقطع الهدف، لأن `scipy.optimize.milp` لا يقبل حلّاً ابتدائياً)، وتعلُّم التفرّع بالمقارنة أمام **التفرّع القوي الدقيق**، وتعلُّم القيود بإبلاغ **نوعَي الخطأ** معاً | ✅ ML-augmented optimisation: warm starts as an objective cutoff, learning to branch against exact strong branching, constraint learning reporting both error counts |
+| 🧠 التحسين التوافقي بالتعلم المعزز (RL4CO) — خلف بوابة خادم الحوسبة | Reinforcement learning for combinatorial optimisation — behind the compute-server gate |
+| 🧠 التعلم المعزز متعدد الوكلاء لبحوث العمليات (MARL) — خلف البوابة نفسها | Multi-agent reinforcement learning for OR |
+| 🧠 الشبكات العصبية البيانية للتحسين التوافقي (GNN) — خلف البوابة نفسها | Graph neural networks for combinatorial optimisation |
 
 ## 6. محور تقييم المشروعات والتحليل المالي — Project Appraisal
 - صافي القيمة الحالية، ومعدل العائد الداخلي، ونسبة المنافع إلى التكاليف، وفترة الاسترداد · NPV, IRR, B/C, payback
