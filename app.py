@@ -214,7 +214,18 @@ if page == "home":
             "optimisation when the numbers are not known — robust counterparts (box, budgeted, "
             "ellipsoidal) with the price of robustness, chance constraints with and without a "
             "distributional assumption, Wasserstein and moment ambiguity sets, sample-average "
-            "approximation, and fuzzy programming with soft constraints and α-cuts.",
+            "approximation, and fuzzy programming with soft constraints and α-cuts; and "
+            "metaheuristics measured honestly — a benchmark suite whose stated optima are "
+            "verified before anything is judged against them, genetic algorithms, "
+            "differential evolution, particle swarms, simulated annealing, bee colony, grey "
+            "wolf and iterated local search run many times so the whole distribution is "
+            "reported rather than the "
+            "luckiest run, every budget counted in function evaluations so a comparison is a "
+            "comparison, parameter tuning with the run-to-run noise shown beside the effect, ant "
+            "colony and tabu search calibrated against a proven optimum, and NSGA-II with the "
+            "inverted generational distance read against the floor a front of that size could "
+            "not go below — the number that says whether a plausible-looking front is actually "
+            "converged.",
             "البرمجة الخطية والصحيحة بجداول السمبلكس مكتوبةً خطوةً خطوة، والمسألة الثنائية، وتحليل الحساسية "
             "الكامل؛ والنقل والشحن العابر والتخصيص بالطريقة المجرية؛ والشبكات (أقصر مسار، وأصغر شجرة ممتدة، "
             "وأقصى تدفق بأصغر قطع، والتدفق الأقل تكلفة) وإدارة المشروعات (فوائض المسار الحرج، واحتمالات الإنجاز "
@@ -241,7 +252,15 @@ if page == "home":
             "والتحسين حين لا تكون الأرقام معلومة — المُكافِئات الحصينة (الصندوقية والمُوازَنة "
             "والإهليلجية) مع ثمن الحصانة، والقيود الاحتمالية بافتراضٍ توزيعي وبدونه، ومجموعات "
             "غموض واسرشتاين والعزوم، والتقريب بمتوسط العينة، والبرمجة الضبابية بقيودٍ مرنة "
-            "وقطوع ألفا.")),
+            "وقطوع ألفا؛ والخوارزميات الاستدلالية مقيسةً بأمانة — مجموعة اختبارٍ تُتحقَّق حلولها "
+            "المثلى المُعلَنة قبل الحكم على أيّ شيءٍ أمامها، والخوارزميات الجينية والتطوّر "
+            "التفاضلي وأسراب الجزيئات والتصليد المحاكى ومستعمرة النحل والذئب الرمادي والبحث "
+            "المحلّي المُكرَّر تُشغَّل مرّاتٍ كثيرةً فيُبلَّغ عن التوزيع كاملاً لا عن أوفر "
+            "التشغيلات حظّاً، وكل ميزانيةٍ محسوبةٌ بتقييمات الدالّة لتكون المقارنة مقارنةً، "
+            "وضبط المُعامِلات بإظهار ضجيج التشغيلات جوار الأثر، ومستعمرة النمل والبحث المحرّم "
+            "مُعايَرَين أمام حلٍّ مُبرهَن، وNSGA-II بالمسافة الجيلية المعكوسة مقروءةً بالنسبة "
+            "إلى الأرضية التي لا تنزل عنها جبهةٌ بذلك الحجم — وهو الرقم الذي يقول هل الجبهة "
+            "التي تبدو معقولةً متقاربةٌ فعلاً.")),
         ("📄", tr("Report Studio", "استوديو التقارير"),
          tr("Every analysis is captured with its tables, charts, interpretation and references; arrange them into one report with numbered APA tables "
             "and figures and export to Word, PDF, LaTeX, HTML or Markdown — in Arabic (RTL) or English.",

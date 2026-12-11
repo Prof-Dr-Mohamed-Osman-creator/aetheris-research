@@ -623,17 +623,20 @@
 | ✅ **القيود الاحتمالية**: الفردية والمشتركة (بونفيروني)، بمضاعفٍ طبيعيٍّ أو حرٍّ من التوزيع ونسبةٍ بينهما تُعلَن ثمناً للافتراض، والتقريب بالعينة باختبارٍ محجوز | Individual and joint (Bonferroni), with the normal or distribution-free multiplier and the ratio between them reported as the price of the assumption; SAA with a held-out test |
 | ✅ مقارنة المناهج الخمسة، كلٌّ مُختبَرٌ على التحقيقات الجديدة نفسها: الدالة الهدفية التي يَعِد بها ومعدل الانتهاك الذي يحققه | All five approaches compared, every solution scored on the same fresh realisations: the objective it promises against the violation rate it delivers |
 
-### 5.15 الخوارزميات ما وراء الاستدلالية والتحسين التطوري — Metaheuristics & Evolutionary Optimization
+### 5.15 الخوارزميات ما وراء الاستدلالية والتحسين التطوري — Metaheuristics & Evolutionary Optimization ✅ v2.0.8
 | النموذج / الطريقة | Model / method |
 |---|---|
-| الخوارزميات الجينية (GA) وNSGA-II لتعدد الأهداف | Genetic algorithms, NSGA-II |
-| تحسين سرب الجسيمات (PSO) | Particle swarm optimisation |
-| تحسين مستعمرة النمل (ACO) | Ant colony optimisation |
-| التلدين المحاكى (SA) | Simulated annealing |
-| البحث المحظور (Tabu Search) | Tabu search |
-| التطور التفاضلي (DE) | Differential evolution |
-| أخرى: البحث المحلي التكراري، والجوار المتغير (VNS)، ونحل العسل الاصطناعي (ABC)، وخوارزمية الذئب الرمادي (GWO) | ILS, VNS, artificial bee colony, grey wolf optimiser |
-| لوحة المقارنة: منحنيات التقارب، وأفضل حل وأسوئه ومتوسطه عبر التكرارات، وضبط المعلمات | Convergence curves, multi-run statistics, parameter tuning |
+| ✅ **مجموعة الاختبار مُتحقَّقاً منها أولاً**: سبع دوالّ بحلولٍ مثلى معلومة تحليلياً، كلٌّ منها تُقيَّم عند موضعها الأمثل المُعلَن وتُقارن بقيمتها المُعلَنة (أسوأ فارق ١٫٨e−12) | ✅ **The suite verified before anything is judged against it**: seven functions with analytic optima, each evaluated at its stated argmin against its stated value (worst discrepancy 1.8e-12) |
+| ✅ **الخوارزميات الجينية** (GA) بانتخاب المسابقة والتهجين المازج والتطفير الغاوسي والنُّخبوية | ✅ Genetic algorithms: tournament selection, blend crossover, Gaussian mutation, elitism |
+| ✅ **NSGA-II** لتعدّد الأهداف: الترتيب السريع غير المُهيمَن عليه، ومسافة الازدحام، وSBX والتطفير متعدّد الحدود كما نشرهما Deb — مع **أرضية الـIGD** المحسوبة بالضبط، فتُقرأ جودة الجبهة كنسبةٍ إلى أصغر قيمةٍ تبلغها جبهةٌ بذلك الحجم | ✅ NSGA-II: fast non-dominated sort, crowding distance, published SBX and polynomial mutation — with the **IGD floor** computed exactly, so front quality is read as a ratio to the least a front of that size could score |
+| ✅ **تحسين سرب الجسيمات** (PSO) بمعاملات انقباض كليرك-كينيدي | ✅ Particle swarm optimisation with Clerc-Kennedy constriction |
+| ✅ **تحسين مستعمرة النمل** (ACO) على البائع المتجول مع 2-opt، **مُعايَراً أمام هِلد-كارپ** (بلغت الحلّ المُبرهَن ٢٤/٢٤) | ✅ Ant colony optimisation on the TSP with 2-opt, **calibrated against Held-Karp** (reached the proven optimum 24/24) |
+| ✅ **التلدين المحاكى** (SA) بحرارةٍ ابتدائية مُعايَرة على احتمال قبولٍ ≈ ٠٫٥ | ✅ Simulated annealing with the initial temperature calibrated to an acceptance rate ≈ 0.5 |
+| ✅ **البحث المحظور** (Tabu Search) بالطموح، مُعايَراً أمام هِلد-كارپ (٢٣/٢٤، أسوأ فجوة ١٫١٨٪) | ✅ Tabu search with aspiration, calibrated against Held-Karp (23/24, worst gap 1.18%) |
+| ✅ **التطور التفاضلي** (DE) باستراتيجيتَي best1bin وrand1bin | ✅ Differential evolution, best1bin and rand1bin |
+| ✅ أخرى: البحث المحلي المُكرَّر (ILS) والجوار المتغيّر (VNS) — بالصيغة المنشورة التي **تَصعد من النقطة المرفوسة** ثم تُقارن، ونحل العسل الاصطناعي (ABC)، وخوارزمية الذئب الرمادي (GWO) | ✅ ILS and VNS — in the published form that **climbs from the perturbed point** before comparing — artificial bee colony, grey wolf optimiser |
+| ✅ **لوحة المقارنة**: ميزانيةٌ واحدة محسوبة **بتقييمات الدالّة** لا بالتكرارات، ورُتبةٌ متوسّطة لا قيمةٌ متوسّطة، وتوزيع التشغيلات كاملاً (الأفضل والوسيط والأسوأ والتشتّت ونسبة بلوغ الحلّ الأمثل) لا أوفر تشغيلةٍ حظّاً، وضبط المُعامِلات بالتكرار مع إظهار ضجيج التشغيلات جوار الأثر | ✅ **Comparison panel**: one budget counted in **function evaluations** not iterations, mean rank not mean objective, the whole run distribution (best, median, worst, spread, share reaching the optimum) rather than the luckiest run, and parameter tuning with replication showing the run-to-run noise beside the effect |
+| ✅ حقيبة الظهر الثنائية بالإصلاح، مُعايَرةً أمام البرمجة الديناميكية (١٥/١٨، أسوأ فجوة ٠٫٤٢٪) | ✅ Binary knapsack GA with repair, calibrated against dynamic programming (15/18, worst gap 0.42%) |
 
 ### 5.16 تحسين الشبكات وسلاسل الإمداد المتقدمة — Advanced Network & Supply Chain ✅ v2.0.5
 | النموذج / الطريقة | Model / method |

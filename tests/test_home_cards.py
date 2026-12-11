@@ -87,7 +87,9 @@ def test_every_card_describes_its_wing_in_both_languages():
                              "efficiency", "envelopment", "routing", "lot-sizing",
                              "network design", "agent-based", "cellular automata",
                              "causal-loop", "robust counterparts", "chance constraints",
-                             "fuzzy programming"]),
+                             "fuzzy programming", "differential evolution",
+                             "particle swarm", "simulated annealing", "tabu search",
+                             "nsga-ii", "function evaluations"]),
     ("Inferential Statistics", ["manova", "sem", "power"]),
     ("Social & Psychological Statistics", ["reliability", "validity", "factor", "cluster"]),
 ])

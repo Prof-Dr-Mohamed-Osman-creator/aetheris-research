@@ -279,7 +279,15 @@ def knowledge_base(lang: str = "en") -> list:
         return _KB[lang]
     docs = []
     import importlib
-    for modname in ("applied_report", "impact_report", "panel_report", "fcst_report", "mts_report", "ts_report", "v113_report"):
+    # The Operations Research reporters were missing from this list entirely, so the offline
+    # assistant could not answer a question about any of the nineteen models in that wing — not
+    # a regression, just a gap that grew as the wing did. They are included now; each is checked
+    # by `test_ai_assistant` to contribute at least one topic, so a future rename cannot drop a
+    # whole wing silently.
+    for modname in ("applied_report", "impact_report", "panel_report", "fcst_report",
+                    "mts_report", "ts_report", "v113_report",
+                    "or_report", "opt_report", "stoch_report", "dea_report", "game_report",
+                    "supply_report", "complex_report", "robust_report", "meta_report"):
         try:
             mod = importlib.import_module(f"analytics.{modname}")
         except Exception:  # noqa: BLE001

@@ -36,6 +36,9 @@ from analytics import netsci as nsc
 from analytics import complex_report as cxr
 from analytics import robust as rbt
 from analytics import fuzzy as fzz
+from analytics import meta as mhe
+from analytics import meta_report as mhr
+from analytics import moea as moa
 from analytics import robust_report as rbr
 from analytics import transport as trp
 from analytics import ts_ui as tu
@@ -107,6 +110,11 @@ tu._AR_COLS.update({
 
 
 # ---------------------------------------------------------- helpers
+def _teach(heading: str, body: str):
+    """The guided-mode panel: a heading that states the point, then why it matters."""
+    st.info(f"**{heading}**\n\n{body}")
+
+
 def _insight(text: str):
     insight(text)
 
@@ -264,7 +272,7 @@ def render_operations():
                       if m == "guided" else tr("🎛️ Expert (all options)", "🎛️ خبير (كل الخيارات)")) == "guided"
     pages = ["lp", "integer", "transport", "network", "project", "inventory", "queue", "decision",
              "nonlinear", "goal", "mcdm", "game", "markov", "dynamic", "efficiency",
-             "supply", "complex", "robust"]
+             "supply", "complex", "robust", "meta"]
     labels = {"lp": tr("📐 Linear programming", "📐 البرمجة الخطية"),
               "integer": tr("🔢 Integer programming", "🔢 البرمجة الصحيحة"),
               "transport": tr("🚚 Transportation & assignment", "🚚 النقل والتخصيص"),
@@ -282,7 +290,9 @@ def render_operations():
               "efficiency": tr("📊 Efficiency & performance", "📊 الكفاءة والأداء"),
               "supply": tr("🚚 Routing & supply chain", "🚚 التوجيه وسلسلة التوريد"),
               "complex": tr("🌀 Complex systems", "🌀 الأنظمة المعقدة"),
-              "robust": tr("🛡️ Robust & fuzzy", "🛡️ الحصين والضبابي")}
+              "robust": tr("🛡️ Robust & fuzzy", "🛡️ الحصين والضبابي"),
+              "meta": tr("🧬 Metaheuristics & many objectives",
+                         "🧬 الخوارزميات الاستدلالية والأهداف المتعدّدة")}
     page = st.radio(tr("Model", "الأنموذج"), pages, horizontal=True, key="or_page",
                     format_func=lambda p: labels[p], label_visibility="collapsed")
     with guard():
@@ -292,7 +302,7 @@ def render_operations():
          "goal": _gp_page, "mcdm": _mc_page, "game": _gm_page, "markov": _mk_page,
          "dynamic": _dy_page, "efficiency": _ef_page,
          "supply": _sc_page, "complex": _cx_page,
-         "robust": _rb_page}[page](guided)
+         "robust": _rb_page, "meta": _mh_page}[page](guided)
 
 
 # ==========================================================
@@ -10099,3 +10109,578 @@ def _rb_frontier_chart(t):
                       x_title=tr("violated % of realisations", "% التحقيقات المُنتهَكة"),
                       y_title=tr("objective", "الدالة الهدفية"), rtl=is_ar())
     _chart(fig, "or_rb_p_fig", "frontier")
+
+
+# ==========================================================
+# 19. metaheuristics & evolutionary optimisation
+# ==========================================================
+def _mh_page(guided):
+    sub = st.radio(tr("Step", "الخطوة"),
+                   ["bench", "single", "compare", "tune", "comb", "nsga"],
+                   horizontal=True, key="or_mh_sub",
+                   format_func=lambda s: {
+                       "bench": tr("🎯 The test suite", "🎯 مجموعة الاختبار"),
+                       "single": tr("🧬 Run an algorithm", "🧬 تشغيل خوارزمية"),
+                       "compare": tr("⚖️ Compare them", "⚖️ مقارنتها"),
+                       "tune": tr("🎚️ Tune a parameter", "🎚️ ضبط مُعامِل"),
+                       "comb": tr("🗺️ Against a proven optimum", "🗺️ أمام حلٍّ مُبرهَن"),
+                       "nsga": tr("🌈 Many objectives", "🌈 أهداف متعدّدة")}[s])
+    {"bench": _mh_bench, "single": _mh_single, "compare": _mh_compare, "tune": _mh_tune,
+     "comb": _mh_comb, "nsga": _mh_nsga}[sub](guided)
+
+
+_MH_PROBLEMS = ["sphere", "rosenbrock", "rastrigin", "ackley", "griewank", "schwefel",
+                "styblinski"]
+_MH_ALGS = ["genetic", "differential", "swarm", "annealing", "bee_colony", "grey_wolf",
+            "local_search"]
+_MH_ALG_LABEL = {
+    "genetic": ("🧬 Genetic algorithm", "🧬 خوارزمية جينية"),
+    "differential": ("🔀 Differential evolution", "🔀 تطوّر تفاضلي"),
+    "swarm": ("🐦 Particle swarm", "🐦 سرب جزيئات"),
+    "annealing": ("🌡️ Simulated annealing", "🌡️ تصليد محاكى"),
+    "bee_colony": ("🐝 Bee colony", "🐝 مستعمرة نحل"),
+    "grey_wolf": ("🐺 Grey wolf", "🐺 ذئب رمادي"),
+    "local_search": ("🔁 Iterated local search", "🔁 بحث محلّي مُكرَّر"),
+}
+
+
+def _mh_problem_pick(key, default="rastrigin"):
+    c1, c2 = st.columns([2, 1])
+    name = c1.selectbox(tr("Test function", "دالّة الاختبار"), _MH_PROBLEMS,
+                        index=_MH_PROBLEMS.index(default), key=f"{key}_p")
+    dim = c2.slider(tr("Variables", "المتغيّرات"), 2, 30, 10, key=f"{key}_d")
+    p = mhe.problem(name, int(dim))
+    st.caption(tr(f"Known optimum: {p['optimum']:,.4g}. "
+                  "Because it is known, the distance to it is a measurement.",
+                  f"الحلّ الأمثل المعلوم: {p['optimum']:,.4g}. "
+                  "ولأنه معلومٌ تكون المسافة إليه قياساً لا تقديراً."))
+    return p
+
+
+# ---------------------------------------------------------------- the suite itself
+def _mh_bench(guided):
+    if guided:
+        _teach(tr("Before any algorithm is judged, the yardstick is checked",
+                  "قبل الحكم على أي خوارزمية، يُفحَص المسطرة"),
+               tr("Every number on the pages that follow is a distance from a known optimum. So "
+                  "the first thing to verify is that those known optima are right: each function "
+                  "is evaluated at its own stated best point and the result compared with its "
+                  "stated best value. If they disagree, every comparison built on them is wrong "
+                  "and nothing in the output would say so. This page runs that check and shows "
+                  "the shape of each function, because the shape is what each one tests — a "
+                  "narrow curved valley and a field of local minima are different difficulties "
+                  "and an algorithm good at one may be poor at the other.",
+                  "كل رقمٍ في الصفحات التالية مسافةٌ من حلٍّ أمثل معلوم. فأول ما يجب التحقّق منه "
+                  "أن هذه الحلول المعلومة صحيحة: تُقيَّم كل دالّة عند أفضل موضعٍ مُعلَنٍ لها "
+                  "وتُقارن النتيجة بأفضل قيمةٍ مُعلَنة. فإن اختلفا كانت كل مقارنةٍ مبنيةٍ عليهما "
+                  "خاطئة ولا شيء في المُخرَج يقول ذلك. وهذه الصفحة تُجري ذلك الفحص وتُظهر شكل كل "
+                  "دالّة، لأن الشكل هو ما تختبره: وادٍ ضيّقٌ منحنٍ وحقلٌ من الدنيا المحلّية "
+                  "صعوبتان مختلفتان، وخوارزميةٌ بارعةٌ في إحداهما قد تَعجز في الأخرى."))
+    t = mhe.verify_suite()
+    worst = float(np.nanmax(np.abs(t["discrepancy"].astype(float))))
+    ok = worst < 1e-8
+    m1, m2 = st.columns(2)
+    m1.metric(tr("Functions checked", "دوالّ مفحوصة"), f"{len(t):,}")
+    m2.metric(tr("Worst discrepancy", "أسوأ فارق"), f"{worst:.2e}",
+              delta=tr("machine precision" if ok else "INVESTIGATE",
+                       "دقّة الآلة" if ok else "يجب الفحص"),
+              delta_color="off" if ok else "inverse")
+    _table(_flat(t))
+    _mh_landscape_chart()
+    notes = [tr(f"Each of the {len(t)} functions was evaluated at its own stated best point and "
+                f"the result compared with its stated best value. The worst discrepancy is "
+                f"{worst:.2e}, which is "
+                + ("floating-point noise, so the yardstick is sound."
+                   if ok else "too large to be rounding — the suite must not be used until it "
+                              "is explained."),
+                f"قُيّمت كلٌّ من الدوالّ الـ{len(t)} عند أفضل موضعٍ مُعلَنٍ لها وقُورنت النتيجة "
+                f"بأفضل قيمةٍ مُعلَنة. وأسوأ فارق {worst:.2e}، وهو "
+                + ("ضجيج تقريبٍ عشري، فالمسطرة سليمة."
+                   if ok else "أكبر من أن يكون تقريباً — ولا يجوز استخدام المجموعة حتى يُفسَّر.")),
+             tr("This check is cheap and it is the one that cannot be skipped: every distance "
+                "reported on the pages that follow is measured from these values, so an error "
+                "here would propagate into every comparison with nothing to signal it.",
+                "هذا الفحص رخيص وهو الذي لا يجوز تخطّيه: فكل مسافةٍ تُبلَّغ في الصفحات التالية "
+                "تُقاس من هذه القيم، فخطأٌ هنا ينتشر في كل مقارنةٍ دون ما يُنبِّه إليه.")]
+    for n_ in notes:
+        st.info(n_)
+    note = " ".join(notes)
+    _insight(note)
+    meth, refs = _methodology("bench", module=mhr, n=len(t), worst=worst)
+    _code(mhr.code("bench"), "or_mh_b_code")
+    _exports({tr("suite", "المجموعة"): t}, "benchmark_suite", "or_mh_b", meth, refs, note,
+             tr("The benchmark suite, verified", "مجموعة الاختبار مُتحقَّقاً منها"))
+
+
+def _mh_landscape_chart():
+    name = st.selectbox(tr("Show the shape of", "أظهر شكل"), _MH_PROBLEMS, index=2,
+                        key="or_mh_b_shape")
+    p = mhe.problem(name, 2)
+    lo, hi = float(np.atleast_1d(p["lo"])[0]), float(np.atleast_1d(p["hi"])[0])
+    g = np.linspace(lo, hi, 90)
+    X, Y = np.meshgrid(g, g)
+    Z = np.array([[p["fn"](np.array([x, y])) for x in g] for y in g])
+    fig = go.Figure(go.Contour(x=g, y=g, z=Z, colorscale="Viridis",
+                               contours=dict(showlines=False), colorbar=dict(title="f")))
+    fig.add_scatter(x=[float(p["argmin"][0])], y=[float(p["argmin"][1])], mode="markers",
+                    marker=dict(size=14, symbol="star", color="white",
+                                line=dict(width=1.5, color="black")),
+                    name=tr("known optimum", "الحلّ الأمثل"))
+    ch.style_academic(fig, tr(f"{name} in two variables — every basin is a trap",
+                              f"{name} بمتغيّرين — وكل حوضٍ مصيدة"),
+                      x_title="x₁", y_title="x₂", rtl=is_ar())
+    _chart(fig, "or_mh_b_fig", f"{name}_landscape")
+
+
+# ---------------------------------------------------------------- one algorithm, many runs
+def _mh_single(guided):
+    if guided:
+        _teach(tr("One run tells you almost nothing", "تشغيلةٌ واحدة لا تكاد تقول شيئاً"),
+               tr("These algorithms are random. Start one from a different seed and it finishes "
+                  "somewhere else. So the output of a single run is a draw from a distribution, "
+                  "and the best of twenty draws is partly a statistic about luck. Papers in this "
+                  "field very often report that best figure alone, which is the commonest fault "
+                  "in the literature. This page runs the algorithm many times and reports the "
+                  "whole distribution — best, median, worst, spread, and how often it actually "
+                  "reached the optimum — and it also shows you by how much a best-only report "
+                  "would have overstated the method.",
+                  "هذه الخوارزميات عشوائية. ابدأها ببذرةٍ مختلفة فتنتهي في مكانٍ آخر. فمُخرَج "
+                  "تشغيلةٍ واحدة سحبةٌ من توزيع، وأفضل عشرين سحبةً إحصاءةٌ للحظّ جزئياً. "
+                  "والأوراق في هذا الحقل تُبلِّغ كثيراً عن ذلك الأفضل وحده، وهو أشيع خطأ في "
+                  "هذا الأدب. وهذه الصفحة تُشغّل الخوارزمية مرّاتٍ كثيرة وتُبلِّغ عن التوزيع "
+                  "كاملاً — الأفضل والوسيط والأسوأ والتشتّت وكم مرّةً بلغت الحلّ الأمثل فعلاً — "
+                  "وتُظهر أيضاً مقدار ما كان الإبلاغ عن الأفضل وحده سيُبالِغ به."))
+    p = _mh_problem_pick("or_mh_s")
+    c1, c2, c3 = st.columns(3)
+    alg = c1.selectbox(tr("Algorithm", "الخوارزمية"), _MH_ALGS, index=1, key="or_mh_s_a",
+                       format_func=lambda a: tr(*_MH_ALG_LABEL[a]))
+    runs = c2.slider(tr("Independent runs", "تشغيلات مستقلّة"), 3, 30, 12, key="or_mh_s_r")
+    evals = c3.select_slider(tr("Evaluations per run", "تقييمات لكل تشغيلة"),
+                             [2000, 5000, 10000, 20000, 50000], value=10000, key="or_mh_s_e")
+    st.caption(tr("The budget is counted in function evaluations, not iterations — one "
+                  "iteration of a population method costs the whole population, so an "
+                  "iteration budget silently favours it.",
+                  "تُحسب الميزانية بتقييمات الدالّة لا بالتكرارات — فتكرارٌ واحد لخوارزميةٍ ذات "
+                  "مجتمعٍ يكلّف المجتمع كاملاً، فميزانيةُ التكرارات تُرجّحها خفيةً."))
+    r = mhe.multi_run(alg, p, runs=int(runs), budget=int(evals), seed=1)
+    s = r["table"].iloc[0]
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Best run", "أفضل تشغيلة"), f"{s['best']:,.4g}")
+    m2.metric(tr("Median — the headline", "الوسيط — الرقم المُعتبَر"), f"{s['median']:,.4g}",
+              delta=f"+{s['median'] - s['best']:,.3g}", delta_color="inverse")
+    m3.metric(tr("Worst run", "أسوأ تشغيلة"), f"{s['worst']:,.4g}")
+    m4.metric(tr("Reached the optimum", "بلغت الحلّ الأمثل"),
+              f"{float(r['reached']):.0f}%")
+    _table(_flat(r["table"]))
+    _mh_spread_chart(r, p)
+    _mh_band_chart(r)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("single", module=mhr, algorithm=alg, problem=str(p["name"]),
+                              runs=int(runs), evals=int(evals), best=float(s["best"]),
+                              median=float(s["median"]), worst=float(s["worst"]),
+                              sd=float(s["sd"]), hit=float(r["reached"]) / 100.0,
+                              optimum=float(p["optimum"]))
+    _code(mhr.code("single"), "or_mh_s_code")
+    _exports({tr("runs", "التشغيلات"): r["table"]}, "metaheuristic_runs", "or_mh_s", meth,
+             refs, note, tr("One algorithm, many runs", "خوارزمية واحدة، تشغيلات كثيرة"))
+
+
+def _mh_spread_chart(r, p):
+    vals = np.asarray(r["bests"], float)
+    fig = go.Figure()
+    fig.add_box(y=vals, name=tr("runs", "التشغيلات"), boxpoints="all", jitter=0.5,
+                pointpos=-1.7, marker=dict(color=PAL[0], size=7),
+                line=dict(color=PAL[0]))
+    fig.add_hline(y=float(p["optimum"]), line_dash="dash", line_color="green",
+                  annotation_text=tr("known optimum", "الحلّ الأمثل المعلوم"))
+    ch.style_academic(fig, tr("Every run, not just the best one",
+                              "كل تشغيلة، لا الأفضل وحدها"),
+                      y_title=tr("objective reached", "الهدف المُحقَّق"), rtl=is_ar())
+    _chart(fig, "or_mh_s_fig1", "run_spread")
+
+
+def _mh_band_chart(r):
+    """The envelope across runs, not one curve — the width of the band is the risk."""
+    b = r.get("band")
+    if b is None or len(b) == 0:
+        return
+    b = pd.DataFrame(b)
+    x = b["evaluation"].astype(float)
+    fig = go.Figure()
+    fig.add_scatter(x=x, y=b["worst"].astype(float), mode="lines", line=dict(width=0),
+                    showlegend=False, hoverinfo="skip")
+    fig.add_scatter(x=x, y=b["best"].astype(float), mode="lines", line=dict(width=0),
+                    fill="tonexty", fillcolor="rgba(120,120,160,0.20)",
+                    name=tr("best-to-worst run", "من الأفضل إلى الأسوأ"))
+    fig.add_scatter(x=x, y=b["median"].astype(float), mode="lines",
+                    line=dict(width=2.4, color=PAL[0]),
+                    name=tr("median run", "التشغيلة الوسيطة"))
+    ch.style_academic(fig, tr("Best-so-far across every run — the width of the band is what a "
+                              "single curve hides",
+                              "الأفضل-حتى-الآن على كل التشغيلات — وعرض النطاق هو ما يُخفيه "
+                              "منحنىً واحد"),
+                      x_title=tr("function evaluations", "تقييمات الدالّة"),
+                      y_title=tr("best so far", "الأفضل حتى الآن"), rtl=is_ar())
+    fig.update_yaxes(type="log")
+    _chart(fig, "or_mh_s_fig2", "convergence_band")
+
+
+# ---------------------------------------------------------------- comparison
+def _mh_compare(guided):
+    if guided:
+        _teach(tr("There is no best algorithm — only a better one for this problem",
+                  "لا توجد خوارزميةٌ أفضل — بل خوارزميةٌ أفضل لهذه المسألة"),
+               tr("The no-free-lunch theorem says that averaged over every possible objective "
+                  "function, all of these algorithms perform identically. That sounds abstract "
+                  "until you run a panel like this one and watch different algorithms win on "
+                  "different functions. So a claim that one method is best is really a claim "
+                  "about a class of problem, and it holds only for the budget and the parameter "
+                  "settings it was measured at. Two rules make the table honest: every algorithm "
+                  "gets the same number of function evaluations, and the summary is a mean rank "
+                  "rather than a mean objective — because objectives on different functions are "
+                  "not on a common scale and averaging them just measures whichever function is "
+                  "largest.",
+                  "تقول مبرهنة انعدام الغداء المجاني إن المتوسّط على كل دالّةٍ هدفية ممكنة يجعل "
+                  "كل هذه الخوارزميات متساوية الأداء. ويبدو ذلك مجرّداً حتى تُشغّل لوحةً كهذه "
+                  "فترى خوارزمياتٍ مختلفة تتصدّر دوالَّ مختلفة. فالقول إن طريقةً ما هي الأفضل "
+                  "هو في الحقيقة قولٌ عن صنفٍ من المسائل، ولا يصحّ إلا عند الميزانية "
+                  "والمُعامِلات التي قيس عندها. وقاعدتان تجعلان الجدول أميناً: تساوي عدد "
+                  "تقييمات الدالّة للجميع، وأن يكون الملخّص رُتبةً متوسّطة لا قيمةً متوسّطة — "
+                  "لأن القيم على دوالٍّ مختلفة ليست على مقياسٍ واحد فمتوسّطها يقيس أكبرها "
+                  "مقياساً وحده."))
+    c1, c2 = st.columns(2)
+    algs = c1.multiselect(tr("Algorithms", "الخوارزميات"), _MH_ALGS,
+                          default=["genetic", "differential", "swarm", "annealing"],
+                          key="or_mh_c_a", format_func=lambda a: tr(*_MH_ALG_LABEL[a]))
+    probs = c2.multiselect(tr("Test functions", "دوالّ الاختبار"), _MH_PROBLEMS,
+                           default=["sphere", "rosenbrock", "rastrigin", "ackley"],
+                           key="or_mh_c_p")
+    c3, c4, c5 = st.columns(3)
+    dim = c3.slider(tr("Variables", "المتغيّرات"), 2, 20, 5, key="or_mh_c_d")
+    runs = c4.slider(tr("Runs each", "تشغيلات لكل"), 3, 15, 5, key="or_mh_c_r")
+    evals = c5.select_slider(tr("Evaluations each", "تقييمات لكل"),
+                             [2000, 4000, 8000, 16000], value=4000, key="or_mh_c_e")
+    if len(algs) < 2 or len(probs) < 1:
+        st.warning(tr("Pick at least two algorithms and one function.",
+                      "اختر خوارزميتين على الأقل ودالّةً واحدة."))
+        return
+    r = mhe.compare(algs, probs, runs=int(runs), budget=int(evals), dim=int(dim), seed=1)
+    t = r["table"]
+    ranks = (t.groupby("algorithm")["rank on this problem"].mean()
+             .sort_values().rename(tr("mean rank", "الرُّتبة المتوسّطة")))
+    winners = int(r["wins"]["algorithm"].nunique()) if len(r["wins"]) else 0
+    m1, m2 = st.columns(2)
+    m1.metric(tr("Best mean rank", "أفضل رُتبةٍ متوسّطة"), str(ranks.index[0]),
+              delta=f"{float(ranks.iloc[0]):.2f}", delta_color="off")
+    m2.metric(tr("Algorithms winning ≥1 function", "خوارزميات تصدّرت دالّةً أو أكثر"),
+              f"{winners:,}",
+              delta=tr("no free lunch, measured", "انعدام الغداء المجاني، مقيساً"),
+              delta_color="off")
+    _table(_flat(r["table"]))
+    _mh_rank_chart(r)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("compare", module=mhr, algorithms=len(algs), problems=len(probs),
+                              runs=int(runs), evals=int(evals), winner=str(ranks.index[0]),
+                              winners=winners)
+    _code(mhr.code("compare"), "or_mh_c_code")
+    _exports({tr("runs", "التشغيلات"): t, tr("ranks", "الرُّتب"): ranks.reset_index(),
+              tr("winners", "المتصدّرون"): r["wins"]},
+             "algorithm_comparison", "or_mh_c", meth, refs, note,
+             tr("Algorithms compared on one budget", "خوارزميات مقارنة على ميزانيةٍ واحدة"))
+
+
+def _mh_rank_chart(r):
+    t = r["table"]
+    fig = go.Figure()
+    for i, pr in enumerate(sorted(t["problem"].astype(str).unique())):
+        sl = t[t["problem"].astype(str) == pr]
+        fig.add_bar(x=sl["algorithm"].astype(str),
+                    y=sl["rank on this problem"].astype(float), name=str(pr),
+                    marker_color=PAL[i % len(PAL)])
+    ch.style_academic(fig, tr("Rank on each function — a short bar is a good rank",
+                              "الرُّتبة على كل دالّة — والعمود القصير رُتبةٌ جيّدة"),
+                      x_title=tr("algorithm", "الخوارزمية"),
+                      y_title=tr("rank (1 = best)", "الرُّتبة (١ = الأفضل)"), rtl=is_ar())
+    fig.update_layout(barmode="group")
+    _chart(fig, "or_mh_c_fig", "ranks")
+
+
+# ---------------------------------------------------------------- tuning
+def _mh_tune(guided):
+    if guided:
+        _teach(tr("A difference smaller than the noise is not a difference",
+                  "فارقٌ أصغر من الضجيج ليس فارقاً"),
+               tr("Tuning a parameter means running the algorithm at several settings and "
+                  "picking the best. The trap is that each setting's result is itself a random "
+                  "draw, so with one run per setting you will reliably 'discover' a best value "
+                  "that is simply the luckiest draw. This page replicates every setting and puts "
+                  "the run-to-run spread next to the between-setting spread, so you can see "
+                  "whether the parameter matters at all. A parameter that turns out to be "
+                  "insensitive over the range you care about is a useful finding, not a failed "
+                  "experiment — it is one fewer thing to justify.",
+                  "ضبط المُعامِل يعني تشغيل الخوارزمية عند عدّة قيمٍ واختيار الأفضل. والمصيدة أن "
+                  "نتيجة كل قيمةٍ هي نفسها سحبةٌ عشوائية، فبتشغيلةٍ واحدة لكل قيمة ستكتشف دائماً "
+                  "«أفضل قيمة» هي في الحقيقة أوفر السحبات حظّاً. وهذه الصفحة تُكرّر كل قيمة "
+                  "وتضع تشتّت التشغيلات جوار تشتّت القيم، فترى هل للمُعامِل أثرٌ أصلاً. "
+                  "والمُعامِل الذي يتبيّن أنه غير حسّاسٍ على المدى المُهمّ نتيجةٌ نافعة لا تجربةٌ "
+                  "فاشلة — فهو أمرٌ أقلّ يحتاج تبريراً."))
+    p = _mh_problem_pick("or_mh_t")
+    c1, c2 = st.columns(2)
+    alg = c1.selectbox(tr("Algorithm", "الخوارزمية"), _MH_ALGS, index=1, key="or_mh_t_a",
+                       format_func=lambda a: tr(*_MH_ALG_LABEL[a]))
+    opts = mhe.tunable(alg)
+    if not opts:
+        st.warning(tr("That algorithm exposes no parameter to sweep here.",
+                      "هذه الخوارزمية لا تعرض مُعامِلاً للفحص هنا."))
+        return
+    par = c2.selectbox(tr("Parameter", "المُعامِل"), list(opts), key="or_mh_t_pm")
+    lo, hi, dflt = opts[par]
+    c3, c4, c5 = st.columns(3)
+    a = c3.number_input(tr("From", "من"), value=float(lo), key="or_mh_t_lo")
+    b = c4.number_input(tr("To", "إلى"), value=float(hi), key="or_mh_t_hi")
+    k = c5.slider(tr("Settings", "عدد القيم"), 3, 8, 5, key="or_mh_t_k")
+    c6, c7 = st.columns(2)
+    reps = c6.slider(tr("Replications each", "تكرارات لكل قيمة"), 3, 15, 5, key="or_mh_t_r")
+    evals = c7.select_slider(tr("Evaluations each", "تقييمات لكل"), [2000, 5000, 10000],
+                             value=5000, key="or_mh_t_e")
+    values = [float(x) for x in np.linspace(float(a), float(b), int(k))]
+    r = mhe.tune(alg, p, {par: values}, runs=int(reps), budget=int(evals), seed=1)
+    t = r["table"]
+    med = t["median"].astype(float)
+    spread = float(med.max() - med.min())
+    noise = float(t["sd"].astype(float).median())
+    best_at = float(r["best"][par])
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Best setting", "أفضل قيمة"), f"{best_at:,.4g}",
+              delta=f"{tr('median', 'الوسيط')} {float(r['best']['median']):,.4g}",
+              delta_color="off")
+    m2.metric(tr("Range across settings", "المدى بين القيم"), f"{spread:,.4g}")
+    m3.metric(tr("Typical run-to-run sd", "الانحراف المعتاد بين التشغيلات"), f"{noise:,.4g}",
+              delta=tr("parameter matters" if spread > 2 * noise else "within noise",
+                       "للمُعامِل أثر" if spread > 2 * noise else "داخل الضجيج"),
+              delta_color="off")
+    _table(_flat(t))
+    _mh_tune_chart(t, par)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("tune", module=mhr, parameter=str(par), values=int(k),
+                              reps=int(reps), best=f"{best_at:,.4g}", spread=spread)
+    _code(mhr.code("tune"), "or_mh_t_code")
+    _exports({tr("sweep", "الفحص"): t}, "parameter_tuning", "or_mh_t", meth, refs, note,
+             tr("A parameter swept with replication", "مُعامِل مفحوص بالتكرار"))
+
+
+def _mh_tune_chart(t, par):
+    x = t[par].astype(float)
+    fig = go.Figure()
+    fig.add_scatter(x=x, y=t["worst"].astype(float), mode="lines", line=dict(width=0),
+                    showlegend=False, hoverinfo="skip")
+    fig.add_scatter(x=x, y=t["best"].astype(float), mode="lines", line=dict(width=0),
+                    fill="tonexty", fillcolor="rgba(120,120,160,0.18)",
+                    name=tr("best-to-worst run", "من الأفضل إلى الأسوأ"))
+    fig.add_scatter(x=x, y=t["median"].astype(float), mode="lines+markers",
+                    line=dict(width=2.4, color=PAL[0]), marker=dict(size=9),
+                    name=tr("median", "الوسيط"))
+    ch.style_academic(fig, tr("The band is the run-to-run spread — a line that stays inside it "
+                              "is not a real effect",
+                              "النطاق هو تشتّت التشغيلات — وخطٌّ يبقى داخله ليس أثراً حقيقياً"),
+                      x_title=str(par), y_title=tr("objective", "الهدف"), rtl=is_ar())
+    _chart(fig, "or_mh_t_fig", "tuning")
+
+
+# ---------------------------------------------------------------- against a proven optimum
+def _mh_comb(guided):
+    if guided:
+        _teach(tr("Calibrate the heuristic where the answer is known",
+                  "عاير الخوارزمية حيث الجواب معلوم"),
+               tr("On a real routing or packing problem nobody knows the optimum, which is why a "
+                  "heuristic is being used at all — and that is exactly why its quality cannot "
+                  "be read off its own output. The way out is to run it on instances small "
+                  "enough to solve exactly, where the optimum is proven, and measure the gap "
+                  "there. That gives a calibration you can carry to the large instances. One "
+                  "thing to watch for: a gap that comes out negative means the heuristic beat a "
+                  "proven optimum, which is impossible — so one of the two is wrong and it must "
+                  "be investigated rather than reported as a triumph.",
+                  "في مسألة توجيهٍ أو تعبئةٍ حقيقية لا يعرف أحدٌ الحلّ الأمثل، ولهذا تُستخدم "
+                  "الخوارزمية التقريبية أصلاً — ولهذا بالضبط لا يمكن قراءة جودتها من مُخرَجها. "
+                  "والمخرج أن تُشغَّل على حالاتٍ صغيرةٍ بما يكفي لحلّها بالضبط، حيث يكون الحلّ "
+                  "الأمثل مُبرهَناً، وتُقاس الفجوة هناك. فيكون ذلك معايرةً تُحمل إلى الحالات "
+                  "الكبيرة. وأمرٌ يجب الحذر منه: فجوةٌ تخرج سالبةً تعني أن التقريبية تغلّبت على "
+                  "حلٍّ مُبرهَن، وهذا مستحيل — فأحدهما خاطئ، ويجب الفحص لا الإبلاغ عن انتصار."))
+    kind = st.radio(tr("Problem", "المسألة"), ["ant", "tabu", "knapsack"], horizontal=True,
+                    key="or_mh_k_k", format_func=lambda k: {
+                        "ant": tr("🐜 Routing — ant colony", "🐜 التوجيه — مستعمرة النمل"),
+                        "tabu": tr("🚫 Routing — tabu search", "🚫 التوجيه — البحث المحرّم"),
+                        "knapsack": tr("🎒 Knapsack — binary GA",
+                                       "🎒 حقيبة الظهر — جينية ثنائية")}[k])
+    c1, c2, c3 = st.columns(3)
+    if kind == "knapsack":
+        n = c1.slider(tr("Items", "البنود"), 8, 24, 16, key="or_mh_k_n")
+    else:
+        n = c1.slider(tr("Cities", "المدن"), 6, 10, 9, key="or_mh_k_n")
+        st.caption(tr("Capped at ten because the exact comparison enumerates every tour — that "
+                      "is the price of a proven optimum.",
+                      "محدودٌ بعشرٍ لأن المقارنة الدقيقة تَعدّ كل المسارات — وذلك ثمن حلٍّ "
+                      "مُبرهَن."))
+    cases = c2.slider(tr("Instances", "الحالات"), 3, 24, 12, key="or_mh_k_c")
+    evals = c3.select_slider(tr("Evaluations each", "تقييمات لكل"), [2000, 5000, 10000],
+                             value=5000, key="or_mh_k_e")
+    r = mhe.against_exact(kind, n=int(n), cases=int(cases), budget=int(evals), seed=1)
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Reached the proven optimum", "بلغت الحلّ المُبرهَن"),
+              f"{r['optimal']}/{r['cases']}")
+    m2.metric(tr("Worst gap", "أسوأ فجوة"), f"{r['worst gap']:.2%}")
+    m3.metric(tr("Most negative gap", "أكثر فجوةٍ سلبية"), f"{r['min gap']:.2e}",
+              delta=tr("floating point only" if r["min gap"] > -1e-9 else "INVESTIGATE",
+                       "خطأ تقريب فقط" if r["min gap"] > -1e-9 else "يجب الفحص"),
+              delta_color="off" if r["min gap"] > -1e-9 else "inverse")
+    _table(_flat(r["table"]))
+    _mh_gap_chart(r)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("combinatorial", module=mhr, kind=kind, n=int(n),
+                              cases=int(r["cases"]), optimal=int(r["optimal"]),
+                              gap=float(r["worst gap"]), tag=kind)
+    _code(mhr.code("combinatorial"), "or_mh_k_code")
+    _exports({tr("instances", "الحالات"): r["table"]}, "heuristic_vs_exact", "or_mh_k", meth,
+             refs, note, tr("Heuristic against a proven optimum",
+                            "تقريبيةٌ أمام حلٍّ مُبرهَن"))
+
+
+def _mh_gap_chart(r):
+    t = r["table"]
+    fig = go.Figure()
+    fig.add_bar(x=list(range(1, len(t) + 1)), y=t["gap %"].astype(float),
+                marker_color=[PAL[0] if g <= 1e-9 else PAL[3]
+                              for g in t["gap %"].astype(float)],
+                name=tr("gap", "الفجوة"))
+    fig.add_hline(y=0, line_color="green",
+                  annotation_text=tr("the proven optimum", "الحلّ المُبرهَن"))
+    ch.style_academic(fig, tr("Distance from the proven optimum, instance by instance",
+                              "المسافة عن الحلّ المُبرهَن، حالةً حالة"),
+                      x_title=tr("instance", "الحالة"), y_title="gap %", rtl=is_ar())
+    _chart(fig, "or_mh_k_fig", "exact_gap")
+
+
+# ---------------------------------------------------------------- many objectives
+def _mh_nsga(guided):
+    if guided:
+        _teach(tr("With two objectives there is no single best answer",
+                  "بهدفين لا يوجد جوابٌ واحد أفضل"),
+               tr("Maximise profit and minimise water use and you will not get one plan — you "
+                  "get a set of plans, each of which gives up some profit to save some water, "
+                  "and no amount of mathematics can rank them against each other. That set is "
+                  "the Pareto front, and NSGA-II approximates it. Choosing a point on it is the "
+                  "decision-maker's judgement, not the algorithm's output.\n\nThe hard part is "
+                  "knowing whether the front you are looking at is any good. A badly converged "
+                  "front looks entirely plausible on a chart. So this page measures the distance "
+                  "to the true front and then — the step that is almost never taken — divides it "
+                  "by the smallest distance any front of this size could possibly achieve. A "
+                  "ratio near one is converged; a ratio of ninety is not, however convincing the "
+                  "picture.",
+                  "عظِّم الربح وقلِّل استخدام المياه فلن تحصل على خطةٍ واحدة — بل على مجموعة "
+                  "خطط، كلٌّ منها تتنازل عن بعض الربح لتوفّر بعض المياه، ولا رياضيات تُرتّبها "
+                  "بعضها على بعض. وتلك المجموعة هي جبهة باريتو، وNSGA-II يُقرّبها. واختيار نقطةٍ "
+                  "عليها حكمُ صاحب القرار لا مُخرَج الخوارزمية.\n\nوالصعب هو معرفة هل الجبهة "
+                  "التي تنظر إليها جيّدة. فالجبهة سيّئة التقارب تبدو معقولةً تماماً على رسم. "
+                  "ولذلك تقيس هذه الصفحة المسافة إلى الجبهة الحقيقية ثم — وهي الخطوة التي لا "
+                  "تكاد تُتَّخذ — تقسمها على أصغر مسافةٍ يمكن لجبهةٍ بهذا الحجم أن تبلغها "
+                  "أصلاً. فالنسبة القريبة من واحدٍ متقاربة، والنسبة تسعون ليست كذلك، مهما كانت "
+                  "الصورة مُقنِعة."))
+    c1, c2 = st.columns([2, 1])
+    name = c1.selectbox(tr("Problem", "المسألة"), list(moa.MOP), index=0, key="or_mh_n_p")
+    dim = c2.slider(tr("Variables", "المتغيّرات"), 2, 30, 30, key="or_mh_n_d")
+    c3, c4, c5 = st.columns(3)
+    pop = c3.select_slider(tr("Population", "المجتمع"), [40, 60, 100, 160], value=100,
+                           key="or_mh_n_pop")
+    gens = c4.select_slider(tr("Generations", "الأجيال"), [100, 250, 500, 1000], value=500,
+                            key="or_mh_n_g")
+    eta = c5.slider(tr("Crossover index η", "مُعامِل التهجين η"), 2, 30, 15, key="or_mh_n_e")
+    p = moa.mop(name, int(dim))
+    r = moa.nsga2(p, pop=int(pop), generations=int(gens), eta_c=float(eta), seed=1,
+                  track_every=max(int(gens) // 5, 1))
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Front size", "حجم الجبهة"), f"{len(r['front']):,}")
+    m2.metric("IGD", f"{r['igd']:.5f}")
+    ratio = r.get("igd ratio", float("nan"))
+    m3.metric(tr("…against its floor", "…بالنسبة لأرضيتها"),
+              f"{ratio:.1f}×" if np.isfinite(ratio) else "—",
+              delta=tr("converged" if ratio < 2 else "close" if ratio < 5 else "NOT converged",
+                       "متقاربة" if ratio < 2 else "قريبة" if ratio < 5 else "غير متقاربة")
+              if np.isfinite(ratio) else None,
+              delta_color="off" if (np.isfinite(ratio) and ratio < 5) else "inverse")
+    m4.metric(tr("Hypervolume", "الحجم المُهيمَن"), f"{r['hypervolume']:,.4f}")
+    _mh_front_chart(r, p)
+    _mh_igd_chart(r)
+    _table(_flat(r["table"].head(40)))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("nsga2", module=mhr, problem=str(name), pop=int(pop),
+                              generations=int(gens), evals=int(pop) * int(gens),
+                              size=len(r["front"]), tag="n")
+    _methodology("front", module=mhr, igd=float(r["igd"]), floor=float(r.get("igd floor",
+                 float("nan"))), ratio=float(ratio), hv=float(r["hypervolume"]),
+                 spread=float(r["spread"]), still=float(r.get("still falling", float("nan"))),
+                 pop=int(pop), tag="q")
+    _code(mhr.code("nsga2"), "or_mh_n_code")
+    _exports({tr("front", "الجبهة"): r["table"].round(5)}, "pareto_front", "or_mh_n", meth,
+             refs, note, tr("A Pareto front and its quality", "جبهة باريتو وجودتها"))
+
+
+def _mh_front_chart(r, p):
+    F = np.asarray(r["front"], float)
+    truth = np.asarray(p.get("front"), float)
+    fig = go.Figure()
+    if truth is not None and truth.size and truth.shape[1] == 2:
+        o = np.argsort(truth[:, 0])
+        fig.add_scatter(x=truth[o, 0], y=truth[o, 1], mode="lines",
+                        line=dict(width=2, dash="dash", color="rgba(90,90,90,0.75)"),
+                        name=tr("true front (analytic)", "الجبهة الحقيقية (تحليلية)"))
+    if F.shape[1] == 2:
+        fig.add_scatter(x=F[:, 0], y=F[:, 1], mode="markers",
+                        marker=dict(size=8, color=PAL[0]),
+                        name=tr("approximation", "التقريب"))
+        ch.style_academic(fig, tr("The front, against the truth it is approximating",
+                                  "الجبهة أمام الحقيقة التي تُقرّبها"),
+                          x_title="f₁", y_title="f₂", rtl=is_ar())
+    else:
+        fig = go.Figure(go.Scatter3d(x=F[:, 0], y=F[:, 1], z=F[:, 2], mode="markers",
+                                     marker=dict(size=4, color=PAL[0])))
+        fig.update_layout(title=tr("The front in three objectives",
+                                   "الجبهة في ثلاثة أهداف"), height=520)
+    _chart(fig, "or_mh_n_fig1", "pareto_front")
+
+
+def _mh_igd_chart(r):
+    h = r.get("history")
+    if h is None or len(h) == 0:
+        return
+    h = pd.DataFrame(h)
+    if "IGD" not in h.columns:
+        return
+    floor = float(r.get("igd floor", float("nan")))
+    fig = go.Figure()
+    fig.add_scatter(x=h[h.columns[0]].astype(float), y=h["IGD"].astype(float),
+                    mode="lines+markers", line=dict(width=2.4, color=PAL[0]),
+                    name="IGD")
+    if np.isfinite(floor) and floor > 0:
+        fig.add_hline(y=floor, line_dash="dash", line_color="green",
+                      annotation_text=tr("the floor — a perfect front of this size",
+                                         "الأرضية — جبهةٌ مثاليةٌ بهذا الحجم"))
+    ch.style_academic(fig, tr("Distance to the true front, and the floor it cannot go below",
+                              "المسافة إلى الجبهة الحقيقية، والأرضية التي لا تنزل عنها"),
+                      x_title=tr("generation", "الجيل"), y_title="IGD", rtl=is_ar())
+    fig.update_yaxes(type="log")
+    _chart(fig, "or_mh_n_fig2", "igd_history")
