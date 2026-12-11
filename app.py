@@ -42,11 +42,12 @@ def _on_lang_change():
     set_language(st.session_state["lang_select"])
 
 
-WINGS = ["home", "data_hub", "descriptive", "inferential", "experiments", "psychometrics", "econometrics", "forecasting", "applied", "impact", "appraisal", "indices",
+WINGS = ["home", "data_hub", "descriptive", "inferential", "experiments", "psychometrics", "econometrics", "forecasting", "applied", "impact", "appraisal", "indices", "iotable",
          "operations", "reports", "assistant", "dashboard", "academy", "community"]
 WING_ICONS = {"home": "🏠", "data_hub": "📥", "descriptive": "📋", "inferential": "🧪", "experiments": "🔬",
               "psychometrics": "🧠",
-              "econometrics": "📐", "forecasting": "🔮", "applied": "🌾", "impact": "🧭", "appraisal": "💰", "indices": "📊", "assistant": "🤖", "dashboard": "🏛️", "operations": "⚙️", "reports": "📄", "academy": "🎓", "community": "💬"}
+              "econometrics": "📐", "forecasting": "🔮", "applied": "🌾", "impact": "🧭", "appraisal": "💰", "indices": "📊",
+    "iotable": "🔗", "assistant": "🤖", "dashboard": "🏛️", "operations": "⚙️", "reports": "📄", "academy": "🎓", "community": "💬"}
 
 # ------------------------------------------
 # Sidebar - Language + Navigation
@@ -221,6 +222,67 @@ if page == "home":
             "تحويله القياسي؛ واستهلاك القروض — قسطٌ متساوٍ وأصلٌ متساوٍ وفائدةٌ فقط، مع السماح "
             "والرسملة والدفعات الأخيرة، وكل جدولٍ مفحوصٌ أمام أربع متطابقاتٍ منها متطابقة "
             "القيمة الحالية التي تكشف جدولاً يُقفل على صفرٍ وهو مع ذلك مُسعَّرٌ خطأً.")),
+        ("🔗", tr("Input-Output & Social Accounting", "المدخلات والمخرجات والمحاسبة الاجتماعية"),
+         tr("An input-output table is an accounting identity before it is a model, and one "
+            "assumption laid on top of it — that a sector buys inputs in fixed proportion to "
+            "what it produces — generates the whole apparatus of multipliers, linkages and "
+            "footprints. The wing states the assumption rather than burying it, and checks "
+            "every result against an independent second route. The **Leontief inverse is "
+            "verified against its own power series**, I + A + A² + …, whose terms are the rounds "
+            "of the supply chain, with the Hawkins-Simon condition measured instead of assumed. "
+            "Output, income and employment multipliers, Type I and Type II, each checked against "
+            "a unit of final demand injected and propagated round by round until the increment "
+            "vanishes; and the wing says plainly that Type II exceeds Type I **by construction**, "
+            "so the increase measures the consumption function and is not evidence about it. "
+            "Backward and forward linkage by the direct and total measures, with Rasmussen's "
+            "key-sector classification — and the forward measure computed from the **Ghosh** "
+            "inverse, not from row sums of the Leontief inverse, which add terms each normalised "
+            "by a different sector's output; both are shown and the sectors whose classification "
+            "changes between them are named. Hypothetical extraction, which answers what the "
+            "multipliers cannot: a sector can have a small multiplier and still be impossible to "
+            "do without. **Footprints with conservation verified** — embodied emissions must "
+            "equal direct emissions, or a chain has been double counted — with production-based "
+            "against consumption-based accounts, so a target set on one and measured on the other "
+            "is visibly meetable without any emissions falling anywhere. Multi-regional tables "
+            "with the interregional feedback measured, which is the figure that says whether the "
+            "larger table was worth building. Social accounting matrices with the **Pyatt-Round "
+            "decomposition in both its multiplicative and additive forms**, each verified against "
+            "the matrix it decomposes, separating the transfer, open-loop and closed-loop effects "
+            "— the closed loop being what a SAM adds to an input-output table. Structural path "
+            "analysis by **Coates' gain formula**, so the chains carrying the influence sum to the "
+            "multiplier exactly: a multiplier says how large an effect is, the paths say through "
+            "what. RAS for balancing and updating, with the zero pattern preserved, unreachable "
+            "targets refused rather than iterated at, and the warning that an updated coefficient "
+            "is an assumption and not an observation. And structural decomposition between two "
+            "periods, reporting the spread between the two exact polar forms — the precision of "
+            "the method, and the figure most often left out.",
+            "جدول المدخلات والمخرجات متطابقةٌ محاسبية قبل أن يكون نموذجاً، وافتراضٌ واحد "
+            "يُضاف فوقه — أن القطاع يشتري مستلزماته بنسبٍ ثابتة مما يُنتج — يُولّد كل جهاز "
+            "المضاعفات والروابط والبصمات. والجناح يُصرّح بالافتراض ولا يُخفيه، ويفحص كل "
+            "نتيجةٍ بطريقٍ ثانٍ مستقلّ. فـ**معكوس ليونتيف مُتحقَّقٌ أمام متسلسلته** "
+            "I + A + A² + …، التي حدودُها دورات سلسلة التوريد، وشرط هوكنز-سايمون مقيسٌ لا "
+            "مفترض. ومضاعفات الإنتاج والدخل والتوظيف، النوعان الأول والثاني، كلٌّ مفحوصٌ "
+            "بحقن وحدةٍ من الطلب النهائي ونشرها دورةً بعد دورة حتى تلاشي الفارق؛ ويقول "
+            "الجناح صراحةً إن النوع الثاني يفوق الأول **بالبناء**، فالارتفاع يقيس دالّة "
+            "الاستهلاك ولا يكون دليلاً عليها. والروابط الخلفية والأمامية بالمقياسين المباشر "
+            "والكلّي، مع تصنيف راسموسن للقطاعات الرائدة — والمقياس الأمامي محسوبٌ من معكوس "
+            "**غوش** لا من مجاميع صفوف معكوس ليونتيف التي تجمع حدوداً كلٌّ مُنسَّبٌ إلى "
+            "إنتاج قطاعٍ مختلف؛ والمقياسان معروضان، والقطاعات التي يتغيّر تصنيفها بينهما "
+            "مُسمّاة. والاستخلاص الافتراضي يُجيب ما لا تُجيبه المضاعفات: فقطاعٌ قد يكون "
+            "مضاعفه صغيراً ويستحيل الاستغناء عنه. و**البصمات بحفظٍ مُتحقَّق** — فالانبعاثات "
+            "المُجسَّدة لا بدّ أن تساوي المباشرة وإلا فسلسلةٌ حُسبت مرّتين — مع الحساب "
+            "الإنتاجي أمام الاستهلاكي، فيظهر أن هدفاً يُوضَع على أحدهما ويُقاس على الآخر "
+            "يمكن أن يُستوفى دون أن تنخفض الانبعاثات في أيّ مكان. والجداول متعدّدة الأقاليم "
+            "بقياس التغذية الراجعة بينها، وهي الرقم الذي يقول إن كان الجدول الأكبر يستحقّ "
+            "البناء. ومصفوفات الحسابات الاجتماعية مع **تفكيك بيات-راوند في صورتيه الضربية "
+            "والجمعية**، كلٌّ مُتحقَّقٌ أمام المصفوفة التي يُفكّكها، فاصلاً أثر التحويل "
+            "والحلقة المفتوحة والحلقة المغلقة — والحلقة المغلقة هي ما يُضيفه SAM على جدول "
+            "المدخلات والمخرجات. وتحليل المسار البنائي بـ**صيغة الكسب لكوتس**، فتجتمع "
+            "السلاسل الحاملة للتأثير إلى المضاعف بالضبط: المضاعف يقول كم، والمسارات تقول "
+            "عبر ماذا. وRAS للموازنة والتحديث بحفظ نمط الأصفار، ورفض الأهداف غير القابلة "
+            "للبلوغ بدل الإلحاح عليها، والتنبيه إلى أن المعامل المحدَّث افتراضٌ لا مشاهدة. "
+            "والتفكيك الهيكلي بين فترتين مع الإبلاغ عن الفارق بين الصورتين القطبيتين "
+            "التامّتين — وهو دقّة المنهج والرقم الأكثر إغفالاً.")),
         ("📊", tr("Index Numbers & Deflation", "الأرقام القياسية والتحويل للأسعار الثابتة"),
          tr("An index number compresses many prices into one, and Fisher proved no formula can "
             "satisfy every property a reasonable index ought to have — so choosing one is "
@@ -460,6 +522,11 @@ elif page == "indices":
     st.header(t("indices"))
     from analytics.indexnum_ui import render_indices
     render_indices()
+
+elif page == "iotable":
+    st.header(t("iotable"))
+    from analytics.iotable_ui import render_iotable
+    render_iotable()
 
 elif page == "operations":
     st.header(t("operations"))
