@@ -42,11 +42,11 @@ def _on_lang_change():
     set_language(st.session_state["lang_select"])
 
 
-WINGS = ["home", "data_hub", "descriptive", "inferential", "experiments", "psychometrics", "econometrics", "forecasting", "applied", "impact", "appraisal",
+WINGS = ["home", "data_hub", "descriptive", "inferential", "experiments", "psychometrics", "econometrics", "forecasting", "applied", "impact", "appraisal", "indices",
          "operations", "reports", "assistant", "dashboard", "academy", "community"]
 WING_ICONS = {"home": "🏠", "data_hub": "📥", "descriptive": "📋", "inferential": "🧪", "experiments": "🔬",
               "psychometrics": "🧠",
-              "econometrics": "📐", "forecasting": "🔮", "applied": "🌾", "impact": "🧭", "appraisal": "💰", "assistant": "🤖", "dashboard": "🏛️", "operations": "⚙️", "reports": "📄", "academy": "🎓", "community": "💬"}
+              "econometrics": "📐", "forecasting": "🔮", "applied": "🌾", "impact": "🧭", "appraisal": "💰", "indices": "📊", "assistant": "🤖", "dashboard": "🏛️", "operations": "⚙️", "reports": "📄", "academy": "🎓", "community": "💬"}
 
 # ------------------------------------------
 # Sidebar - Language + Navigation
@@ -221,6 +221,46 @@ if page == "home":
             "تحويله القياسي؛ واستهلاك القروض — قسطٌ متساوٍ وأصلٌ متساوٍ وفائدةٌ فقط، مع السماح "
             "والرسملة والدفعات الأخيرة، وكل جدولٍ مفحوصٌ أمام أربع متطابقاتٍ منها متطابقة "
             "القيمة الحالية التي تكشف جدولاً يُقفل على صفرٍ وهو مع ذلك مُسعَّرٌ خطأً.")),
+        ("📊", tr("Index Numbers & Deflation", "الأرقام القياسية والتحويل للأسعار الثابتة"),
+         tr("An index number compresses many prices into one, and Fisher proved no formula can "
+            "satisfy every property a reasonable index ought to have — so choosing one is "
+            "choosing which axiom to give up, and the wing attaches the test a formula fails to "
+            "the formula. Thirteen formulas: Laspeyres, Paasche, Fisher, Törnqvist, Walsh, "
+            "Marshall-Edgeworth, Drobisch, Sato-Vartia, the geometric pair, and the elementary "
+            "Carli, Dutot and Jevons, with the matching quantity index built by exchanging the "
+            "roles of price and quantity so the product test is a statement about one function. "
+            "**All eight of Fisher's tests run as pass-or-fail arithmetic** — identity, "
+            "proportionality, commodity reversal, time reversal, factor reversal, circularity, "
+            "commensurability and the mean value test — with the size of each failure reported: "
+            "Laspeyres fails time reversal, only Fisher and Sato-Vartia pass the product test, "
+            "and Dutot's index moves when a good is requoted in tonnes instead of kilograms. "
+            "Bortkiewicz's identity explains the Laspeyres-Paasche spread exactly, as the "
+            "share-weighted covariance of price and quantity relatives, so the usual inequality "
+            "becomes a measurable condition rather than a story. Direct against chained series "
+            "with **chain drift measured on a cycle** where prices return exactly to base — a "
+            "chained Fisher index reports a 5.1% fall that never happened. Deflating with the "
+            "exact growth identity and the error the usual shortcut makes, rebasing checked to "
+            "leave every ratio untouched, splicing with the size of the break named, and an "
+            "additive decomposition saying which goods made the inflation, in parts that sum to "
+            "the whole exactly.",
+            "الرقم القياسي يضغط أسعاراً كثيرةً في رقمٍ واحد، وقد أثبت فيشر أنه لا صيغة تُحقّق "
+            "كل خاصّيةٍ ينبغي أن يُحقّقها رقمٌ معقول — فاختيار الصيغة هو اختيار البديهية التي "
+            "نتخلّى عنها، والجناح يُلصِق بكل صيغةٍ الاختبار الذي تُخفقه. ثلاث عشرة صيغة: "
+            "لاسبير وباشي وفيشر وتورنكفيست وولش ومارشال-إدجوورث ودروبيش وساتو-فارتيا "
+            "والهندسيتان، والأوّلية كارلي ودوتو وجيفونز، ومعها الرقم القياسي للكمّية مبنياً "
+            "بتبادل دورَي السعر والكمّية ليكون اختبار المُنتَج قولاً عن دالّةٍ واحدة. "
+            "و**اختبارات فيشر الثمانية كلّها تُجرى كحسابٍ يمرّ أو يُخفق** — الهوية والتناسب "
+            "وانعكاس السلعة وانعكاس الزمن وانعكاس العامل والدورية والتكافؤ القياسي والقيمة "
+            "الوسطى — مع الإبلاغ عن حجم كل إخفاق: فلاسبير يُخفق انعكاس الزمن، ولا يجتاز اختبار "
+            "المُنتَج إلا فيشر وساتو-فارتيا، ورقم دوتو يتحرّك حين تُسعَّر سلعةٌ بالأطنان بدل "
+            "الكيلوغرامات. ومتطابقة بورتكيفيتش تُفسّر فجوة لاسبير-باشي بالضبط، كتغايرٍ موزونٍ "
+            "بالأنصبة بين النسب السعرية والكمّية، فتصير المتباينة المعتادة شرطاً قابلاً للقياس "
+            "لا حكاية. والسلاسل المباشرة أمام المتسلسلة مع **قياس انحراف التسلسل على دورة** "
+            "تعود فيها الأسعار إلى الأساس بالضبط — فيُبلِّغ فيشر المتسلسل عن هبوطٍ 5.1% لم "
+            "يحدث. والتحويل للأسعار الثابتة بالمتطابقة الدقيقة للنمو وبيان خطأ الاختصار "
+            "المعتاد، وتغيير سنة الأساس مفحوصاً أنه لا يُحرّك أيّ نسبة، والوصل بتسمية حجم "
+            "الانقطاع، وتفكيكٌ جمعيٌّ يقول أيّ السلع صنعت التضخّم بأجزاءٍ تجتمع إلى الكلّ "
+            "بالضبط.")),
         ("⚙️", tr("Operations Research", "بحوث العمليات"),
          tr("Linear and integer programming with the simplex tableaux written out, the dual problem and full "
             "sensitivity analysis; transportation, transshipment and Hungarian assignment; networks (shortest "
@@ -415,6 +455,11 @@ elif page == "appraisal":
     st.header(t("appraisal"))
     from analytics.appraisal_ui import render_appraisal
     render_appraisal()
+
+elif page == "indices":
+    st.header(t("indices"))
+    from analytics.indexnum_ui import render_indices
+    render_indices()
 
 elif page == "operations":
     st.header(t("operations"))

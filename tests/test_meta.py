@@ -701,13 +701,16 @@ def test_every_multi_objective_problem_renders(name):
 # the offline assistant — the whole wing must be answerable, not just this release
 # ==========================================================
 _OR_REPORTERS = ["or_report", "opt_report", "stoch_report", "dea_report", "game_report",
-                 "supply_report", "complex_report", "robust_report", "meta_report"]
+                 "supply_report", "complex_report", "robust_report", "meta_report",
+                 "aiopt_report", "appraisal_report", "indexnum_report"]
 
 
 @pytest.mark.parametrize("modname", _OR_REPORTERS)
 def test_every_operations_research_reporter_reaches_the_offline_library(modname):
     """They were all missing from it until v2.0.8 — nineteen models the assistant could not
-    answer a question about, with nothing to signal the gap. A rename must not restore it."""
+    answer a question about, with nothing to signal the gap. A rename must not restore it, and
+    neither must a new wing: aiopt, appraisal and indexnum were each missing when their own
+    release shipped and were added when this list was extended."""
     from analytics import ai_assistant as ai
     ai.knowledge_base("en")
     assert modname in ai._KB_TOPICS["en"], f"{modname} contributes nothing to the library"
@@ -719,6 +722,10 @@ def test_every_operations_research_reporter_reaches_the_offline_library(modname)
     ("how do I choose gamma for a robust counterpart?", "robust_report"),
     ("what is the price of equity in facility location?", "supply_report"),
     ("how is the bullwhip effect validated?", "complex_report"),
+    ("what does the expected improvement acquisition function trade off?", "aiopt_report"),
+    ("why can a project have more than one internal rate of return?", "appraisal_report"),
+    ("which index formulas fail the time reversal test?", "indexnum_report"),
+    ("what is chain drift and how is it measured?", "indexnum_report"),
 ])
 def test_a_question_retrieves_the_module_that_can_answer_it(question, expected):
     """The symptom of the v2.0.5 rename defect was retrieval quietly returning another
@@ -726,3 +733,61 @@ def test_a_question_retrieves_the_module_that_can_answer_it(question, expected):
     from analytics import ai_assistant as ai
     ids = [h["id"].split(":")[0] for h in ai.retrieve(question, "en", k=2)]
     assert expected in ids, f"{question!r} retrieved {ids}"
+
+
+# The offline retriever is char n-gram TF-IDF, and these figures are pinned so a change to it
+# or to the library has to show its effect rather than pass unnoticed. Three alternatives were
+# measured against it before it was kept — word-level TF-IDF alone scored 23/35 against its
+# 26/35 over a wider question set, and adding word-level alongside the character n-grams changed
+# top-1 not at all — so the obvious fix is measurably not an improvement and a real one needs
+# sentence embeddings rather than another weighting. See docs/DEFERRED.md.
+#
+# Each question lists EVERY module that genuinely answers it, because the platform covers some
+# subjects from more than one wing on purpose: DEA is in both the Applied Economics wing and the
+# Operations Research wing, and unit roots are in both the time-series and panel topics. Scoring
+# those as misses measures the labelling and not the retriever — it was what this test did when
+# first written, and two of its three English "failures" turned out to be correct answers from
+# the other wing.
+_ACCEPT = {
+    "ar": [("ما الفرق بين رقم لاسبير ورقم باشي؟", {"indexnum_report"}),
+           ("ما هو انحراف التسلسل في الأرقام القياسية؟", {"indexnum_report"}),
+           ("كيف أحوّل سلسلة من الأسعار الجارية إلى الثابتة؟", {"indexnum_report"}),
+           ("لماذا يكون للمشروع أكثر من معدل عائد داخلي؟", {"appraisal_report"}),
+           ("ما الفرق بين التقييم المالي والاقتصادي؟", {"appraisal_report"}),
+           ("ما دالة الاكتساب في التحسين البايزي؟", {"aiopt_report"}),
+           ("ما هو اختبار هاوسمان؟", {"panel_report"}),
+           ("كيف أختبر جذر الوحدة؟", {"ts_report", "panel_report"}),
+           ("ما قيمة شابلي؟", {"game_report"}),
+           ("ما هو أثر السوط في سلسلة الإمداد؟", {"complex_report", "supply_report"}),
+           ("ما التحسين الحصين؟", {"robust_report"}),
+           ("ما هي كفاءة الحجم في DEA؟", {"dea_report", "applied_report"})],
+    "en": [("what is chain drift and how is it measured?", {"indexnum_report"}),
+           ("how do I deflate a nominal series?", {"indexnum_report"}),
+           ("what is the switching value of a benefit stream?", {"appraisal_report"}),
+           ("what does a Gaussian process posterior give me?", {"aiopt_report"}),
+           ("how do I test for a unit root?", {"ts_report", "panel_report"}),
+           ("what is the Hausman test for?", {"panel_report"}),
+           ("what does Kleinrock's conservation law say?", {"stoch_report"}),
+           ("what is the Shapley value?", {"game_report"}),
+           ("how is scale efficiency computed in DEA?", {"dea_report", "applied_report"}),
+           ("how is the bullwhip effect validated?", {"complex_report", "supply_report"}),
+           ("what does inverted generational distance measure?", {"meta_report"}),
+           ("how do I choose gamma for a robust counterpart?", {"robust_report"})],
+}
+# Measured 2026-12-11: ar 12/12, en 11/12. The one English miss is Kleinrock's conservation law,
+# which retrieves the robust-optimisation topic — a real miss, recorded rather than hidden.
+_RETRIEVAL_FLOOR = {"ar": 12, "en": 11}
+
+
+@pytest.mark.parametrize("lang", ["ar", "en"])
+def test_the_offline_retriever_holds_its_measured_accuracy(lang):
+    """A floor, not a target. Raising it is welcome; falling below it means the library or the
+    retriever changed for the worse, which is otherwise invisible because a wrong retrieval
+    still reads perfectly plausibly."""
+    from analytics import ai_assistant as ai
+    cases = _ACCEPT[lang]
+    miss = [q for q, ok in cases
+            if not ((h := ai.retrieve(q, lang, k=1)) and h[0]["id"].split(":")[0] in ok)]
+    assert len(cases) - len(miss) >= _RETRIEVAL_FLOOR[lang], (
+        f"{lang}: {len(cases) - len(miss)}/{len(cases)} retrieved a module that answers the "
+        f"question, floor is {_RETRIEVAL_FLOOR[lang]}; misses: {miss}")

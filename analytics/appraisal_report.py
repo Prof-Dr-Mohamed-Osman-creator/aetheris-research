@@ -381,9 +381,15 @@ def _risk(lang, draws=0, p_loss=float("nan"), base=float("nan"), mean=float("nan
 def _economic(lang, financial=float("nan"), economic=float("nan"), adjustment=float("nan"),
               biggest="", factor=float("nan"), scf=float("nan"), shadow_wage=float("nan"),
               market_wage=float("nan"), ser=float("nan"), oer=float("nan"),
-              premium=float("nan"), **kw):
+              premium=None, **kw):
     r = [REFS["gittinger"], REFS["squire_vdt"], REFS["little_mirrlees"], REFS["unido"],
          REFS["belli"], REFS["balassa"]]
+    # The premium is exactly ser/oer - 1, so a caller that omits it gets it derived rather than
+    # printed as "+nan%". A value that can be computed from the arguments already present should
+    # never have a sentinel default: the sentinel only ever reaches the reader's page.
+    if premium is None:
+        premium = (ser / oer - 1.0) if np.isfinite(ser) and np.isfinite(oer) and oer != 0 \
+            else float("nan")
     if lang == "ar":
         txt = (f"حُوّلت الأسعار المالية إلى اقتصادية بنداً بنداً. فالتقييم المالي يسأل هل يكسب "
                f"صاحب المشروع، والتقييم الاقتصادي يسأل هل يكسب البلد، ويفترقان حيث لا يكون سعر "

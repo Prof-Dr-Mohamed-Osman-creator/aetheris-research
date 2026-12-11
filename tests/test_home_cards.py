@@ -96,6 +96,10 @@ def test_every_card_describes_its_wing_in_both_languages():
                                      "modified rate of return", "benefit-cost ratio",
                                      "payback", "switching values", "shadow wage",
                                      "shadow exchange rate", "amortisation"]),
+    ("Index Numbers & Deflation", ["laspeyres", "paasche", "fisher", "törnqvist", "jevons",
+                                   "time reversal", "factor reversal", "commensurability",
+                                   "chain drift", "bortkiewicz", "deflating", "rebasing",
+                                   "splicing"]),
     ("Inferential Statistics", ["manova", "sem", "power"]),
     ("Social & Psychological Statistics", ["reliability", "validity", "factor", "cluster"]),
 ])
