@@ -703,7 +703,7 @@ def test_every_multi_objective_problem_renders(name):
 _OR_REPORTERS = ["or_report", "opt_report", "stoch_report", "dea_report", "game_report",
                  "supply_report", "complex_report", "robust_report", "meta_report",
                  "aiopt_report", "appraisal_report", "indexnum_report",
-                 "iotable_report", "agmarkets_report"]
+                 "iotable_report", "agmarkets_report", "trade_report"]
 
 
 @pytest.mark.parametrize("modname", _OR_REPORTERS)
@@ -732,6 +732,9 @@ def test_every_operations_research_reporter_reaches_the_offline_library(modname)
      "agmarkets_report"),
     ("what does a half-life of a price gap measure?", "agmarkets_report"),
     ("what is chain drift and how is it measured?", "indexnum_report"),
+    ("why is PPML preferred to a log-linear gravity regression?", "trade_report"),
+    ("what does the Grubel-Lloyd index measure?", "trade_report"),
+    ("why does the exchange rate overshoot in the Dornbusch model?", "trade_report"),
 ])
 def test_a_question_retrieves_the_module_that_can_answer_it(question, expected):
     """The symptom of the v2.0.5 rename defect was retrieval quietly returning another
@@ -777,7 +780,10 @@ _ACCEPT = {
            ("ما هي القطاعات الرائدة والروابط الخلفية؟", {"iotable_report"}),
            ("ما هو الهامش التسويقي ونصيب المنتج؟", {"agmarkets_report"}),
            ("ما هي حدود التعادل في تكامل الأسواق؟", {"agmarkets_report"}),
-           ("كيف أحسب الهامش الإجمالي للمحصول؟", {"agmarkets_report"})],
+           ("كيف أحسب الهامش الإجمالي للمحصول؟", {"agmarkets_report"}),
+           ("ما هو نموذج الجاذبية في التجارة الدولية؟", {"trade_report"}),
+           ("ما هو مؤشّر الميزة النسبية الظاهرة؟", {"trade_report"}),
+           ("ما شرط مارشال-ليرنر؟", {"trade_report"})],
     "en": [("what is chain drift and how is it measured?", {"indexnum_report"}),
            ("how do I deflate a nominal series?", {"indexnum_report"}),
            ("what is the switching value of a benefit stream?", {"appraisal_report"}),
@@ -796,14 +802,19 @@ _ACCEPT = {
            ("what does the Pyatt-Round decomposition separate?", {"iotable_report"}),
            ("what is asymmetric price transmission?", {"agmarkets_report"}),
            ("what is the Cuddy-Della Valle instability index?", {"agmarkets_report"}),
-           ("how do I compute a gross margin for a crop?", {"agmarkets_report"})],
+           ("how do I compute a gross margin for a crop?", {"agmarkets_report"}),
+           ("what is the gravity model of trade?", {"trade_report"}),
+           ("what does the Balassa index of revealed comparative advantage measure?",
+            {"trade_report"}),
+           ("what is exchange rate pass-through?", {"trade_report"})],
 }
-# Measured 2026-12-11: ar 12/12, en 11/12 on the first 24; three input-output questions per
-# language were added with v2.3 and three agricultural-markets ones with v2.4, with the floors
-# raised each time to match what they measure. The one English
-# miss is Kleinrock's conservation law, which retrieves the robust-optimisation topic — a real
-# miss, recorded rather than hidden.
-_RETRIEVAL_FLOOR = {"ar": 17, "en": 16}
+# Measured 2026-12-12 on 200 documents: ar 21/21, en 20/21. Three questions per language were
+# added with each of v2.3 (input-output), v2.4 (agricultural markets) and v2.5 (trade), with the
+# floors raised each time to match what they measure rather than what would be comfortable. The
+# one English miss is Kleinrock's conservation law, which now retrieves the agricultural-markets
+# topic having previously retrieved robust optimisation — the miss is stable, its destination is
+# not, which is what adding documents does to an IDF-weighted retriever. Recorded, not hidden.
+_RETRIEVAL_FLOOR = {"ar": 20, "en": 19}
 
 
 @pytest.mark.parametrize("lang", ["ar", "en"])

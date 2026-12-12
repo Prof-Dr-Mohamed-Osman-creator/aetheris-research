@@ -42,13 +42,13 @@ def _on_lang_change():
     set_language(st.session_state["lang_select"])
 
 
-WINGS = ["home", "data_hub", "descriptive", "inferential", "experiments", "psychometrics", "econometrics", "forecasting", "applied", "impact", "appraisal", "indices", "iotable", "agmarkets",
+WINGS = ["home", "data_hub", "descriptive", "inferential", "experiments", "psychometrics", "econometrics", "forecasting", "applied", "impact", "appraisal", "indices", "iotable", "agmarkets", "trade",
          "operations", "reports", "assistant", "dashboard", "academy", "community"]
 WING_ICONS = {"home": "🏠", "data_hub": "📥", "descriptive": "📋", "inferential": "🧪", "experiments": "🔬",
               "psychometrics": "🧠",
               "econometrics": "📐", "forecasting": "🔮", "applied": "🌾", "impact": "🧭", "appraisal": "💰", "indices": "📊",
     "iotable": "🔗",
-    "agmarkets": "🌾", "assistant": "🤖", "dashboard": "🏛️", "operations": "⚙️", "reports": "📄", "academy": "🎓", "community": "💬"}
+    "agmarkets": "🌾", "trade": "🚢", "assistant": "🤖", "dashboard": "🏛️", "operations": "⚙️", "reports": "📄", "academy": "🎓", "community": "💬"}
 
 # ------------------------------------------
 # Sidebar - Language + Navigation
@@ -281,6 +281,85 @@ if page == "home":
             "كوبوك صفرٌ بالضبط على النموّ الثابت — وميزانياتٌ مزرعية تُبقي التكاليف المتغيّرة "
             "والثابتة منفصلتين وتُبلِّغ عن تعادلين، فأحدهما يُقرِّر زراعة هذا الموسم والآخر "
             "جدوى المزرعة.")),
+        ("🚢", tr("International Trade & the Open Economy", "التجارة الدولية والاقتصاد المفتوح"),
+         tr("The gravity model is the most-estimated equation in applied trade and for thirty "
+            "years it was estimated the wrong way. **Logs are biased, not merely inefficient**: "
+            "trade data are heteroskedastic and the expectation of a log is not the log of an "
+            "expectation, so a log-linear regression estimates a different parameter from the "
+            "one it reports — and this wing demonstrates the bias rather than citing it, on "
+            "data whose generating process makes the log model's slope predictable in advance "
+            "to three decimals. **Logs also delete the zeros**, and a pair that trades nothing "
+            "is the strongest evidence in the sample about trade costs. So gravity is estimated "
+            "by **Poisson pseudo-maximum likelihood with high-dimensional fixed effects** "
+            "absorbed by weighted alternating projections, with the exporter-time and "
+            "importer-time effects the structural derivation requires — omitting them is the "
+            "**gold medal mistake** — standard errors clustered on the pair, and Poisson's "
+            "**adding-up property verified to machine precision**: fitted flows must sum to "
+            "actual flows within every level of every fixed effect, which is an identity rather "
+            "than a diagnostic and either holds or says the estimation has not converged. Then "
+            "revealed advantage with **Balassa averaged on the RSCA scale and not the raw "
+            "ratio**, because a ratio running from zero to infinity with neutrality at one "
+            "makes distances incomparable on the two sides; **Lafay on net trade** so heavy "
+            "two-way trade is not credited as an advantage; Vollrath; and the caveat beside the "
+            "number rather than in a footnote — this is revealed specialisation, and no "
+            "observed flow can reveal the autarky prices comparative advantage is about. "
+            "Intra-industry trade with the aggregate as the **trade-weighted** mean and "
+            "Brülhart's marginal index, which asks the question adjustment costs actually "
+            "follow. Concentration reported as a **number equivalent** — '5.6 equally sized "
+            "sectors' rather than '0.18' — with the normalised Gini-Hirschman so two "
+            "classifications can be compared, and a constant-market-share decomposition whose "
+            "**third term is named as the residual it is**: an exchange-rate movement, a "
+            "quality change and a measurement error all land in it, and Richardson showed the "
+            "decomposition is not even unique. Trade elasticities with **Marshall-Lerner "
+            "corrected for the balance the country actually starts from** — the textbook sum "
+            "assumes balanced trade and the correction always runs against the deficit country, "
+            "the one most likely to be devaluing — and a J-curve derived from short- against "
+            "long-run elasticities, so whether it dips and whether it recovers are two separate "
+            "conditions and the case that dips and never recovers is shown rather than ruled "
+            "out. Exchange-rate pass-through in error-correction form, where incomplete "
+            "pass-through is **evidence of pricing to market, not error**. And the open-economy "
+            "core: **Dornbusch overshooting with the saddle path solved from its quadratic** "
+            "rather than quoted, the path checked against both of the model's differential "
+            "equations using exact analytic derivatives, the **Mundell-Fleming reversal**, the "
+            "**trilemma as an arithmetic refusal**, and the Heckscher-Ohlin-Vanek factor "
+            "content with the sign test and the **missing-trade** magnitude reported "
+            "separately, because they do not agree and reporting only the first reports the "
+            "half that works.",
+            "نموذجُ الجاذبية أكثرُ معادلات التجارة التطبيقية تقديراً، وقد قُدِّر ثلاثين سنةً "
+            "بالطريقة الخطأ. فـ**اللوغاريتم منحازٌ لا غيرَ كفؤٍ فحسب**: بيانات التجارة غير "
+            "متجانسة التباين، وتوقُّعُ اللوغاريتم ليس لوغاريتمَ التوقُّع، فالانحدار "
+            "اللوغاريتمي يُقدِّر معلمةً غير التي يَنقلها — ويُبرهن هذا الجناح على الانحياز "
+            "بدل الإحالة إليه، على بياناتٍ يجعل مولِّدُها ميلَ النموذج اللوغاريتمي "
+            "متنبَّأً به سلفاً إلى ثلاثة أرقامٍ عشرية. و**اللوغاريتم يحذف الأصفار** أيضاً، "
+            "وزوجٌ لا يتبادل شيئاً هو أقوى دليلٍ في العيّنة على تكاليف التجارة. فتُقدَّر "
+            "الجاذبية بـ**بواسون شبه الأرجحية العظمى بآثارٍ ثابتةٍ عاليةِ البُعد** مُمتَصّةٍ "
+            "بالإسقاطات المتناوبة الموزونة، بآثار المُصدِّر-الزمن والمُستورِد-الزمن التي "
+            "يقتضيها الاستنباط البنائي — وإغفالُها هو **خطأ الميدالية الذهبية** — وأخطاءٍ "
+            "معياريةٍ مجموعةٍ على الزوج، و**خاصّية الجمع عند بواسون متحقَّقةٌ إلى دقّة "
+            "الآلة**: فالتدفّقات المُقدَّرة يجب أن تجمع إلى الفعلية داخل كل مستوىً من كل أثرٍ "
+            "ثابت، وهي متطابقةٌ لا تشخيص، فإمّا أن تصحّ وإمّا أن تقول إن التقدير لم يتقارب. "
+            "ثم الميزةُ الظاهرة بـ**بالاسا مُتوسَّطاً على مقياس RSCA لا على النسبة الخام**، "
+            "لأن نسبةً تمتدّ من الصفر إلى اللانهاية وحيادُها عند الواحد تجعل المسافات غير "
+            "قابلةٍ للمقارنة على الجانبين؛ و**لافاي على التجارة الصافية** فلا تُحسَب التجارة "
+            "الثنائية الكثيفة ميزةً؛ وفولراث؛ والتحفُّظُ بجوار الرقم لا في حاشية — فهذا "
+            "تخصُّصٌ ظاهر، ولا يكشف تدفُّقٌ مُشاهَدٌ أسعارَ الاكتفاء الذاتي التي عنها الميزةُ "
+            "النسبية. والتجارةُ البينية بكلّيٍّ هو المتوسّط **الموزون بالتجارة** ومؤشّرُ "
+            "برولهارت الحدّي الذي يسأل السؤالَ الذي تتبعه تكاليفُ التكيُّف فعلاً. والتركيزُ "
+            "مَنقولاً **مكافئاً عددياً** — «5.6 قطاعاً متساوياً» لا «0.18» — مع "
+            "جيني-هيرشمان المُنسَّب فيمكن مقارنة تصنيفين، وتفكيكُ حصّة السوق الثابتة "
+            "**وحدُّه الثالث مُسمّىً بما هو: بقيّة** — فحركةُ سعر صرفٍ وتغيُّرُ جودةٍ وخطأُ "
+            "قياسٍ كلُّها تحلّ فيه، وقد أثبت ريتشاردسون أن التفكيك ليس وحيداً أصلاً. "
+            "ومرونات التجارة مع **شرط مارشال-ليرنر مُصحَّحاً للميزان الذي يبدأ منه البلد "
+            "فعلاً** — فالجمع المدرسي يفترض تجارةً متوازنة والتصحيحُ يسير دائماً ضدّ بلد "
+            "العجز، وهو الأرجح أن يُخفِّض — ومنحنى J مُستنبَطاً من المرونات قصيرة الأجل أمام "
+            "طويلتها، فهل يهبط وهل يتعافى شرطان منفصلان، والحالةُ التي تهبط ولا تتعافى "
+            "مَعروضةٌ لا مُستبعَدة. وانتقالُ أثر سعر الصرف في صيغة تصحيح الخطأ، حيث الانتقالُ "
+            "غير التامّ **دليلُ تسعيرٍ للسوق لا خطأ**. ونواةُ الاقتصاد المفتوح: **تجاوزُ "
+            "دورنبوش بمسارٍ سرجيٍّ محلولٍ من تربيعيّته** لا منقولاً، والمسارُ مفحوصٌ أمام "
+            "معادلتَي النموذج التفاضليتين بمشتقّاتٍ تحليليةٍ دقيقة، و**انعكاسُ "
+            "ماندل-فليمنغ**، و**الثلاثيةُ رفضاً حسابياً**، والمحتوى العاملي عند "
+            "هيكشر-أولين-فانيك باختبار الإشارة ومقدارِ **التجارة المفقودة** مَنقولَين "
+            "منفصلين، لأنهما لا يتّفقان ونقلُ الأول وحده نقلُ النصف الذي ينجح.")),
         ("🔗", tr("Input-Output & Social Accounting", "المدخلات والمخرجات والمحاسبة الاجتماعية"),
          tr("An input-output table is an accounting identity before it is a model, and one "
             "assumption laid on top of it — that a sector buys inputs in fixed proportion to "
@@ -586,6 +665,11 @@ elif page == "agmarkets":
     st.header(t("agmarkets"))
     from analytics.agmarkets_ui import render_agmarkets
     render_agmarkets()
+
+elif page == "trade":
+    st.header(t("trade"))
+    from analytics.trade_ui import render_trade
+    render_trade()
 
 elif page == "iotable":
     st.header(t("iotable"))
