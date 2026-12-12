@@ -50,20 +50,21 @@ def _m49(countries) -> list[str]:
 
 def parse(js: dict, totals_only: bool = False) -> pd.DataFrame:
     """One page of Series/Data → tidy rows. Disaggregations become part of the series id so they never collide."""
-    rows = []
+    rows, names = [], {}
     for d in (js or {}).get("data", []) or []:
         dims = {k: str(v) for k, v in (d.get("dimensions") or {}).items() if v not in (None, "")}
         if totals_only and any(v not in TOTALS for k, v in dims.items() if k not in ("Reporting Type", "Nature", "Units")):
             continue
-        tag = "|".join(f"{k}={v}" for k, v in sorted(dims.items()) if k not in ("Reporting Type",))
+        tags = [f"{k}={v}" for k, v in sorted(dims.items()) if k not in ("Reporting Type",)]
         attrs = d.get("attributes") or {}
         m49 = str(d.get("geoAreaCode", "")).strip()
         iso = C.iso3_from_m49(m49) if m49.isdigit() else ""
-        rows.append({"series_id": d.get("series", "") + (f"[{tag}]" if tag else ""), "indicator": d.get("seriesDescription", "") + (f" [{tag}]" if tag else ""),
+        rows.append({"_code": d.get("series", ""), "_tags": tags, "series_id": d.get("series", ""), "indicator": d.get("seriesDescription", ""),
                      "unit": attrs.get("Units", ""), "country": iso, "country_name": d.get("geoAreaName", ""),
                      "period": str(int(float(d["timePeriodStart"]))) if d.get("timePeriodStart") not in (None, "") else "",
                      "value": d.get("value"), "sdg_indicator": ",".join(map(str, d.get("indicator") or [])),
                      "nature": attrs.get("Nature", ""), "m49": m49})
+        names[d.get("series", "")] = d.get("seriesDescription", "")
     return pd.DataFrame(rows)
 
 
@@ -80,7 +81,8 @@ def fetch(series, countries=(), start=None, end=None, totals_only: bool = True, 
     raw = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
     if not raw.empty:
         y = pd.to_numeric(raw["period"], errors="coerce")
-        raw = raw[(y >= int(start or 0)) & (y <= int(end or 9999))]
+        raw = raw[(y >= int(start or 0)) & (y <= int(end or 9999))].reset_index(drop=True)
+        raw = core.simplify_breakdowns(raw, names=dict(zip(raw["_code"], raw["indicator"])))
     df = core.tidy(raw, source="UN SDG Global Database", dataset="SDG", freq="A")
     cite = core.apa("United Nations Statistics Division", pd.Timestamp.today().year, "Global SDG Indicators Database: " + ", ".join(series), SITE)
     return df, core.Fetch("sdg", "SDG", {"series": list(series), "countries": list(countries), "start": start, "end": end,

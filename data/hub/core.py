@@ -305,3 +305,24 @@ def disk_cache(name: str, maker, max_age_days: float = 7.0):
     except Exception:  # noqa: BLE001
         pass
     return obj
+
+
+def simplify_breakdowns(df: pd.DataFrame, code_col: str = "_code", tags_col: str = "_tags", names: dict | None = None) -> pd.DataFrame:
+    """Series ids like CODE[BTSX|YEARSUNDER5|TOTL]: drop the breakdown parts that are the same in every row of a code,
+    so a column reads MDG_0000000007 (or MDG_0000000007[Q1] when only the wealth quintile varies). v2.4.1."""
+    if df.empty or code_col not in df:
+        return df
+    out = df.copy()
+    sid, ind = [], []
+    for code, g in out.groupby(code_col, sort=False):
+        parts = g[tags_col].map(lambda t: list(t) if isinstance(t, (list, tuple)) else [])
+        width = max((len(p) for p in parts), default=0)
+        keep = [j for j in range(width) if parts.map(lambda p: p[j] if j < len(p) else "").nunique() > 1]
+        label = (names or {}).get(code, code)
+        for i, p in parts.items():
+            tag = "|".join(p[j] for j in keep if j < len(p))
+            sid.append((i, code + (f"[{tag}]" if tag else "")))
+            ind.append((i, label + (f" [{tag}]" if tag else "")))
+    out.loc[[i for i, _ in sid], "series_id"] = [v for _, v in sid]
+    out.loc[[i for i, _ in ind], "indicator"] = [v for _, v in ind]
+    return out.drop(columns=[code_col, tags_col])

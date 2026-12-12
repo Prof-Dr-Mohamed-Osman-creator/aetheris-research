@@ -225,3 +225,19 @@ def test_grapher_fetch_button_end_to_end(routes):
     at.button(key="gr_go").click().run()
     res = at.session_state["_hub_gr"] if "_hub_gr" in at.session_state else None
     assert res is not None and set(res[0]["country"]) <= {"EGY", "BRA"} and not at.exception
+
+
+def test_breakdown_ids_are_readable(routes):
+    """Breakdown parts that never vary are dropped from the column name (live report: MDG_0000000007[BTSX|YEARSUNDER5|TOTL])."""
+    rows = [{"SpatialDimType": "COUNTRY", "SpatialDim": c, "TimeDim": 2020, "Dim1Type": "SEX", "Dim1": "SEX_BTSX", "Dim2": "AGEGROUP_YEARSUNDER5",
+             "Dim3": q, "NumericValue": v} for c in ("EGY", "BRA") for q, v in (("TOTL", 20.0), ("WEALTHQUINTILE_WQ1", 30.0))]
+    routes["ghoapi.azureedge.net/api/MDG_0000000007"] = {"value": rows}
+    df, _ = health.fetch(["MDG_0000000007"], ["EGY", "BRA"])
+    assert set(df["series_id"]) == {"MDG_0000000007[TOTL]", "MDG_0000000007[WQ1]"}
+    assert any(i.startswith("Under-five mortality rate") and i.endswith("[WQ1]") for i in df["indicator"])
+    routes["ghoapi.azureedge.net/api/MDG_0000000007"] = {"value": [r for r in rows if r["Dim3"] == "TOTL"]}
+    df2, _ = health.fetch(["MDG_0000000007"], ["EGY", "BRA"])
+    assert set(df2["series_id"]) == {"MDG_0000000007"}
+    routes["Series/Data"] = SDG_PAGE
+    s, _ = sdg.fetch(["SI_POV_DAY1"], ["EGY"], totals_only=False)
+    assert set(s["series_id"]) == {"SI_POV_DAY1[Sex=BOTHSEX]", "SI_POV_DAY1[Sex=FEMALE]"}

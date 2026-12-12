@@ -50,11 +50,10 @@ def parse(js: dict, code: str, name: str = "", both_sexes_only: bool = False) ->
         dims = [_dim(r.get(k)) for k in ("Dim1", "Dim2", "Dim3") if r.get(k)]
         if both_sexes_only and r.get("Dim1Type") == "SEX" and _dim(r.get("Dim1")) not in ("BTSX", ""):
             continue
-        tag = "|".join(dims)
-        rows.append({"series_id": code + (f"[{tag}]" if tag else ""), "indicator": (name or code) + (f" [{tag}]" if tag else ""),
+        rows.append({"_code": code, "_tags": dims, "series_id": code, "indicator": name or code,
                      "country": str(r.get("SpatialDim", "")), "period": str(r.get("TimeDim", "")), "value": r.get("NumericValue"),
                      "low": r.get("Low"), "high": r.get("High")})
-    return pd.DataFrame(rows)
+    return core.simplify_breakdowns(pd.DataFrame(rows), names={code: name or code}) if rows else pd.DataFrame()
 
 
 def fetch(codes, countries=(), start=None, end=None, both_sexes_only: bool = True) -> tuple[pd.DataFrame, core.Fetch]:
