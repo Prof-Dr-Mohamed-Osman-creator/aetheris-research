@@ -13,7 +13,7 @@ from core.memory import set_memory
 from core.utils import csv_download, excel_download, guard, is_ar, tr
 from data.hub import core
 from data.hub import countries as C
-from data.hub import climate, dbnomics, energy, fao, imf, others, registry, sdmx, trade, worldbank
+from data.hub import climate, dbnomics, energy, fao, imf, others, registry, replay, sdmx, trade, worldbank
 
 THIS_YEAR = date.today().year
 
@@ -29,13 +29,12 @@ def _lang():
 # ---------------------------------------------------------------------------------------------- cached runner
 @st.cache_data(ttl=86400, show_spinner=False, max_entries=60)
 def _run(kind: str, args_json: str):
-    a = json.loads(args_json)
-    fn = {"wb": worldbank.fetch, "imf": imf.fetch, "dbn_series": dbnomics.fetch_series, "dbn_dataset": dbnomics.fetch_dataset,
-          "sdmx": sdmx.fetch, "fred": others.fred_fetch, "owid": others.owid_fetch, "comtrade": trade.comtrade, "wits": trade.wits,
-          "fao_bulk": fao.fetch_bulk, "fao_api": fao.fetch_api, "cckp": climate.cckp_fetch, "power": climate.power_fetch,
-          "om_hist": climate.openmeteo_history, "om_clim": climate.openmeteo_climate, "ember": energy.fetch}[kind]
-    df, f = fn(**a)
-    return df, (f.__dict__ if f else None)
+    """Cached connector call; the fetch record carries its replay spec so the basket can refresh the dataset later."""
+    return replay.run(kind, json.loads(args_json))
+
+
+def _replay_runner(kind: str, args: dict):
+    return _run(kind, json.dumps(args, default=str, sort_keys=True))
 
 
 def _go(kind: str, slot: str, **args):
@@ -128,7 +127,7 @@ def show_result(key: str, default_name: str):
     c2.write("")
     if c2.button(tr("💾 Add to the Data Basket", "💾 أضف إلى سلة البيانات"), type="primary", key=f"res_{key}_save"):
         meta = {"citations": [f["citation"] for f in fetches if f], "labels": labels, "fetches": fetches, "layout": layout,
-                "frequency": tgt, "retrieved": date.today().isoformat()}
+                "frequency": tgt, "aggregation": how, "retrieved": date.today().isoformat()}
         set_memory(out.reset_index(drop=True), source="global: " + ", ".join(sorted({f["source"] for f in fetches if f})), name=name, meta=meta)
         st.success(tr(f"Saved as '{name}' and activated for every analysis wing; its sources will be cited in reports.",
                       f"حُفظت باسم «{name}» وأصبحت البيانات النشطة لكل أجنحة التحليل، وستُذكر مصادرها في التقارير."))

@@ -113,6 +113,37 @@ def remove_dataset(name: str):
             clear_memory()
 
 
+def all_entries() -> dict:
+    """{name: {"df", "source", "meta"}} for every dataset (the live mapping: copy before changing it)."""
+    return st.session_state.get(DATASETS_KEY, {})
+
+
+def get_source(name: str) -> str:
+    return (st.session_state.get(DATASETS_KEY, {}).get(name) or {}).get("source", "")
+
+
+def rename_dataset(old: str, new: str) -> bool:
+    """Rename a dataset, keeping its place in the library and its active status. False if the new name is taken."""
+    datasets = st.session_state.get(DATASETS_KEY, {})
+    new = (new or "").strip()
+    if not new or old not in datasets or (new in datasets and new != old):
+        return False
+    was_active = active_name() == old
+    st.session_state[DATASETS_KEY] = {(new if k == old else k): v for k, v in datasets.items()}
+    if was_active:
+        _activate(new)
+    return True
+
+
+def replace_all(datasets: dict, active: str | None = None):
+    """Replace the whole library (loading a saved basket)."""
+    st.session_state[DATASETS_KEY] = dict(datasets)
+    if datasets:
+        _activate(active if active in datasets else next(iter(datasets)))
+    else:
+        clear_memory()
+
+
 def memory_status_text(lang: str = "en") -> str:
     """Return a short status text about current memory."""
     if has_data():
