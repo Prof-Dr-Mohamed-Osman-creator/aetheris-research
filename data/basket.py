@@ -1,5 +1,5 @@
 # ==========================================
-# Aetheris Research - Data Basket (v2.5)
+# Aetheris Research - Data Basket (v2.4.1)
 # ------------------------------------------
 # Every dataset in Smart Memory, and everything done to it between fetching and estimating:
 # library and preview, smart merge, append, reshape, filter / select, derived variables,

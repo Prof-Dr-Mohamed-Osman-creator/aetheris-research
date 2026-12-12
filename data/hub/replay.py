@@ -1,4 +1,4 @@
-"""Replay a Data Hub fetch (v2.5): every connector call is recorded as (kind, arguments) so a dataset saved in the Data
+"""Replay a Data Hub fetch (v2.4.1): every connector call is recorded as (kind, arguments) so a dataset saved in the Data
 Basket can be refreshed from its sources later — with the same selection, or extended to the latest period."""
 from __future__ import annotations
 
@@ -7,12 +7,14 @@ from datetime import date
 
 import pandas as pd
 
-from data.hub import climate, core, dbnomics, energy, fao, imf, others, sdmx, trade, worldbank
+from data.hub import climate, core, dbnomics, energy, fao, global_files, health, imf, others, sdg, sdmx, trade, worldbank
 
 FETCHERS = {"wb": worldbank.fetch, "imf": imf.fetch, "dbn_series": dbnomics.fetch_series, "dbn_dataset": dbnomics.fetch_dataset,
             "sdmx": sdmx.fetch, "fred": others.fred_fetch, "owid": others.owid_fetch, "comtrade": trade.comtrade, "wits": trade.wits,
             "fao_bulk": fao.fetch_bulk, "fao_api": fao.fetch_api, "cckp": climate.cckp_fetch, "power": climate.power_fetch,
-            "om_hist": climate.openmeteo_history, "om_clim": climate.openmeteo_climate, "ember": energy.fetch}
+            "om_hist": climate.openmeteo_history, "om_clim": climate.openmeteo_climate, "ember": energy.fetch,
+            "sdg": sdg.fetch, "who": health.fetch, "pink": global_files.pink_fetch, "pwt": global_files.pwt_fetch,
+            "grapher": global_files.grapher_fetch}
 
 # projections and point-in-time archives are not "extended": their periods are fixed by design
 _NO_EXTEND = {"om_clim", "cckp"}

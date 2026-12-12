@@ -13,7 +13,7 @@ from core.memory import set_memory
 from core.utils import csv_download, excel_download, guard, is_ar, tr
 from data.hub import core
 from data.hub import countries as C
-from data.hub import climate, dbnomics, energy, fao, imf, others, registry, replay, sdmx, trade, worldbank
+from data.hub import climate, dbnomics, energy, fao, global_files, health, imf, others, registry, replay, sdg, sdmx, trade, worldbank
 
 THIS_YEAR = date.today().year
 
@@ -143,21 +143,25 @@ def show_result(key: str, default_name: str):
 def render_global_data():
     st.caption("🌍 " + tr("International data for every country: development, macroeconomics, prices, finance, labour, trade, agriculture, energy and "
                          "carbon — from the World Bank, the IMF, the OECD, Eurostat, the ECB, the BIS, the ILO, UNICEF, UN Comtrade, WITS, FRED, "
-                         "Our World in Data and 80+ providers through DBnomics. Everything arrives in one layout, with its citation.",
+                         "Our World in Data, the UN SDG database, the WHO, the Pink Sheet, the Penn World Table and 80+ providers through DBnomics. Everything arrives in one layout, with its citation.",
                          "بيانات دولية لكل دول العالم: التنمية والاقتصاد الكلي والأسعار والمالية والعمل والتجارة والزراعة والطاقة والكربون — من البنك الدولي وصندوق "
                          "النقد الدولي وOECD ويوروستات والمركزي الأوروبي وبنك التسويات الدولية ومنظمة العمل الدولية واليونيسف وUN Comtrade وWITS وFRED "
-                         "وعالمنا في بيانات وأكثر من 80 مصدراً عبر DBnomics. وتصل كلها بشكل موحد ومع توثيقها."))
+                         "وعالمنا في بيانات وقاعدة أهداف التنمية المستدامة ومنظمة الصحة العالمية وأسعار السلع للبنك الدولي وجدول بن العالمي وأكثر من 80 مصدراً عبر DBnomics. وتصل كلها بشكل موحد ومع توثيقها."))
     pages = {"search": tr("🔎 Search all sources", "🔎 بحث في كل المصادر"), "wb": tr("🏦 World Bank", "🏦 البنك الدولي"), "imf": tr("💱 IMF", "💱 صندوق النقد"),
              "dbn": tr("🌐 DBnomics (80+ providers)", "🌐 DBnomics (أكثر من 80 مصدراً)"),
              "sdmx": tr("📊 OECD · Eurostat · ECB · BIS · ILO · UNICEF", "📊 OECD · يوروستات · المركزي الأوروبي · BIS · العمل الدولية · اليونيسف"),
              "trade": tr("🚢 Trade (Comtrade · WITS · Trade Map)", "🚢 التجارة (Comtrade · WITS · Trade Map)"),
              "fao": tr("🌾 FAOSTAT (agriculture & food)", "🌾 FAOSTAT (الزراعة والغذاء)"), "climate": tr("🌦️ Climate (countries · regions · points)", "🌦️ المناخ (دول · أقاليم · نقاط)"),
              "owid": tr("🌱 Carbon & energy", "🌱 الكربون والطاقة"), "ember": tr("⚡ Electricity (Ember)", "⚡ الكهرباء (Ember)"),
+             "sdg": tr("🎯 UN SDG indicators", "🎯 مؤشرات التنمية المستدامة"), "who": tr("🩺 Health (WHO)", "🩺 الصحة (منظمة الصحة)"),
+             "pink": tr("🛢️ Commodity prices", "🛢️ أسعار السلع الأولية"), "pwt": tr("📈 Penn World Table", "📈 جدول بن العالمي"),
+             "grapher": tr("🗺️ Our World in Data charts", "🗺️ مخططات عالمنا في بيانات"),
              "fred": "🇺🇸 FRED", "test": tr("🩺 Connection test", "🩺 اختبار الاتصال")}
     # one source at a time (tabs would query every catalogue on each page load)
     page = st.radio(tr("Source", "المصدر"), list(pages), horizontal=True, key="hub_page", format_func=lambda k: pages[k], label_visibility="collapsed")
     fn = {"search": _search, "wb": _worldbank, "imf": _imf, "dbn": _dbnomics, "sdmx": _sdmx, "trade": _trade, "fao": _fao, "climate": _climate,
-          "owid": _owid, "ember": _ember, "fred": _fred, "test": _test}[page]
+          "owid": _owid, "ember": _ember, "sdg": _sdg, "who": _who, "pink": _pink, "pwt": _pwt, "grapher": _grapher,
+          "fred": _fred, "test": _test}[page]
     with guard():
         fn()
 
@@ -167,7 +171,7 @@ def _search():
     q = c1.text_input(tr("What are you looking for?", "عمّ تبحث؟"), placeholder=tr("e.g. wheat yield, inflation, unemployment youth, CO2 per capita",
                                                                                     "مثال: wheat yield، inflation، unemployment youth، CO2 per capita"), key="hs_q")
     srcs = c2.multiselect(tr("Sources", "المصادر"), [k for k, v in registry.SOURCES.items() if v["search"]],
-                          ["worldbank", "imf", "dbnomics", "fao", "owid", "comtrade"], key="hs_src", format_func=lambda k: _t(registry.SOURCES[k]["name"])[:40])
+                          ["worldbank", "imf", "dbnomics", "fao", "owid", "comtrade", "sdg", "who"], key="hs_src", format_func=lambda k: _t(registry.SOURCES[k]["name"])[:40])
     st.caption(tr("Search terms are matched in English (the language of the international catalogues).",
                   "تُطابق كلمات البحث بالإنجليزية (لغة الفهارس الدولية)."))
     if st.button(tr("🔎 Search", "🔎 بحث"), type="primary", key="hs_go") and q.strip():
@@ -188,7 +192,7 @@ def _search():
     if not rows:
         return
     sel = hits.iloc[rows]
-    direct = sel[sel["source"].isin(["worldbank", "imf", "owid", "fred", "comtrade"])]
+    direct = sel[sel["source"].isin(["worldbank", "imf", "owid", "fred", "comtrade", "sdg", "who"])]
     other = sel[~sel.index.isin(direct.index)]
     for _, r in other.iterrows():
         st.info(tr(f"'{r['name']}' is a {r['source']} dataset: open the corresponding tab and choose its dimensions (code: {r['id']}).",
@@ -212,6 +216,8 @@ def _search():
             args = {"worldbank": ("wb", dict(indicators=ids, countries=cs, start=yr[0], end=yr[1])),
                     "imf": ("imf", dict(indicators=ids, countries=cs, start=yr[0], end=yr[1])),
                     "owid": ("owid", dict(variables=ids, countries=cs, start=yr[0], end=yr[1])),
+                    "sdg": ("sdg", dict(series=ids, countries=cs, start=yr[0], end=yr[1])),
+                    "who": ("who", dict(codes=ids, countries=cs, start=yr[0], end=yr[1])),
                     "fred": ("fred", dict(series_ids=ids, start=f"{yr[0]}-01-01", end=f"{yr[1]}-12-31")),
                     "comtrade": ("comtrade", dict(reporters=cs[:5], partners=["WLD"], products=[i.replace("HS ", "") for i in ids],
                                                   years=list(range(max(yr[0], yr[1] - 4), yr[1] + 1)), flow="X"))}[src]
@@ -681,3 +687,120 @@ def _ember():
     if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="em_go", disabled=not ms or not src):
         _go("ember", "em", metrics=ms, sources=src, countries=cs, start=yr[0], end=yr[1], freq=fq, regions=reg)
     show_result("em", "Ember electricity")
+
+
+# ---------------------------------------------------------------------------------------------- v2.4.1 sources
+def _sdg():
+    st.caption(tr("UN SDG Global Database: every indicator of the 17 Sustainable Development Goals (poverty, hunger, health, education, gender, "
+                  "water, energy, work, inequality, cities, climate, institutions…) compiled by the UN from the custodian agencies, for every country.",
+                  "قاعدة بيانات أهداف التنمية المستدامة للأمم المتحدة: كل مؤشرات الأهداف السبعة عشر (الفقر والجوع والصحة والتعليم والمساواة بين الجنسين "
+                  "والمياه والطاقة والعمل وعدم المساواة والمدن والمناخ والمؤسسات…) تجمعها الأمم المتحدة من الوكالات المسؤولة، لكل الدول."))
+    c1, c2 = st.columns([1, 3])
+    goal = c1.selectbox(tr("Goal", "الهدف"), [""] + list(sdg.GOALS), key="sdg_goal",
+                        format_func=lambda g: tr("All goals", "كل الأهداف") if not g else f"{g}. {sdg.GOALS[g]}")
+    q = c2.text_input(tr("Filter series (English keywords)", "تصفية السلاسل (كلمات إنجليزية)"), key="sdg_q", placeholder="poverty, stunting, electricity…")
+    try:
+        cat = sdg.series_list()
+    except core.HubError as e:
+        st.warning(tr(f"Could not load the SDG catalogue: {e}", f"تعذّر تحميل فهرس أهداف التنمية: {e}"))
+        cat = pd.DataFrame(columns=["code", "description", "goal", "indicator"])
+    if goal:
+        cat = cat[cat["goal"].astype(str).str.split(",").map(lambda g: goal in g)]
+    if q.strip():
+        hay = (cat["code"] + " " + cat["description"]).str.lower()
+        cat = cat[[all(w in h for w in q.lower().split()) for h in hay]]
+    opts = dict(zip(cat["code"], cat["indicator"].astype(str) + " · " + cat["description"].astype(str)))
+    ser = st.multiselect(tr("Series", "السلاسل"), list(opts), key="sdg_ser", format_func=lambda c: f"{c} — {opts.get(c, c)[:110]}")
+    cs = countries_picker("sdg")
+    c3, c4 = st.columns(2)
+    tot = c3.checkbox(tr("Totals only (no breakdown by sex, age, location…)", "الإجماليات فقط (دون تفصيل حسب الجنس والعمر والمكان…)"), True, key="sdg_tot")
+    reg = c4.checkbox(tr("Add World and continents", "أضف العالم والقارات"), key="sdg_reg")
+    yr = years_picker("sdg", 2000, THIS_YEAR, (2000, THIS_YEAR))
+    if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="sdg_go", disabled=not ser):
+        _go("sdg", "sdg", series=ser, countries=cs, start=yr[0], end=yr[1], totals_only=tot, regions=reg)
+    show_result("sdg", "UN SDG indicators")
+
+
+def _who():
+    st.caption(tr("WHO Global Health Observatory: 2,000+ health indicators for every member state — life expectancy, mortality, nutrition, "
+                  "risk factors, health spending and workforce, universal health coverage, environment and health.",
+                  "المرصد الصحي العالمي لمنظمة الصحة العالمية: أكثر من 2000 مؤشر صحي لكل الدول الأعضاء — متوسط العمر والوفيات والتغذية وعوامل الخطر "
+                  "والإنفاق الصحي والقوى العاملة الصحية والتغطية الصحية الشاملة والبيئة والصحة."))
+    pop = st.multiselect(tr("Common indicators", "مؤشرات شائعة"), list(health.POPULAR), ["WHOSIS_000001", "MDG_0000000007"], key="who_pop",
+                         format_func=lambda c: health.POPULAR[c])
+    more = st.text_input(tr("Other indicator codes (comma-separated, from the search tab or the GHO site)",
+                            "رموز مؤشرات أخرى (مفصولة بفواصل، من تبويب البحث أو موقع المرصد)"), key="who_more")
+    codes = pop + [c.strip() for c in more.split(",") if c.strip()]
+    cs = countries_picker("who")
+    both = st.checkbox(tr("Both sexes only", "الجنسان معاً فقط"), True, key="who_both")
+    yr = years_picker("who", 1990, THIS_YEAR, (2000, THIS_YEAR))
+    if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="who_go", disabled=not codes):
+        _go("who", "who", codes=codes, countries=cs, start=yr[0], end=yr[1], both_sexes_only=both)
+    show_result("who", "WHO health")
+
+
+_PINK_COMMON = ["crude_oil_average", "crude_oil_brent", "natural_gas_europe", "coal_australian", "wheat_us_hrw", "maize", "rice_thai_5",
+                "soybeans", "sugar_world", "coffee_arabica", "palm_oil", "urea", "dap", "copper", "aluminum", "gold", "iron_ore_cfr_spot"]
+
+
+def _pink():
+    st.caption(tr("World Bank Commodity Price Data (the Pink Sheet): nominal prices of ~70 commodities — energy, grains, oils, beverages, "
+                  "fertilisers, metals — and the World Bank price indices, monthly since 1960 and annual. World prices apply to every country.",
+                  "بيانات أسعار السلع الأولية للبنك الدولي (Pink Sheet): الأسعار الاسمية لنحو 70 سلعة — الطاقة والحبوب والزيوت والمشروبات والأسمدة "
+                  "والمعادن — ومؤشرات أسعار البنك الدولي، شهرياً منذ 1960 وسنوياً. الأسعار عالمية وتصلح لدراسة أي دولة."))
+    c1, c2 = st.columns(2)
+    fq = c1.selectbox(tr("Frequency", "التكرار"), ["M", "A"], key="pk_fq", format_func=lambda f: _t(core.FREQ_LABEL[f]))
+    sh = c2.selectbox(tr("Table", "الجدول"), ["prices", "indices"], key="pk_sh",
+                      format_func=lambda s: tr("Prices", "الأسعار") if s == "prices" else tr("Price indices", "مؤشرات الأسعار"))
+    if st.button(tr("📋 Load the commodity list", "📋 حمّل قائمة السلع"), key="pk_list"):
+        with st.spinner(tr("Downloading the Pink Sheet…", "جارٍ تنزيل ملف الأسعار…")):
+            st.session_state["_pk_list"] = global_files.pink_list(fq, sh)
+    lst = st.session_state.get("_pk_list")
+    if lst is None:
+        st.info(tr("Load the list to choose commodities.", "حمّل القائمة لاختيار السلع."))
+        return
+    opts = dict(zip(lst["series_id"], lst["indicator"] + " (" + lst["unit"] + ")"))
+    default = [c for c in _PINK_COMMON if c in opts][:6]
+    items = st.multiselect(tr("Commodities", "السلع"), list(opts), default, key="pk_items", format_func=lambda c: opts.get(c, c))
+    yr = years_picker("pk", 1960, THIS_YEAR, (2000, THIS_YEAR))
+    if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="pk_go", disabled=not items):
+        _go("pink", "pk", items=items, freq=fq, start=yr[0], end=yr[1], sheet=sh)
+    show_result("pk", "Commodity prices")
+
+
+def _pwt():
+    st.caption(tr("Penn World Table 11.0 (Groningen Growth and Development Centre): real GDP at PPP, population, employment, hours, human capital, "
+                  "capital stock, TFP, labour share and price levels for 185 countries since 1950 — the standard panel for growth research.",
+                  "جدول بن العالمي 11.0 (مركز جرونينجن للنمو والتنمية): الناتج الحقيقي بتعادل القوة الشرائية والسكان والتشغيل وساعات العمل ورأس المال "
+                  "البشري ورصيد رأس المال والإنتاجية الكلية ونصيب العمل ومستويات الأسعار لـ185 دولة منذ 1950 — البيانات المعيارية لأبحاث النمو."))
+    vs = st.multiselect(tr("Variables", "المتغيرات"), list(global_files.PWT_VARS), ["rgdpna", "pop", "emp", "hc", "rnna", "rtfpna", "labsh"], key="pwt_v",
+                        format_func=lambda v: f"{v} — {global_files.PWT_VARS[v][0]}")
+    cs = countries_picker("pwt")
+    yr = years_picker("pwt", 1950, 2023, (1970, 2023))
+    st.caption(tr("The first request downloads the whole table once (about 10 MB); later ones read it from the cache.",
+                  "الطلب الأول ينزّل الجدول كاملاً مرة واحدة (نحو 10 ميجابايت)، وما بعده يُقرأ من الذاكرة المؤقتة."))
+    if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="pwt_go", disabled=not vs):
+        _go("pwt", "pwt", variables=vs, countries=cs, start=yr[0], end=yr[1])
+    show_result("pwt", "Penn World Table")
+
+
+def _grapher():
+    st.caption(tr("Our World in Data: any of its ~5,000 charts — health, education, poverty and inequality, demography, food, energy, democracy, "
+                  "conflict… Pick a common chart or paste a chart's address (ourworldindata.org/grapher/…).",
+                  "عالمنا في بيانات: أي مخطط من نحو 5000 مخطط — الصحة والتعليم والفقر وعدم المساواة والسكان والغذاء والطاقة والديمقراطية والنزاعات… "
+                  "اختر مخططاً شائعاً أو الصق عنوان المخطط (ourworldindata.org/grapher/…)."))
+    pop = st.multiselect(tr("Common charts", "مخططات شائعة"), list(global_files.GRAPHER_POPULAR), ["life-expectancy"], key="gr_pop",
+                         format_func=lambda s: global_files.GRAPHER_POPULAR[s])
+    more = st.text_area(tr("Other charts: names or addresses, one per line", "مخططات أخرى: الاسم أو العنوان، واحد في كل سطر"), key="gr_more", height=80)
+    slugs = pop + [x.strip() for x in more.splitlines() if x.strip()]
+    cs = countries_picker("gr")
+    agg = st.checkbox(tr("Include regions and income groups", "ضمِّن الأقاليم ومجموعات الدخل"), key="gr_agg")
+    yr = years_picker("gr", 1800, THIS_YEAR + 100, (1990, THIS_YEAR))
+    if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="gr_go", disabled=not slugs):
+        try:
+            slugs = [global_files.slug_of(x) for x in slugs]
+        except core.HubError as e:
+            st.error(str(e))
+            return
+        _go("grapher", "gr", slugs=slugs, countries=cs, start=yr[0], end=yr[1], aggregates=agg)
+    show_result("gr", "Our World in Data")

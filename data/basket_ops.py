@@ -1,4 +1,4 @@
-"""Data Basket operations (v2.5) — pure, testable functions behind the basket page.
+"""Data Basket operations (v2.4.1) — pure, testable functions behind the basket page.
 
 Everything a researcher does between fetching data and estimating a model:
 

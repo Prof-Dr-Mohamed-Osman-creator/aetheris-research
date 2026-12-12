@@ -1,4 +1,4 @@
-"""v2.5 Data Basket: key detection and harmonisation, smart merge with its report, append, reshape, filters, derived
+"""v2.4.1 Data Basket: key detection and harmonisation, smart merge with its report, append, reshape, filters, derived
 variables within panel units, project files (round trip and rejection of foreign files), workbook export and the replay
 of hub fetches (network mocked)."""
 import io

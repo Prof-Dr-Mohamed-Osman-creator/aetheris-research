@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
-from data.hub import climate, dbnomics, energy, fao, imf, others, sdmx, trade, worldbank
+from data.hub import climate, dbnomics, energy, fao, global_files, health, imf, others, sdg, sdmx, trade, worldbank
 
 SOURCES = {
     "worldbank": dict(name=worldbank.NAME, key=None, domains=worldbank.DOMAINS, search=worldbank.search, probe=worldbank.probe,
@@ -50,6 +50,16 @@ SOURCES = {
                               domains=("climate",), search=None, probe=climate.probe_openmeteo_climate, site="https://open-meteo.com"),
     "ember": dict(name=("Ember — electricity & power-sector emissions", "Ember — الكهرباء وانبعاثات قطاع الطاقة"), key=None, domains=("energy", "environment"),
                   search=None, probe=energy.probe, site="https://ember-energy.org"),
+    # v2.4.1 — more global sources for every country
+    "sdg": dict(name=sdg.NAME, key=None, domains=("social", "economy", "environment", "health", "education"), search=sdg.search,
+                probe=sdg.probe, site=sdg.SITE),
+    "who": dict(name=health.NAME, key=None, domains=("health",), search=health.search, probe=health.probe, site=health.SITE),
+    "pink": dict(name=global_files.PINK_NAME, key=None, domains=("prices", "agriculture", "energy"), search=None,
+                 probe=global_files.probe_pink, site=global_files.PINK_SITE),
+    "pwt": dict(name=global_files.PWT_NAME, key=None, domains=("economy", "productivity"), search=None, probe=global_files.probe_pwt,
+                site=global_files.PWT_SITE),
+    "grapher": dict(name=global_files.GRAPHER_NAME, key=None, domains=("social", "health", "education", "environment"), search=None,
+                    probe=global_files.probe_grapher, site="https://ourworldindata.org"),
 }
 
 
