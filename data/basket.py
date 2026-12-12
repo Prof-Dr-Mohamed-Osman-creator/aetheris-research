@@ -18,6 +18,7 @@ from core.memory import (active_name, activate_dataset, all_entries, get_dataset
                          remove_dataset, rename_dataset, replace_all, set_memory)
 from core.utils import csv_download, guard, is_ar, tr
 from data import basket_ops as B
+from data import bulletins as BL
 from data import importer as I
 from data.hub import countries as C
 from data.hub import replay
@@ -78,7 +79,8 @@ def render_basket():
                   "كل ما تحمّله — ملفاتك والبيانات الدولية والبيانات التجريبية — يصل إلى هنا. ادمج وأعد التشكيل واحسب متغيرات جديدة "
                   "وحدّث من المصادر واحفظ السلة كلها في ملف تعيد تحميله لاحقاً."))
     names = list_datasets()
-    pages = {"lib": tr("📚 Library", "📚 المكتبة"), "import": tr("📥 Import an official table", "📥 استيراد جدول رسمي"), "merge": tr("🔗 Merge", "🔗 دمج"), "append": tr("➕ Append", "➕ إلحاق"),
+    pages = {"lib": tr("📚 Library", "📚 المكتبة"), "import": tr("📥 Import an official table", "📥 استيراد جدول رسمي"),
+             "bulletins": tr("📰 Extract from bulletins", "📰 استخراج من النشرات"), "merge": tr("🔗 Merge", "🔗 دمج"), "append": tr("➕ Append", "➕ إلحاق"),
              "reshape": tr("🔄 Reshape", "🔄 إعادة التشكيل"), "filter": tr("🧹 Filter & columns", "🧹 تصفية وأعمدة"),
              "derive": tr("🧮 New variables", "🧮 متغيرات جديدة"), "refresh": tr("♻️ Refresh", "♻️ تحديث"),
              "file": tr("💾 Save / load", "💾 حفظ وتحميل")}
@@ -86,15 +88,16 @@ def render_basket():
         st.info(tr("Your basket is empty. Upload a file, fetch international data, or load a saved basket below.",
                    "السلة فارغة. ارفع ملفاً أو اجلب بيانات دولية، أو حمّل سلة محفوظة من الأسفل."))
         with guard():
-            st.markdown("**" + tr("📥 Import an official table", "📥 استيراد جدول رسمي") + "**")
-            _import()
+            tool = st.radio(tr("Start from", "ابدأ من"), ["import", "bulletins"], horizontal=True, key="bk_empty_tool",
+                            format_func=lambda k: pages[k])
+            (_import if tool == "import" else _bulletins)()
             st.markdown("---")
             _file()
         return
     page = st.radio(tr("Basket tool", "أداة السلة"), list(pages), horizontal=True, key="bk_page", format_func=lambda k: pages[k],
                     label_visibility="collapsed")
     with guard():
-        {"lib": _library, "import": _import, "merge": _merge, "append": _append, "reshape": _reshape, "filter": _filter, "derive": _derive,
+        {"lib": _library, "import": _import, "bulletins": _bulletins, "merge": _merge, "append": _append, "reshape": _reshape, "filter": _filter, "derive": _derive,
          "refresh": _refresh, "file": _file}[page]()
 
 
@@ -172,14 +175,16 @@ def _import():
                   "للجداول التي لا واجهة برمجية لها: مكاتب الإحصاء الوطنية والوزارات والبنوك المركزية والتقارير الدولية. ارفع الملف كما نُشر "
                   "تماماً (Excel أو CSV، بالعربية أو الإنجليزية). تتعرف الصفحة على العنوان والوحدة وصفوف العناوين والسنوات (والسنوات المالية "
                   "والأرباع) وعمود الدولة أو المحافظة ونهاية الجدول، وتحوّله إلى بانل يمكن دمجه مع البيانات الدولية."))
-    up = st.file_uploader(tr("Official table (.xlsx, .xls, .csv)", "الجدول الرسمي (.xlsx أو .xls أو .csv)"),
-                          type=["xlsx", "xls", "xlsm", "csv", "tsv", "txt"], key="bk_im_file")
+    up = st.file_uploader(tr("Official table (.xlsx, .xls, .csv, .pdf)", "الجدول الرسمي (.xlsx أو .xls أو .csv أو .pdf)"),
+                          type=["xlsx", "xls", "xlsm", "csv", "tsv", "txt", "pdf"], key="bk_im_file")
     if up is not None:
         st.session_state["_bk_im_src"] = (up.name, up.getvalue())
     src = st.session_state.get("_bk_im_src")
     if not src:
-        st.caption(tr("PDF tables: open the PDF in Excel or Word and save the table as .xlsx, or copy it into a sheet, then upload it here.",
-                      "جداول PDF: افتح الملف في Excel أو Word واحفظ الجدول بصيغة .xlsx، أو انسخه إلى ورقة، ثم ارفعه هنا."))
+        st.caption(tr("PDF: each table of the PDF is offered as a sheet. A scanned PDF (a picture of the page) has no text and cannot be read; "
+                      "to pull chosen indicators out of several bulletins at once, use «📰 Extract from bulletins».",
+                      "PDF: كل جدول في الملف يظهر كورقة مستقلة. أما ملف PDF الممسوح ضوئياً (صورة للصفحة) فلا نص فيه ولا يمكن قراءته، "
+                      "ولاستخراج مؤشرات محددة من عدة نشرات معاً استخدم «📰 استخراج من النشرات»."))
         return
     fname, raw_bytes = src
     try:
@@ -188,7 +193,7 @@ def _import():
         st.error(str(e))
         return
     names = list(sheets)
-    sheet = st.selectbox(tr("Sheet", "الورقة"), names, key="bk_im_sheet") if len(names) > 1 else names[0]
+    sheet = st.selectbox(tr("Table" if fname.lower().endswith(".pdf") else "Sheet", "الجدول" if fname.lower().endswith(".pdf") else "الورقة"), names, key="bk_im_sheet") if len(names) > 1 else names[0]
     raw = sheets[sheet]
     sk = f"bk_im_{names.index(sheet)}"
     auto = I.analyse(raw)
@@ -266,28 +271,35 @@ def _import():
     step = f"Imported {fname} / {sheet} (header row {plan['header_row'] + 1}, {rep['layout']})"
     meta = {"citations": [cite], "labels": labels, "recipe": [step], "imported_from": {"file": fname, "sheet": sheet, "plan": {
         k: plan[k] for k in ("header_row", "header_rows", "data_end", "layout", "fiscal")}}, "retrieved": date.today().isoformat()}
+    default = (I.title_name(ttl) or fname.rsplit(".", 1)[0])[:60]
+    _save_or_merge(out, wide, long, labels, meta, cite, step, default, layout, "bk_im")
+
+
+def _save_or_merge(out: pd.DataFrame, wide: pd.DataFrame, long: pd.DataFrame, labels: dict, meta: dict, cite: str, step: str,
+                   default: str, layout: str, p: str, source: str = "import"):
+    """Save an imported table as a new dataset, or merge its panel into a basket dataset (shared by the importer and the
+    bulletin extractor)."""
     names_now = list_datasets()
-    action = st.radio(tr("Then", "بعد ذلك"), ["new", "merge"] if names_now else ["new"], horizontal=True, key="bk_im_act",
+    action = st.radio(tr("Then", "بعد ذلك"), ["new", "merge"] if names_now else ["new"], horizontal=True, key=f"{p}_act",
                       format_func=lambda a: tr("Add it as a new dataset", "أضفه مجموعةً جديدة") if a == "new"
                       else tr("Merge it into a dataset in the basket", "ادمجه في مجموعة موجودة في السلة"))
-    default = (I.title_name(ttl) or fname.rsplit(".", 1)[0])[:60]
     if action == "new":
         c1, c2 = st.columns([3, 1])
-        name = c1.text_input(tr("Save as", "احفظه باسم"), _unique_name(default), key="bk_im_nm")
+        name = c1.text_input(tr("Save as", "احفظه باسم"), _unique_name(default), key=f"{p}_nm")
         c2.write("")
-        if c2.button(tr("💾 Save to basket", "💾 احفظ في السلة"), type="primary", key="bk_im_sv"):
+        if c2.button(tr("💾 Save to basket", "💾 احفظ في السلة"), type="primary", key=f"{p}_sv"):
             name = name.strip() or _unique_name(default)
             if name in list_datasets():
                 st.error(tr("A dataset with this name exists: choose another name.", "توجد مجموعة بيانات بهذا الاسم: اختر اسماً آخر."))
                 return
-            set_memory(out.reset_index(drop=True), source="import", name=name, meta=meta)
+            set_memory(out.reset_index(drop=True), source=source, name=name, meta=meta)
             st.success(tr(f"Saved as '{name}' and activated; its source will be cited in reports.",
                           f"حُفظ باسم «{name}» وأصبح البيانات النشطة، وسيُذكر مصدره في التقارير."))
         return
     c1, c2 = st.columns(2)
     target = c1.selectbox(tr("Merge into", "ادمجه في"), names_now, index=names_now.index(active_name()) if active_name() in names_now else 0,
-                          key="bk_im_tgt")
-    how = c2.selectbox(tr("Rows to keep", "الصفوف المحتفظ بها"), list(_HOW), key="bk_im_how", format_func=lambda h: tr(*_HOW[h]))
+                          key=f"{p}_tgt")
+    how = c2.selectbox(tr("Rows to keep", "الصفوف المحتفظ بها"), list(_HOW), key=f"{p}_how", format_func=lambda h: tr(*_HOW[h]))
     if layout != "panel":
         st.info(tr("Merging uses the panel layout.", "الدمج يستخدم شكل البانل."))
     try:
@@ -304,15 +316,136 @@ def _import():
     dm["citations"] = list(dict.fromkeys(dm["citations"] + [cite]))
     dm["labels"].update(labels)
     c1, c2 = st.columns([3, 1])
-    name = c1.text_input(tr("Save as", "احفظها باسم"), _unique_name(f"{target} + {default}"[:80]), key="bk_im_mnm")
+    name = c1.text_input(tr("Save as", "احفظها باسم"), _unique_name(f"{target} + {default}"[:80]), key=f"{p}_mnm")
     c2.write("")
-    if c2.button(tr("💾 Save merged", "💾 احفظ المدمجة"), type="primary", key="bk_im_msv"):
+    if c2.button(tr("💾 Save merged", "💾 احفظ المدمجة"), type="primary", key=f"{p}_msv"):
         name = name.strip() or _unique_name(f"{target} + {default}"[:80])
         if name in list_datasets():
             st.error(tr("A dataset with this name exists: choose another name.", "توجد مجموعة بيانات بهذا الاسم: اختر اسماً آخر."))
             return
         set_memory(merged.reset_index(drop=True), source="merge", name=name, meta=dm)
         st.success(tr(f"Saved as '{name}' and activated.", f"حُفظت باسم «{name}» وأصبحت البيانات النشطة."))
+
+
+
+# ---------------------------------------------------------------------------------------------- bulletins (v2.5)
+_STATUS = {"verified": ("✅ printed in the source", "✅ موجودة في المصدر"), "not found in the source": ("⚠️ not found in the source", "⚠️ غير موجودة في المصدر")}
+
+
+def _bulletins():
+    st.caption(tr("Upload several bulletins (PDF, Excel or CSV) and say which indicators, countries or governorates and years you want. "
+                  "The values are gathered into one table with the file and page or table of each one, for you to review before saving. "
+                  "Values are never filled in: what is not printed in the bulletins stays empty and is listed.",
+                  "ارفع عدة نشرات (PDF أو Excel أو CSV) واكتب المؤشرات والدول أو المحافظات والسنوات التي تريدها. تُجمع القيم في جدول واحد "
+                  "مع الملف والصفحة أو الجدول لكل قيمة، لتراجعها قبل الحفظ. لا تُملأ أي قيمة من عندنا: ما لم يُطبع في النشرات يبقى فارغاً "
+                  "ويُذكر في قائمة."))
+    ups = st.file_uploader(tr("Bulletins", "النشرات"), type=["pdf", "xlsx", "xls", "xlsm", "csv", "tsv", "txt"], accept_multiple_files=True,
+                           key="bk_bl_files")
+    if ups:
+        st.session_state["_bk_bl_src"] = [(u.name, u.getvalue()) for u in ups][:BL.MAX_FILES]
+    src = st.session_state.get("_bk_bl_src") or []
+    if not src:
+        st.caption(tr(f"Up to {BL.MAX_FILES} files. Scanned PDFs (pictures of pages) have no text and cannot be read.",
+                      f"حتى {BL.MAX_FILES} ملفاً. ملفات PDF الممسوحة ضوئياً (صور للصفحات) لا نص فيها ولا يمكن قراءتها."))
+        return
+    docs = _load_bulletins(tuple(src))
+    summary = pd.DataFrame([{tr("File", "الملف"): d["name"], tr("Tables", "الجداول"): len(d["tables"]), tr("Pages", "الصفحات"): len(d["pages"]),
+                             tr("Note", "ملاحظة"): d["error"] or (tr("scanned: no text", "ممسوح ضوئياً: لا نص") if d["scanned"] else "")} for d in docs])
+    st.dataframe(summary, width="stretch", hide_index=True)
+    mode = st.radio(tr("How", "الطريقة"), ["ai", "words"], horizontal=True, key="bk_bl_mode",
+                    format_func=lambda m: tr("🤖 Ask in your own words (AI assistant)", "🤖 اطلب بكلماتك (المساعد الذكي)") if m == "ai"
+                    else tr("🔤 Match table rows by words (no AI)", "🔤 مطابقة صفوف الجداول بالكلمات (دون ذكاء اصطناعي)"))
+    if mode == "ai":
+        req = st.text_area(tr("What do you want from these bulletins?", "ماذا تريد من هذه النشرات؟"), key="bk_bl_req", height=90,
+                           placeholder=tr("e.g. annual inflation and the unemployment rate for Egypt, 2015–2023",
+                                          "مثال: معدل التضخم السنوي ومعدل البطالة في مصر من 2015 إلى 2023"))
+        from analytics.ai_settings_ui import settings_panel
+        llm = settings_panel(key="bk_bl_ai", expanded=False)
+        st.caption(tr("Only the passages that match your request are sent to the AI provider you chose; do not use it for confidential bulletins.",
+                      "تُرسل إلى مزوّد الذكاء الاصطناعي الذي اخترته المقاطع المطابقة لطلبك فقط؛ لا تستخدمه مع نشرات سرية."))
+        if st.button(tr("🔎 Extract", "🔎 استخرج"), type="primary", key="bk_bl_go", disabled=not (req.strip() and llm.available)):
+            try:
+                with st.spinner(tr("Reading the bulletins…", "جارٍ قراءة النشرات…")):
+                    st.session_state["_bk_bl_res"] = {"request": req.strip(), **BL.extract_ai(docs, req, llm)}
+            except Exception as e:  # noqa: BLE001 - provider errors, unreadable reply
+                st.error(tr(f"The extraction failed: {e}", f"تعذّر الاستخراج: {e}"))
+    else:
+        c1, c2 = st.columns(2)
+        words = c1.text_area(tr("Indicators (one per line, words as in the bulletins)", "المؤشرات (مؤشر في كل سطر، بكلمات النشرة)"), key="bk_bl_words",
+                             height=90)
+        places = c2.text_area(tr("Countries or governorates (optional, one per line)", "الدول أو المحافظات (اختياري، واحدة في كل سطر)"),
+                              key="bk_bl_places", height=90)
+        a, b = st.columns(2)
+        y0 = a.number_input(tr("From year", "من سنة"), 1900, 2100, 1990, key="bk_bl_y0")
+        y1 = b.number_input(tr("To year", "إلى سنة"), 1900, 2100, date.today().year, key="bk_bl_y1")
+        if st.button(tr("🔎 Extract", "🔎 استخرج"), type="primary", key="bk_bl_go2", disabled=not words.strip()):
+            try:
+                res = BL.extract_words(docs, words, [p.strip() for p in places.splitlines() if p.strip()], int(y0), int(y1))
+                st.session_state["_bk_bl_res"] = {"request": words.strip(), **res}
+            except ValueError as e:
+                st.error(str(e))
+    res = st.session_state.get("_bk_bl_res")
+    if res:
+        _bulletin_review(res, docs)
+
+
+@st.cache_data(show_spinner=False, max_entries=4)
+def _load_bulletins(src: tuple):
+    return BL.load(list(src))
+
+
+def _bulletin_review(res: dict, docs: list):
+    st.markdown("---")
+    rows = res["rows"]
+    ok = sum(r["status"] == "verified" for r in rows)
+    c = st.columns(3)
+    c[0].metric(tr("Values found", "قيم وُجدت"), ok)
+    c[1].metric(tr("Not found in the source", "غير موجودة في المصدر"), len(rows) - ok)
+    c[2].metric(tr("Not in the bulletins", "ليست في النشرات"), len(res.get("missing") or []))
+    if not rows:
+        st.info(tr("Nothing matching was found in these bulletins.", "لم يُعثر على شيء مطابق في هذه النشرات."))
+    if len(rows) - ok:
+        st.warning(tr("Some values given by the assistant are not printed in the passage it cited: they are left out unless you tick them.",
+                      "بعض القيم التي أعطاها المساعد غير مطبوعة في المقطع الذي ذكره: تُستبعد ما لم تحددها بنفسك."))
+    if res.get("missing"):
+        with st.expander(tr("Not in the bulletins", "غير موجود في النشرات"), expanded=True):
+            st.dataframe(pd.DataFrame(res["missing"]), width="stretch", hide_index=True)
+    if res.get("skipped"):
+        st.caption(tr("Tables that could not be laid out: ", "جداول تعذّر ترتيبها: ") + "، ".join(res["skipped"][:6]))
+    if not rows:
+        return
+    view = pd.DataFrame(rows)
+    view.insert(0, "keep", view["status"] == "verified")
+    view["status"] = view["status"].map(lambda s: tr(*_STATUS.get(s, (s, s))))
+    edited = st.data_editor(view[["keep", "indicator", "place", "period", "value", "unit", "source_note", "status", "evidence"]],
+                            width="stretch", hide_index=True, key="bk_bl_edit", disabled=["status", "source_note", "evidence"],
+                            column_config={"keep": st.column_config.CheckboxColumn(tr("Keep", "احتفظ"))})
+    chosen = [dict(r, status="verified") for r, k in zip(edited.drop(columns=["keep"]).to_dict("records"), edited["keep"]) if k]
+    long = BL.to_long(chosen)
+    if long.empty:
+        st.info(tr("Tick at least one value with a readable period to build the table.", "حدد قيمة واحدة على الأقل بفترة مقروءة لبناء الجدول."))
+        return
+    if len(set(long["freq"]) - {"FY"}) > 1 and not set(long["freq"]) <= {"A", "FY"}:
+        st.warning(tr("Annual, quarterly and monthly values are mixed: keep one frequency to build a panel.",
+                      "القيم السنوية والربعية والشهرية مختلطة: احتفظ بتكرار واحد لبناء بانل."))
+        return
+    layout = st.radio(tr("Layout", "الشكل"), ["panel", "long"], horizontal=True, key="bk_bl_lay",
+                      format_func=lambda x: tr("Panel (one column per indicator)", "بانل (عمود لكل مؤشر)") if x == "panel"
+                      else tr("Long (one row per value, with its source)", "طويل (صف لكل قيمة مع مصدرها)"))
+    wide, labels = I.panel(long.drop(columns=["source_note"]))
+    out = wide if layout == "panel" else long.drop(columns=["date"]) if set(long["freq"]) <= {"A", "FY"} else long
+    st.dataframe(out.head(200), width="stretch", hide_index=True)
+    files = list(dict.fromkeys(n.split(" · ")[0] for n in long["source_note"]))
+    with st.expander(tr("📖 Publisher (for the citation)", "📖 الجهة الناشرة (للتوثيق)"), expanded=True):
+        a, b = st.columns(2)
+        pub = a.text_input(tr("Publisher", "الجهة الناشرة"), "", key="bk_bl_pub")
+        yr = b.text_input(tr("Year of publication", "سنة النشر"), str(date.today().year), key="bk_bl_yr")
+    cite = I.citation(pub, "Statistical bulletins: " + "; ".join(files), yr)
+    st.caption(cite)
+    step = f"Extracted from bulletins ({', '.join(files)}): {res['request'][:120]}"
+    meta = {"citations": [cite], "labels": labels, "recipe": [step], "retrieved": date.today().isoformat(),
+            "value_sources": BL.sources_table(long).astype(str).to_dict("records")}
+    _save_or_merge(out, wide, long, labels, meta, cite, step, "Bulletins " + date.today().isoformat(), layout, "bk_bl", source="bulletins")
 
 
 # ---------------------------------------------------------------------------------------------- merge

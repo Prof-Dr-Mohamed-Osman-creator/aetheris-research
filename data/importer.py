@@ -93,8 +93,11 @@ def read_tables(raw: bytes, filename: str) -> dict[str, pd.DataFrame]:
         rows = list(csv.reader(io.StringIO(text), delimiter=sep))
         width = max((len(r) for r in rows), default=0)
         sheets = {"data": pd.DataFrame([r + [None] * (width - len(r)) for r in rows], dtype=object)}
+    elif ext == "pdf":
+        from data.pdf_reader import pdf_tables
+        sheets = pdf_tables(raw)
     else:
-        raise ValueError("Upload an Excel (.xlsx, .xls) or text (.csv, .tsv, .txt) file.")
+        raise ValueError("Upload an Excel (.xlsx, .xls), PDF or text (.csv, .tsv, .txt) file.")
     out = {}
     for name, df in sheets.items():
         df = df.replace(r"^\s*$", np.nan, regex=True).dropna(how="all").dropna(axis=1, how="all")
