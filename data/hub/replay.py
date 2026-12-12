@@ -7,7 +7,7 @@ from datetime import date
 
 import pandas as pd
 
-from data.hub import climate, core, dbnomics, energy, fao, global_files, health, imf, national, others, sdg, sdmx, trade, worldbank
+from data.hub import climate, core, dbnomics, energy, fao, global_files, health, imf, national, others, sdg, sdmx, specialised, trade, worldbank
 
 FETCHERS = {"wb": worldbank.fetch, "imf": imf.fetch, "dbn_series": dbnomics.fetch_series, "dbn_dataset": dbnomics.fetch_dataset,
             "sdmx": sdmx.fetch, "fred": others.fred_fetch, "owid": others.owid_fetch, "comtrade": trade.comtrade, "wits": trade.wits,
@@ -15,7 +15,8 @@ FETCHERS = {"wb": worldbank.fetch, "imf": imf.fetch, "dbn_series": dbnomics.fetc
             "om_hist": climate.openmeteo_history, "om_clim": climate.openmeteo_climate, "ember": energy.fetch,
             "sdg": sdg.fetch, "who": health.fetch, "pink": global_files.pink_fetch, "pwt": global_files.pwt_fetch,
             "grapher": global_files.grapher_fetch, "statcan": national.statcan_fetch, "ibge": national.ibge_fetch,
-            "bls": national.bls_fetch, "ons": national.ons_fetch}
+            "bls": national.bls_fetch, "ons": national.ons_fetch,
+            "spec": specialised.fetch, "wid": specialised.wid_fetch}
 
 # projections and point-in-time archives are not "extended": their periods are fixed by design
 _NO_EXTEND = {"om_clim", "cckp"}
