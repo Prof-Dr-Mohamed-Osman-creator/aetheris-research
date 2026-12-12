@@ -42,11 +42,13 @@ def _on_lang_change():
     set_language(st.session_state["lang_select"])
 
 
-WINGS = ["home", "data_hub", "descriptive", "inferential", "experiments", "psychometrics", "econometrics", "forecasting", "applied", "impact",
+WINGS = ["home", "data_hub", "descriptive", "inferential", "experiments", "psychometrics", "econometrics", "forecasting", "applied", "impact", "appraisal", "indices", "iotable", "agmarkets",
          "operations", "reports", "assistant", "dashboard", "academy", "community"]
 WING_ICONS = {"home": "🏠", "data_hub": "📥", "descriptive": "📋", "inferential": "🧪", "experiments": "🔬",
               "psychometrics": "🧠",
-              "econometrics": "📐", "forecasting": "🔮", "applied": "🌾", "impact": "🧭", "assistant": "🤖", "dashboard": "🏛️", "operations": "⚙️", "reports": "📄", "academy": "🎓", "community": "💬"}
+              "econometrics": "📐", "forecasting": "🔮", "applied": "🌾", "impact": "🧭", "appraisal": "💰", "indices": "📊",
+    "iotable": "🔗",
+    "agmarkets": "🌾", "assistant": "🤖", "dashboard": "🏛️", "operations": "⚙️", "reports": "📄", "academy": "🎓", "community": "💬"}
 
 # ------------------------------------------
 # Sidebar - Language + Navigation
@@ -186,6 +188,200 @@ if page == "home":
             "السياسات (التجارب العشوائية والمتغيرات الأداتية وفرق الفروق المتدرج لكالاواي-سانت آنا وسن-أبراهام والضابط التركيبي وSDiD "
             "وانقطاع الانحدار والمطابقة والترجيح)؛ واقتصاد المناخ (درجات الأيام ونماذج الحرارة والإنتاجية والمنهج الريكاردي ودالة الضرر "
             "وتكلفة الكربون وSTIRPAT ومنحنى كوزنتس البيئي وفك الارتباط وتفكيك LMDI).")),
+        ("💰", tr("Project Appraisal & Finance", "تقييم المشروعات والتحليل المالي"),
+         tr("Whether a project is worth doing, with the convention attached to every measure: "
+            "net present value under end-of-period or mid-period discounting; **every** real "
+            "internal rate of return rather than the first one a search finds, because the rate "
+            "is a polynomial root and a project with a later outlay can have several — in which "
+            "case the output says the measure does not apply; the modified rate of return, "
+            "unique because it states its reinvestment assumption; the benefit-cost ratio under "
+            "both the gross and the net convention, which differ and can rank projects in "
+            "opposite orders while net present value does not move; payback and discounted "
+            "payback, with the tail they both discard named; projects ranked three ways so the "
+            "conflict between value and rate of return is visible rather than a footnote, and "
+            "value per unit of outlay when capital is rationed; sensitivity ranked by "
+            "elasticity, switching values verified by substitution, and Monte Carlo risk whose "
+            "headline is the probability of loss and whose variance is checked against its "
+            "analytic expression; economic analysis with every conversion factor on the page, a "
+            "shadow wage that accounts for peak-season labour, and a shadow exchange rate with "
+            "its standard conversion factor; and loan amortisation — level, equal-principal and "
+            "interest-only, with grace, capitalisation and balloons, every schedule checked "
+            "against four identities including the present-value one that catches a schedule "
+            "which closes at zero and is still mispriced.",
+            "هل المشروع يستحقّ التنفيذ، مع إعلان اصطلاح كل مقياس: صافي القيمة الحالية بخصم "
+            "نهاية الفترة أو منتصفها؛ و**كل** معدّل عائدٍ داخليٍّ حقيقي لا أوّل ما يجده البحث، "
+            "لأن المعدّل جذرُ كثيرة حدودٍ ومشروعٌ فيه إنفاقٌ لاحق قد يكون له عدّة جذور — "
+            "وعندها يقول المُخرَج إن المقياس لا ينطبق؛ ومعدّل العائد المُعدَّل، وحيدٌ لأنه "
+            "يُعلن افتراض إعادة استثماره؛ ونسبة المنافع إلى التكاليف بالاصطلاحين الإجمالي "
+            "والصافي، وهما يفترقان وقد يُرتّبان المشروعات ترتيبين متعاكسين بينما صافي القيمة "
+            "الحالية لا يتحرّك؛ وفترة الاسترداد والاسترداد المخصوم، مع تسمية الذيل الذي "
+            "تتجاهله كلتاهما؛ وترتيب المشروعات بثلاثة مقاييس ليكون التعارض بين القيمة والعائد "
+            "ظاهراً لا هامشاً، والقيمة لكل وحدة إنفاقٍ عند تقنين رأس المال؛ والحساسية مُرتَّبةً "
+            "بالمرونة، وقِيَم التحوّل مُتحقَّقةً بالتعويض، والمخاطر بمونت كارلو وعنوانها احتمال "
+            "الخسارة وتباينها مفحوصٌ أمام تعبيره التحليلي؛ والتحليل الاقتصادي بكل مُعامِلات "
+            "التحويل على الصفحة، وأجر ظلٍّ يُحاسب عمل الذروة، وسعر صرفٍ ظلّيٍّ مع مُعامِل "
+            "تحويله القياسي؛ واستهلاك القروض — قسطٌ متساوٍ وأصلٌ متساوٍ وفائدةٌ فقط، مع السماح "
+            "والرسملة والدفعات الأخيرة، وكل جدولٍ مفحوصٌ أمام أربع متطابقاتٍ منها متطابقة "
+            "القيمة الحالية التي تكشف جدولاً يُقفل على صفرٍ وهو مع ذلك مُسعَّرٌ خطأً.")),
+        ("🌾", tr("Agricultural Markets & Farm Economics", "الأسواق الزراعية واقتصاد المزرعة"),
+         tr("A farm-gate price and a retail price for the same commodity ought to move "
+            "together. Whether they do, how fast, and whether they move together differently "
+            "going up than coming down are among the most-asked questions in agricultural "
+            "economics and among the easiest to answer wrongly, because the standard tools "
+            "carry assumptions the standard write-ups omit. **Asymmetry is two claims, not "
+            "one**: the short-run claim asks whether a rise passes through as fast as a fall "
+            "within the period, the long-run claim whether a gap above the long-run relation "
+            "closes as fast as one below it — they can point in opposite directions in the same "
+            "series, and a paper reporting 'asymmetric price transmission' without saying which "
+            "is reporting an ambiguity. Both are tested separately in the error-correction form, "
+            "and **Houck's and Wolffram's models are implemented with the cointegration test "
+            "attached**, because both lack an error-correction term and on cointegrated prices "
+            "the asymmetry they report is the omitted adjustment rather than asymmetric "
+            "transmission. Threshold cointegration with the threshold **estimated by Chan's grid "
+            "search rather than set to zero**, the search profile returned so a threshold the "
+            "data cannot locate is visible, the Φ test bootstrapped for the sample in hand, and "
+            "the symmetry test bootstrapped too — because the F table over-rejects about "
+            "threefold here and the over-rejection does not shrink with the sample. Market "
+            "integration by half-lives, which is what distinguishes integration from a shared "
+            "trend, with **the law of one price tested separately from cointegration** and "
+            "Ravallion's warning that a radial structure is a restriction. Parity bounds for how "
+            "**often** trade actually happens, since two markets can be cointegrated and spend "
+            "most of their time unlinked. Marketing margins with the farmer's share and the "
+            "three margin models compared, because which one holds decides who bears a shock. "
+            "Seasonal indices by ratio to a centred moving average with **both** the stable and "
+            "the moving seasonality tests. Terms of trade and parity prices. And on the farm "
+            "side: **instability indices that remove the trend first** — a series growing "
+            "steadily at 6% a year has a large coefficient of variation and is perfectly stable, "
+            "and Coppock's index is exactly zero on constant growth — with enterprise budgets "
+            "that keep variable and fixed costs apart and report two break-evens, because one "
+            "decides whether to plant this season and the other whether the farm is viable.",
+            "سعرُ المزرعة وسعرُ التجزئة للسلعة نفسها ينبغي أن يتحرّكا معاً. وهل يتحرّكان، "
+            "وبأيّ سرعة، وهل يتحرّكان معاً صعوداً كما ينزلان هبوطاً — من أكثر أسئلة الاقتصاد "
+            "الزراعي طرحاً وأسهلها خطأً، لأن الأدوات القياسية تحمل افتراضاتٍ تُغفلها الكتابات "
+            "القياسية. و**عدم التماثل دعويان لا دعوى واحدة**: قصيرة الأجل تسأل هل يمرّ "
+            "الارتفاع بسرعة مرور الانخفاض داخل الفترة، وطويلة الأجل هل تُغلَق الفجوة فوق "
+            "العلاقة بسرعة إغلاق الفجوة تحتها — وقد يتّجهان عكسياً في السلسلة نفسها، وبحثٌ "
+            "يُبلِّغ عن «انتقال أسعارٍ غير متماثل» دون بيان أيّهما يُبلِّغ عن إبهام. "
+            "والاثنتان مُختبَرتان منفصلتين في صيغة تصحيح الخطأ، و**نموذجا هوك وولفرام "
+            "مُنفَّذان مع إلحاق اختبار التكامل المشترك**، لأن كليهما يخلو من حدّ تصحيح الخطأ "
+            "فيكون عدم التماثل الذي يُبلِّغان عنه على أسعارٍ متكاملة هو التكيُّف المُهمَل لا "
+            "انتقالاً غير متماثل. والتكامل المشترك العتبي بعتبةٍ **مُقدَّرةٍ ببحث شان الشبكي "
+            "لا مفروضةٍ صفراً**، ومقطعُ البحث مُرجَعٌ ليَظهر إن كانت البيانات لا تستطيع تحديد "
+            "عتبة، واختبار Φ مُمهَّدٌ للعيّنة الحاضرة، واختبار التماثل مُمهَّدٌ أيضاً — لأن "
+            "جدول F يُفرط في الرفض نحو ثلاثة أمثال هنا ولا ينقص الإفراط بزيادة العيّنة. "
+            "وتكاملُ الأسواق بأعمار النصف، وهي ما يُفرِّق التكاملَ من اتجاهٍ مشترك، "
+            "و**قانون السعر الواحد مُختبَرٌ منفصلاً عن التكامل المشترك**، مع تنبيه رافاليون "
+            "أن البنية الشعاعية قيد. وحدودُ التعادل لمعرفة **كم مرّةً** تحدث التجارة فعلاً، "
+            "فسوقان قد تكونان متكاملتين وتُمضيان معظم وقتهما غير مرتبطتين. والهوامشُ "
+            "التسويقية مع نصيب المنتج ومقارنة نماذج الهامش الثلاثة، فأيُّها يصحّ يُقرِّر مَن "
+            "يحمل الصدمة. والأرقام القياسية الموسمية بنسبة المتوسّط المتحرّك المركزي "
+            "مع اختبارَي الموسمية المستقرّة والمتحرّكة **كليهما**. ومعدّلات التبادل وأسعار "
+            "التعادل. وفي جانب المزرعة: **مؤشّرات عدم استقرارٍ تُزيل الاتجاه أولاً** — "
+            "فسلسلةٌ تنمو باطّرادٍ 6% سنوياً معامل اختلافها كبير وهي مستقرّةٌ تماماً، ومؤشّر "
+            "كوبوك صفرٌ بالضبط على النموّ الثابت — وميزانياتٌ مزرعية تُبقي التكاليف المتغيّرة "
+            "والثابتة منفصلتين وتُبلِّغ عن تعادلين، فأحدهما يُقرِّر زراعة هذا الموسم والآخر "
+            "جدوى المزرعة.")),
+        ("🔗", tr("Input-Output & Social Accounting", "المدخلات والمخرجات والمحاسبة الاجتماعية"),
+         tr("An input-output table is an accounting identity before it is a model, and one "
+            "assumption laid on top of it — that a sector buys inputs in fixed proportion to "
+            "what it produces — generates the whole apparatus of multipliers, linkages and "
+            "footprints. The wing states the assumption rather than burying it, and checks "
+            "every result against an independent second route. The **Leontief inverse is "
+            "verified against its own power series**, I + A + A² + …, whose terms are the rounds "
+            "of the supply chain, with the Hawkins-Simon condition measured instead of assumed. "
+            "Output, income and employment multipliers, Type I and Type II, each checked against "
+            "a unit of final demand injected and propagated round by round until the increment "
+            "vanishes; and the wing says plainly that Type II exceeds Type I **by construction**, "
+            "so the increase measures the consumption function and is not evidence about it. "
+            "Backward and forward linkage by the direct and total measures, with Rasmussen's "
+            "key-sector classification — and the forward measure computed from the **Ghosh** "
+            "inverse, not from row sums of the Leontief inverse, which add terms each normalised "
+            "by a different sector's output; both are shown and the sectors whose classification "
+            "changes between them are named. Hypothetical extraction, which answers what the "
+            "multipliers cannot: a sector can have a small multiplier and still be impossible to "
+            "do without. **Footprints with conservation verified** — embodied emissions must "
+            "equal direct emissions, or a chain has been double counted — with production-based "
+            "against consumption-based accounts, so a target set on one and measured on the other "
+            "is visibly meetable without any emissions falling anywhere. Multi-regional tables "
+            "with the interregional feedback measured, which is the figure that says whether the "
+            "larger table was worth building. Social accounting matrices with the **Pyatt-Round "
+            "decomposition in both its multiplicative and additive forms**, each verified against "
+            "the matrix it decomposes, separating the transfer, open-loop and closed-loop effects "
+            "— the closed loop being what a SAM adds to an input-output table. Structural path "
+            "analysis by **Coates' gain formula**, so the chains carrying the influence sum to the "
+            "multiplier exactly: a multiplier says how large an effect is, the paths say through "
+            "what. RAS for balancing and updating, with the zero pattern preserved, unreachable "
+            "targets refused rather than iterated at, and the warning that an updated coefficient "
+            "is an assumption and not an observation. And structural decomposition between two "
+            "periods, reporting the spread between the two exact polar forms — the precision of "
+            "the method, and the figure most often left out.",
+            "جدول المدخلات والمخرجات متطابقةٌ محاسبية قبل أن يكون نموذجاً، وافتراضٌ واحد "
+            "يُضاف فوقه — أن القطاع يشتري مستلزماته بنسبٍ ثابتة مما يُنتج — يُولّد كل جهاز "
+            "المضاعفات والروابط والبصمات. والجناح يُصرّح بالافتراض ولا يُخفيه، ويفحص كل "
+            "نتيجةٍ بطريقٍ ثانٍ مستقلّ. فـ**معكوس ليونتيف مُتحقَّقٌ أمام متسلسلته** "
+            "I + A + A² + …، التي حدودُها دورات سلسلة التوريد، وشرط هوكنز-سايمون مقيسٌ لا "
+            "مفترض. ومضاعفات الإنتاج والدخل والتوظيف، النوعان الأول والثاني، كلٌّ مفحوصٌ "
+            "بحقن وحدةٍ من الطلب النهائي ونشرها دورةً بعد دورة حتى تلاشي الفارق؛ ويقول "
+            "الجناح صراحةً إن النوع الثاني يفوق الأول **بالبناء**، فالارتفاع يقيس دالّة "
+            "الاستهلاك ولا يكون دليلاً عليها. والروابط الخلفية والأمامية بالمقياسين المباشر "
+            "والكلّي، مع تصنيف راسموسن للقطاعات الرائدة — والمقياس الأمامي محسوبٌ من معكوس "
+            "**غوش** لا من مجاميع صفوف معكوس ليونتيف التي تجمع حدوداً كلٌّ مُنسَّبٌ إلى "
+            "إنتاج قطاعٍ مختلف؛ والمقياسان معروضان، والقطاعات التي يتغيّر تصنيفها بينهما "
+            "مُسمّاة. والاستخلاص الافتراضي يُجيب ما لا تُجيبه المضاعفات: فقطاعٌ قد يكون "
+            "مضاعفه صغيراً ويستحيل الاستغناء عنه. و**البصمات بحفظٍ مُتحقَّق** — فالانبعاثات "
+            "المُجسَّدة لا بدّ أن تساوي المباشرة وإلا فسلسلةٌ حُسبت مرّتين — مع الحساب "
+            "الإنتاجي أمام الاستهلاكي، فيظهر أن هدفاً يُوضَع على أحدهما ويُقاس على الآخر "
+            "يمكن أن يُستوفى دون أن تنخفض الانبعاثات في أيّ مكان. والجداول متعدّدة الأقاليم "
+            "بقياس التغذية الراجعة بينها، وهي الرقم الذي يقول إن كان الجدول الأكبر يستحقّ "
+            "البناء. ومصفوفات الحسابات الاجتماعية مع **تفكيك بيات-راوند في صورتيه الضربية "
+            "والجمعية**، كلٌّ مُتحقَّقٌ أمام المصفوفة التي يُفكّكها، فاصلاً أثر التحويل "
+            "والحلقة المفتوحة والحلقة المغلقة — والحلقة المغلقة هي ما يُضيفه SAM على جدول "
+            "المدخلات والمخرجات. وتحليل المسار البنائي بـ**صيغة الكسب لكوتس**، فتجتمع "
+            "السلاسل الحاملة للتأثير إلى المضاعف بالضبط: المضاعف يقول كم، والمسارات تقول "
+            "عبر ماذا. وRAS للموازنة والتحديث بحفظ نمط الأصفار، ورفض الأهداف غير القابلة "
+            "للبلوغ بدل الإلحاح عليها، والتنبيه إلى أن المعامل المحدَّث افتراضٌ لا مشاهدة. "
+            "والتفكيك الهيكلي بين فترتين مع الإبلاغ عن الفارق بين الصورتين القطبيتين "
+            "التامّتين — وهو دقّة المنهج والرقم الأكثر إغفالاً.")),
+        ("📊", tr("Index Numbers & Deflation", "الأرقام القياسية والتحويل للأسعار الثابتة"),
+         tr("An index number compresses many prices into one, and Fisher proved no formula can "
+            "satisfy every property a reasonable index ought to have — so choosing one is "
+            "choosing which axiom to give up, and the wing attaches the test a formula fails to "
+            "the formula. Thirteen formulas: Laspeyres, Paasche, Fisher, Törnqvist, Walsh, "
+            "Marshall-Edgeworth, Drobisch, Sato-Vartia, the geometric pair, and the elementary "
+            "Carli, Dutot and Jevons, with the matching quantity index built by exchanging the "
+            "roles of price and quantity so the product test is a statement about one function. "
+            "**All eight of Fisher's tests run as pass-or-fail arithmetic** — identity, "
+            "proportionality, commodity reversal, time reversal, factor reversal, circularity, "
+            "commensurability and the mean value test — with the size of each failure reported: "
+            "Laspeyres fails time reversal, only Fisher and Sato-Vartia pass the product test, "
+            "and Dutot's index moves when a good is requoted in tonnes instead of kilograms. "
+            "Bortkiewicz's identity explains the Laspeyres-Paasche spread exactly, as the "
+            "share-weighted covariance of price and quantity relatives, so the usual inequality "
+            "becomes a measurable condition rather than a story. Direct against chained series "
+            "with **chain drift measured on a cycle** where prices return exactly to base — a "
+            "chained Fisher index reports a 5.1% fall that never happened. Deflating with the "
+            "exact growth identity and the error the usual shortcut makes, rebasing checked to "
+            "leave every ratio untouched, splicing with the size of the break named, and an "
+            "additive decomposition saying which goods made the inflation, in parts that sum to "
+            "the whole exactly.",
+            "الرقم القياسي يضغط أسعاراً كثيرةً في رقمٍ واحد، وقد أثبت فيشر أنه لا صيغة تُحقّق "
+            "كل خاصّيةٍ ينبغي أن يُحقّقها رقمٌ معقول — فاختيار الصيغة هو اختيار البديهية التي "
+            "نتخلّى عنها، والجناح يُلصِق بكل صيغةٍ الاختبار الذي تُخفقه. ثلاث عشرة صيغة: "
+            "لاسبير وباشي وفيشر وتورنكفيست وولش ومارشال-إدجوورث ودروبيش وساتو-فارتيا "
+            "والهندسيتان، والأوّلية كارلي ودوتو وجيفونز، ومعها الرقم القياسي للكمّية مبنياً "
+            "بتبادل دورَي السعر والكمّية ليكون اختبار المُنتَج قولاً عن دالّةٍ واحدة. "
+            "و**اختبارات فيشر الثمانية كلّها تُجرى كحسابٍ يمرّ أو يُخفق** — الهوية والتناسب "
+            "وانعكاس السلعة وانعكاس الزمن وانعكاس العامل والدورية والتكافؤ القياسي والقيمة "
+            "الوسطى — مع الإبلاغ عن حجم كل إخفاق: فلاسبير يُخفق انعكاس الزمن، ولا يجتاز اختبار "
+            "المُنتَج إلا فيشر وساتو-فارتيا، ورقم دوتو يتحرّك حين تُسعَّر سلعةٌ بالأطنان بدل "
+            "الكيلوغرامات. ومتطابقة بورتكيفيتش تُفسّر فجوة لاسبير-باشي بالضبط، كتغايرٍ موزونٍ "
+            "بالأنصبة بين النسب السعرية والكمّية، فتصير المتباينة المعتادة شرطاً قابلاً للقياس "
+            "لا حكاية. والسلاسل المباشرة أمام المتسلسلة مع **قياس انحراف التسلسل على دورة** "
+            "تعود فيها الأسعار إلى الأساس بالضبط — فيُبلِّغ فيشر المتسلسل عن هبوطٍ 5.1% لم "
+            "يحدث. والتحويل للأسعار الثابتة بالمتطابقة الدقيقة للنمو وبيان خطأ الاختصار "
+            "المعتاد، وتغيير سنة الأساس مفحوصاً أنه لا يُحرّك أيّ نسبة، والوصل بتسمية حجم "
+            "الانقطاع، وتفكيكٌ جمعيٌّ يقول أيّ السلع صنعت التضخّم بأجزاءٍ تجتمع إلى الكلّ "
+            "بالضبط.")),
         ("⚙️", tr("Operations Research", "بحوث العمليات"),
          tr("Linear and integer programming with the simplex tableaux written out, the dual problem and full "
             "sensitivity analysis; transportation, transshipment and Hungarian assignment; networks (shortest "
@@ -203,7 +399,37 @@ if page == "home":
             "measurement by data envelopment analysis — radial and slacks-based scores that separate weak "
             "from strong efficiency, scale efficiency and returns to scale, super- and cross-efficiency, "
             "undesirable outputs, cost and allocative efficiency, Malmquist productivity, the "
-            "Simar-Wilson bootstrap and the determinants of efficiency.",
+            "Simar-Wilson bootstrap and the determinants of efficiency; and the supply chain — exact and "
+            "bounded routing, vehicle routing with capacity and time windows, five rival answers to "
+            "where a facility should go, exact dynamic lot-sizing, flow-shop and job-shop "
+            "scheduling, a bi-level policy model that traces the farmer's step response to a "
+            "subsidy, and network design; and complex systems — stock-and-flow simulation with the "
+            "tests that decide whether to believe it, causal-loop polarity, the bullwhip against "
+            "its closed form, agent-based segregation, diffusion, epidemics, cobweb markets and "
+            "land use, social network centrality and communities, and cellular automata; and "
+            "optimisation when the numbers are not known — robust counterparts (box, budgeted, "
+            "ellipsoidal) with the price of robustness, chance constraints with and without a "
+            "distributional assumption, Wasserstein and moment ambiguity sets, sample-average "
+            "approximation, and fuzzy programming with soft constraints and α-cuts; and "
+            "metaheuristics measured honestly — a benchmark suite whose stated optima are "
+            "verified before anything is judged against them, genetic algorithms, "
+            "differential evolution, particle swarms, simulated annealing, bee colony, grey "
+            "wolf and iterated local search run many times so the whole distribution is "
+            "reported rather than the "
+            "luckiest run, every budget counted in function evaluations so a comparison is a "
+            "comparison, parameter tuning with the run-to-run noise shown beside the effect, ant "
+            "colony and tabu search calibrated against a proven optimum, and NSGA-II with the "
+            "inverted generational distance read against the floor a front of that size could "
+            "not go below — the number that says whether a plausible-looking front is actually "
+            "converged; and optimisation for problems where an evaluation is expensive — "
+            "Bayesian optimisation with Gaussian processes, Matern kernels and expected "
+            "improvement, which on a forty-evaluation budget had the best median of five "
+            "methods on every benchmark function, surrogate models checked by cross-validation "
+            "and by spending a real evaluation at the surrogate's own optimum, smart "
+            "predict-then-optimise (SPO+) which trains a forecast on decision regret rather "
+            "than on forecast error and comes with the diagnostic that says in advance whether "
+            "it will help, warm starts and learning to branch measured against exact strong "
+            "branching, and constraint learning that reports both of its error counts.",
             "البرمجة الخطية والصحيحة بجداول السمبلكس مكتوبةً خطوةً خطوة، والمسألة الثنائية، وتحليل الحساسية "
             "الكامل؛ والنقل والشحن العابر والتخصيص بالطريقة المجرية؛ والشبكات (أقصر مسار، وأصغر شجرة ممتدة، "
             "وأقصى تدفق بأصغر قطع، والتدفق الأقل تكلفة) وإدارة المشروعات (فوائض المسار الحرج، واحتمالات الإنجاز "
@@ -220,7 +446,32 @@ if page == "home":
             "البيانات — درجات شعاعية ومعتمدة على الفوائض تفصل الكفاءة الضعيفة عن القوية، "
             "وكفاءة الحجم وعائد السعة، والكفاءة الفائقة والتقاطعية، والمخرجات غير "
             "المرغوبة، وكفاءة التكلفة والتخصيص، وإنتاجية مالمكويست، وبوتستراب "
-            "سيمار-ويلسون ومحددات الكفاءة.")),
+            "سيمار-ويلسون ومحددات الكفاءة؛ وسلسلة التوريد — التوجيه الدقيق والمحدود، وتوجيه "
+            "المركبات بالسعة ونوافذ الزمن، وخمسة أجوبةٍ متنافسة عن موضع المنشأة، وتحديد حجم "
+            "الدفعة الدينامي بالضبط، وجدولة ورش التدفق والمهامّ، وأنموذجٌ ذو مستويين يرسم "
+            "استجابة المزارع الدرجية للدعم، وتصميم الشبكة؛ والأنظمة المعقدة — محاكاة المخزونات "
+            "والتدفقات مع الاختبارات التي تحدّد هل نصدّقها، وقطبية الحلقات السببية، وأثر السوط في "
+            "مقابل صيغته المغلقة، والتفصّل والانتشار والأوبئة وأسواق نسيج العنكبوت واستخدام "
+            "الأراضي بالوكلاء، ومركزية الشبكات الاجتماعية ومجتمعاتها، والأوتوماتا الخلوية؛ "
+            "والتحسين حين لا تكون الأرقام معلومة — المُكافِئات الحصينة (الصندوقية والمُوازَنة "
+            "والإهليلجية) مع ثمن الحصانة، والقيود الاحتمالية بافتراضٍ توزيعي وبدونه، ومجموعات "
+            "غموض واسرشتاين والعزوم، والتقريب بمتوسط العينة، والبرمجة الضبابية بقيودٍ مرنة "
+            "وقطوع ألفا؛ والخوارزميات الاستدلالية مقيسةً بأمانة — مجموعة اختبارٍ تُتحقَّق حلولها "
+            "المثلى المُعلَنة قبل الحكم على أيّ شيءٍ أمامها، والخوارزميات الجينية والتطوّر "
+            "التفاضلي وأسراب الجزيئات والتصليد المحاكى ومستعمرة النحل والذئب الرمادي والبحث "
+            "المحلّي المُكرَّر تُشغَّل مرّاتٍ كثيرةً فيُبلَّغ عن التوزيع كاملاً لا عن أوفر "
+            "التشغيلات حظّاً، وكل ميزانيةٍ محسوبةٌ بتقييمات الدالّة لتكون المقارنة مقارنةً، "
+            "وضبط المُعامِلات بإظهار ضجيج التشغيلات جوار الأثر، ومستعمرة النمل والبحث المحرّم "
+            "مُعايَرَين أمام حلٍّ مُبرهَن، وNSGA-II بالمسافة الجيلية المعكوسة مقروءةً بالنسبة "
+            "إلى الأرضية التي لا تنزل عنها جبهةٌ بذلك الحجم — وهو الرقم الذي يقول هل الجبهة "
+            "التي تبدو معقولةً متقاربةٌ فعلاً؛ والتحسين حين يكون التقييم مُكلِّفاً — التحسين "
+            "البايزي بالعمليات الغاوسية ونوى ماتيرن والتحسّن المتوقَّع، وقد كان له بميزانية "
+            "أربعين تقييماً أفضل وسيطٍ من خمس طرائق على كل دالّةٍ مرجعية، والنماذج البديلة "
+            "مفحوصةً بالتحقّق المتقاطع وبإنفاق تقييمٍ فعليٍّ عند الموضع الأمثل الذي اقترحه "
+            "البديل، و«التنبؤ ثم التحسين الذكي» SPO+ الذي يُدرّب التنبؤ على أسف القرار لا على "
+            "خطأ التنبؤ ويأتي معه التشخيص الذي يقول سلفاً هل سيُفيد، والبدايات الدافئة "
+            "وتعلُّم التفرّع مقيسين أمام التفرّع القوي الدقيق، وتعلُّم القيود مُبلِّغاً عن "
+            "نوعَي خطئه معاً.")),
         ("📄", tr("Report Studio", "استوديو التقارير"),
          tr("Every analysis is captured with its tables, charts, interpretation and references; arrange them into one report with numbered APA tables "
             "and figures and export to Word, PDF, LaTeX, HTML or Markdown — in Arabic (RTL) or English.",
@@ -320,6 +571,26 @@ elif page == "impact":
     st.header(t("impact"))
     from analytics.impact_ui import render_impact
     render_impact()
+
+elif page == "appraisal":
+    st.header(t("appraisal"))
+    from analytics.appraisal_ui import render_appraisal
+    render_appraisal()
+
+elif page == "indices":
+    st.header(t("indices"))
+    from analytics.indexnum_ui import render_indices
+    render_indices()
+
+elif page == "agmarkets":
+    st.header(t("agmarkets"))
+    from analytics.agmarkets_ui import render_agmarkets
+    render_agmarkets()
+
+elif page == "iotable":
+    st.header(t("iotable"))
+    from analytics.iotable_ui import render_iotable
+    render_iotable()
 
 elif page == "operations":
     st.header(t("operations"))

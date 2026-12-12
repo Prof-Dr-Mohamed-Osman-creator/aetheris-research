@@ -1907,3 +1907,244 @@ def dea_network_demo() -> pd.DataFrame:
         "cooperative": [f"C{i + 1:02d}" for i in range(n)],
         "land (feddan)": land, "labour (days)": labour, "capital (000 LE)": capital,
         "collected (t)": np.round(collected, 2), "revenue (000 LE)": np.round(revenue, 2)})
+
+
+def village_network_demo() -> pd.DataFrame:
+    """A depot and fifteen villages in the Beheira delta, with loads — for routing.
+
+    Coordinates are real latitudes and longitudes in the western delta, so the haversine distance
+    is the right one and a plain Euclidean distance on degrees would overstate the east-west legs
+    by about a fifth. Loads are set so that two vehicles are enough on capacity grounds but three
+    are needed once the geography is respected, which is the gap the routing model exists to show:
+    a fleet sized from total demand alone is sized wrong.
+    """
+    rows = [
+        ("Depot", 31.034, 30.468, 0.0), ("Kafr Dawud", 30.939, 30.586, 1.8),
+        ("Shubrakhit", 31.040, 30.705, 2.4), ("Ityay al-Barud", 30.885, 30.661, 1.5),
+        ("Abu Hummus", 31.107, 30.307, 2.9), ("Rashid", 31.404, 30.416, 1.2),
+        ("Edku", 31.303, 30.295, 2.1), ("Kom Hamada", 30.763, 30.700, 3.3),
+        ("Badr", 30.860, 30.380, 1.7), ("Wadi Natrun", 30.410, 30.330, 2.6),
+        ("Hosh Issa", 30.918, 30.291, 1.4), ("Mahmoudiyah", 31.182, 30.528, 2.2),
+        ("Rahmaniyah", 31.130, 30.650, 1.9), ("Delengat", 30.838, 30.537, 2.8),
+        ("Abu al-Matamir", 30.903, 30.172, 2.0), ("Nubariyah", 30.686, 30.090, 3.1),
+    ]
+    return pd.DataFrame(rows, columns=["village", "lat", "lon", "demand (t)"])
+
+
+def collection_sites_demo() -> tuple:
+    """Candidate collection points against the villages they would serve, for facility location.
+
+    Road distances in kilometres, not straight lines, because the two give different answers and
+    the straight line is the one that is wrong. The matrix is built so that the p-median and the
+    p-center solutions disagree — the utilitarian plan leaves one village much further out than
+    the equitable plan does — which is the whole reason both models exist, and a demonstration
+    where they coincide teaches nothing. Returns the distance frame, the demand and the fixed cost
+    of opening each site.
+    """
+    rng = np.random.default_rng(20_260_510)
+    villages = ["Kafr Dawud", "Shubrakhit", "Ityay al-Barud", "Abu Hummus", "Rashid", "Edku",
+                "Kom Hamada", "Badr", "Hosh Issa", "Mahmoudiyah", "Delengat", "Nubariyah"]
+    sites = ["Damanhur", "Kafr al-Dawwar", "Rashid", "Abu al-Matamir", "Kom Hamada", "Itay"]
+    base = np.array([
+        [12, 28, 41, 55, 31, 22], [9, 33, 38, 52, 36, 18], [21, 44, 60, 47, 24, 6],
+        [26, 14, 35, 29, 48, 39], [58, 46, 4, 72, 80, 64], [51, 33, 13, 66, 74, 58],
+        [34, 57, 72, 40, 5, 19], [19, 38, 52, 24, 27, 14], [24, 17, 48, 11, 42, 31],
+        [16, 23, 30, 44, 39, 26], [11, 31, 46, 33, 21, 9], [47, 36, 69, 18, 55, 52]], float)
+    D = pd.DataFrame(base, index=villages, columns=sites)
+    demand = pd.Series(np.round(rng.uniform(80, 420, len(villages)), 0), index=villages,
+                       name="demand (t)")
+    fixed = pd.Series([520.0, 480.0, 390.0, 350.0, 430.0, 300.0], index=sites,
+                      name="fixed cost (000 LE)")
+    return D, demand, fixed
+
+
+def seasonal_demand_demo() -> pd.DataFrame:
+    """Twelve months of uneven demand for a packing line, for dynamic lot-sizing.
+
+    Demand is a harvest: two sharp peaks and three months at nothing. That is precisely the shape
+    the economic order quantity cannot handle — it assumes a steady stream, so it cannot see that
+    producing just before a peak is cheap and just after one is expensive — and it is the shape
+    almost all agricultural demand actually has.
+    """
+    return pd.DataFrame({
+        "month": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov",
+                  "Dec"],
+        "demand (t)": [40.0, 0.0, 0.0, 180.0, 460.0, 390.0, 70.0, 0.0, 120.0, 510.0, 280.0, 60.0]})
+
+
+def packing_line_demo() -> tuple:
+    """Eight batches through a packing line, and the same batches through a general shop.
+
+    The line case has three machines in a fixed order — washing, grading, packing — which is a flow
+    shop. The shop case gives each batch its own route, because a batch destined for export is
+    graded before washing and one for the local market is not. Returns the flow-shop matrix, the
+    job-shop routes and the job-shop durations.
+    """
+    flow = np.array([[7, 4, 6], [3, 9, 2], [8, 2, 5], [5, 6, 8],
+                     [2, 7, 4], [9, 3, 7], [4, 8, 3], [6, 5, 9]], float)
+    routes = [[0, 1, 2], [1, 0, 2], [0, 2, 1], [2, 1, 0], [1, 2, 0]]
+    durations = np.array([[7, 4, 6], [3, 9, 2], [8, 2, 5], [5, 6, 8], [2, 7, 4]], float)
+    return flow, routes, durations
+
+
+def crop_policy_demo() -> dict:
+    """A subsidy problem with a threshold, for the bi-level model.
+
+    The farm has 200 feddan and two crops. Maize is more profitable unsubsidised, so the whole area
+    goes to maize and no amount of talk changes it. Wheat becomes the better choice only once the
+    subsidy closes a gap of 4 pounds, and at that moment the entire area switches at once — the
+    response is a step, not a slope. A policy analysis that holds the cropping pattern fixed and
+    applies the subsidy to it would report a smooth, gentle response and recommend the wrong
+    instrument level.
+    """
+    return {"leader_values": [1.0, 0.0],             # the ministry counts wheat feddans only
+            "follower_obj": [11.0, 15.0],            # margin per feddan before the subsidy
+            "A": [[1.0, 1.0], [2.5, 4.0]],           # land, then irrigation water
+            "b": [200.0, 640.0],
+            "leader_cost": [1.0, 0.0],               # the subsidy is paid per feddan of wheat
+            "names": ["wheat", "maize"],
+            "policy_range": (0.0, 12.0)}
+
+
+def supply_network_demo() -> dict:
+    """Four candidate stores against five governorate markets, for network design.
+
+    Fixed costs are large relative to transport, so the network wants to concentrate and the answer
+    turns on the opening costs — which is worth noticing, because an opening cost has to be
+    estimated while a distance can be measured, so the less reliable figure is the one driving the
+    result. That is the case for a sensitivity run, and the page says so.
+    """
+    return {"plants": ["Beheira", "Sharqia", "Minya", "Sohag"],
+            "markets": ["Cairo", "Alexandria", "Tanta", "Assiut", "Aswan"],
+            "fixed": [1800.0, 1650.0, 1400.0, 1250.0],
+            "capacity": [520.0, 480.0, 430.0, 390.0],
+            "demand": [380.0, 240.0, 190.0, 160.0, 120.0],
+            "supply_cost": [[3.1, 1.8, 2.2, 6.4, 9.8],
+                            [2.4, 3.6, 2.0, 5.9, 9.1],
+                            [4.0, 6.2, 5.1, 1.9, 5.3],
+                            [5.2, 7.4, 6.3, 2.4, 3.6]]}
+
+
+def farmer_trader_network_demo() -> tuple:
+    """A village marketing network: smallholders, village traders and two wholesale markets.
+
+    Built so the centrality measures disagree, because that is what they are for. One trader has
+    the most ties and sits inside a cluster; another has fewer ties but is the only route between
+    two halves of the network, so it has the highest betweenness and is the one whose removal
+    actually breaks the market. A model that reports degree alone cannot see the difference, and
+    the difference is the whole policy question about intermediaries. Returns the edge list and a
+    node attribute frame.
+    """
+    edges = [
+        # The western cluster. The five smallholders are fully tied to one another as well as to
+        # T1, so T1 carries almost no traffic *within* its own cluster — which is what makes a
+        # trader with many ties still easy to bypass locally.
+        ("F01", "T1"), ("F02", "T1"), ("F03", "T1"), ("F04", "T1"), ("F05", "T1"),
+        ("F01", "F02"), ("F01", "F03"), ("F01", "F04"), ("F01", "F05"), ("F02", "F03"),
+        ("F02", "F04"), ("F02", "F05"), ("F03", "F04"), ("F03", "F05"), ("F04", "F05"),
+        # the eastern cluster around T2, which also reaches a wholesale market directly
+        ("F06", "T2"), ("F07", "T2"), ("F08", "T2"), ("F09", "T2"),
+        ("F07", "F08"), ("F08", "F09"), ("T2", "Cairo"),
+        # the southern cluster around T3
+        ("F10", "T3"), ("F11", "T3"), ("F12", "T3"), ("F10", "F11"), ("T3", "Alexandria"),
+        # T4 has only three ties and is the sole route from the west to anywhere else. It is the
+        # node whose removal splits the market, and it is nowhere near the top on degree.
+        ("T1", "T4"), ("T2", "T4"), ("T3", "T4"),
+        ("Cairo", "Alexandria"),
+    ]
+    kind = {}
+    for a, b in edges:
+        for x in (a, b):
+            kind[x] = ("farmer" if x.startswith("F") else
+                       "trader" if x.startswith("T") else "wholesale market")
+    attrs = pd.DataFrame({"node": sorted(kind), "kind": [kind[k] for k in sorted(kind)]})
+    return edges, attrs
+
+
+def causal_diagram_demo() -> pd.DataFrame:
+    """A causal diagram of the wheat price-acreage loop, with one reinforcing and two balancing
+    loops, so the polarity calculation has something to find. Signs are the modeller's claim about
+    the direction of each influence; the polarity of each loop is then a fact about the diagram.
+    """
+    rows = [
+        ("price", "expected profit", +1), ("expected profit", "area planted", +1),
+        ("area planted", "harvest", +1), ("harvest", "supply", +1), ("supply", "price", -1),
+        ("price", "imports", -1), ("imports", "supply", +1),
+        ("harvest", "soil depletion", +1), ("soil depletion", "yield", -1),
+        ("yield", "harvest", +1),
+        ("price", "input credit", +1), ("input credit", "yield", +1),
+    ]
+    return pd.DataFrame(rows, columns=["from", "to", "sign"])
+
+
+def wheat_history_demo() -> pd.DataFrame:
+    """Twenty years of a wheat self-sufficiency series, for the behaviour-reproduction test.
+
+    Not real data: it is a plausible pattern — a slow decline with a policy-driven recovery — built
+    so the Theil decomposition has something to decompose. A model fitted to it should show mostly
+    covariation error; a model with the wrong trend will show bias, which is the distinction the
+    test exists to make.
+    """
+    yrs = np.arange(2005, 2025)
+    base = 58 - 0.9 * (yrs - 2005) + 1.6 * np.maximum(0, yrs - 2014)
+    rng = np.random.default_rng(20_260_610)
+    return pd.DataFrame({"year": yrs,
+                         "self sufficiency %": np.round(base + rng.normal(0, 1.8, yrs.size), 1)})
+
+
+def uncertain_farm_demo() -> dict:
+    """A cropping plan whose water and labour coefficients are not known exactly.
+
+    Built so the lesson of the section is visible rather than asserted. The land row is an
+    accounting identity and is certain; the water and labour rows are estimates with real spread.
+    The nominal optimum sits exactly on three constraints — as the optimum of a linear programme
+    with three variables must — so it is the most fragile point in the feasible region, and it
+    turns out infeasible in most realisations. A robust plan costs a few per cent of margin and
+    never fails. Those two numbers side by side are the whole argument, and a demo where the
+    nominal plan happens to be safe would make it invisible.
+
+    Magnitudes are the right order for an Egyptian smallholding of about 3,000 feddan: water in
+    cubic metres a feddan, labour in days, margins in pounds a feddan.
+    """
+    crops = ["wheat", "maize", "clover", "vegetables"]
+    return {
+        "crops": crops,
+        "rows": ["water (m³)", "land (feddan)", "labour (days)", "rotation limit"],
+        "margin": [5200.0, 6100.0, 4800.0, 9400.0],
+        "A": [[5500.0, 7200.0, 4100.0, 8600.0],       # water need per feddan
+              [1.0, 1.0, 1.0, 1.0],                   # land: an identity, certain
+              [12.0, 9.0, 15.0, 34.0],                # labour days per feddan
+              [0.0, 0.0, 0.0, 1.0]],                  # vegetables are capped by rotation
+        "A_hat": [[825.0, 1080.0, 615.0, 1290.0],     # ±15% on water
+                  [0.0, 0.0, 0.0, 0.0],
+                  [2.4, 1.8, 3.0, 6.8],               # ±20% on labour
+                  [0.0, 0.0, 0.0, 0.0]],
+        "b": [19_000_000.0, 3000.0, 42_000.0, 400.0],
+        "tolerances": [1_500_000.0, 0.0, 4_000.0, 0.0],
+        "upper": [2000.0, 2000.0, 2000.0, 400.0],
+    }
+
+
+def uncertain_samples_demo(draws: int = 120, seed: int = 20_260_712):
+    """Observed coefficient matrices for the sample-based methods, with one deliberate oddity.
+
+    The draws are not uniform over the declared box: water need is right-skewed, because a dry
+    year costs much more water than a wet year saves, and that asymmetry is exactly what a box or
+    an ellipsoid cannot represent and a sample can. Three draws are extreme — a drought — so the
+    sample-average method has something to exclude and the difference between an ε of 2% and 10%
+    is visible rather than nominal.
+    """
+    d = uncertain_farm_demo()
+    A = np.asarray(d["A"], float)
+    Ah = np.asarray(d["A_hat"], float)
+    rng = np.random.default_rng(seed)
+    out = np.empty((int(draws), *A.shape))
+    for k in range(int(draws)):
+        z = rng.beta(2.0, 5.0, A.shape) * 2 - 0.4      # right-skewed, mostly in [-0.4, 1.0]
+        out[k] = A + np.clip(z, -1.0, 1.0) * Ah
+    # Three drought years, placed proportionally so a small sample still contains them. Hard
+    # indices crashed for any sample shorter than 98 draws, and a demo that only works at its
+    # default size is not a demo.
+    for frac in (0.03, 0.34, 0.81):
+        out[min(int(frac * draws), int(draws) - 1)] = A + Ah
+    return out

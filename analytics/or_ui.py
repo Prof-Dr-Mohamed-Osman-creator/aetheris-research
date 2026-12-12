@@ -28,6 +28,21 @@ from analytics import network as nwk
 from analytics import or_report as orr
 from analytics import queueing as qng
 from analytics import stoch_report as srp
+from analytics import supply as su
+from analytics import supply_report as sur
+from analytics import sysdyn as sdn
+from analytics import abm as abmm
+from analytics import netsci as nsc
+from analytics import complex_report as cxr
+from analytics import robust as rbt
+from analytics import fuzzy as fzz
+from analytics import meta as mhe
+from analytics import meta_report as mhr
+from analytics import moea as moa
+from analytics import aiopt as aio
+from analytics import aiopt_report as aior
+from analytics import spo as spo
+from analytics import robust_report as rbr
 from analytics import transport as trp
 from analytics import ts_ui as tu
 from analytics.doe_ui import _chart, _lang, _table, PAL
@@ -37,6 +52,19 @@ from core.utils import excel_download, guard, insight, is_ar, tr
 
 _code = tu._code
 tu._AR_COLS.update({
+    # v2.0.5 — routing, location and the supply chain
+    "route": "المسار", "vehicle": "المركبة", "stops": "المحطات", "load": "الحمولة",
+    "spare capacity": "السعة الفائضة", "utilisation %": "نسبة الاستخدام %", "length": "الطول",
+    "distance": "المسافة", "client": "العميل", "served by": "يخدمه", "open": "مفتوح",
+    "weighted distance": "المسافة المرجَّحة", "closing stock": "المخزون الختامي",
+    "produce": "الإنتاج", "setup cost": "كلفة التجهيز", "holding cost": "كلفة التخزين",
+    "unit cost": "كلفة الوحدة", "setups": "عدد التجهيزات", "cumulative": "التراكمي",
+    "period": "الفترة", "job": "المهمة", "machine": "الآلة", "start": "البدء",
+    "finish": "الانتهاء", "duration": "المدة", "step": "الخطوة", "policy": "الأداة",
+    "leader objective": "دالة القائد", "follower objective": "دالة التابع",
+    "public cost": "الكلفة العامة", "value per pound spent": "القيمة لكل جنيه مُنفَق",
+    "plant": "المنشأة", "shipped": "المشحون", "capacity": "السعة",
+    "fixed cost": "الكلفة الثابتة", "stage": "المرحلة",
     "Variable": "المتغيّر", "value": "القيمة", "objective coefficient": "معامل دالة الهدف",
     "reduced cost": "التكلفة المخفضة", "contribution": "الإسهام", "Constraint": "القيد",
     "relation": "العلاقة", "RHS": "الطرف الأيمن", "used": "المستخدَم", "slack/surplus": "الفائض/العجز",
@@ -85,15 +113,27 @@ tu._AR_COLS.update({
 
 
 # ---------------------------------------------------------- helpers
+def _teach(heading: str, body: str):
+    """The guided-mode panel: a heading that states the point, then why it matters."""
+    st.info(f"**{heading}**\n\n{body}")
+
+
 def _insight(text: str):
     insight(text)
 
 
 def _methodology(kind, /, module=orr, **kw):
-    """`kind` is positional-only so a topic whose own keywords include "kind" can pass it through."""
+    """`kind` is positional-only so a topic whose own keywords include "kind" can pass it through.
+
+    `tag` only disambiguates the widget key when one page writes two paragraphs, so it is removed
+    before the call: a reporter that declares its keywords exactly — no **kw to swallow a
+    misspelling — is how a wrong keyword becomes an error instead of a default value printed as a
+    fact in the paragraph.
+    """
+    tag = kw.pop("tag", "")
     meth, refs = module.methodology(kind, _lang(), **kw)
     with st.expander(tr("📝 Methodology paragraph & references", "📝 فقرة المنهجية والمراجع")):
-        st.text_area("m", meth, height=230, key=f"or_meth_{kind}_{kw.get('tag','')}",
+        st.text_area("m", meth, height=230, key=f"or_meth_{kind}_{tag}",
                      label_visibility="collapsed")
         st.markdown("**" + tr("References", "المراجع") + "**")
         for r in refs:
@@ -175,7 +215,24 @@ def render_operations():
         "split into technical and allocative parts, Malmquist productivity with its full "
         "decomposition, window analysis, network DEA, the Simar-Wilson bootstrap with bias-corrected "
         "intervals, the truncated second stage on determinants, benefit-of-the-doubt composite "
-        "indices, and a side-by-side comparison with the stochastic frontier.",
+        "indices, and a side-by-side comparison with the stochastic frontier. And the supply chain — "
+        "the travelling salesman solved exactly below a dozen stops and bounded above it, vehicle "
+        "routing with capacity and time windows, five rival answers to where a facility should go "
+        "with the price of equity between them, dynamic lot-sizing solved exactly where the EOQ "
+        "cannot be used, flow-shop and job-shop scheduling with a lower bound beside every "
+        "unproved answer, a bi-level policy model that puts the subsidy in the farmer's objective and "
+        "traces the step response, and network design that opens facilities and routes quantities at "
+        "once. And complex systems — stock-and-flow simulation by fourth-order Runge-Kutta with "
+        "the step-halving check, extreme-conditions and Theil behaviour-reproduction tests, "
+        "causal-loop polarity derived from the diagram, the bullwhip against its closed form, "
+        "agent-based segregation, diffusion against Bass, epidemics against the final-size "
+        "relation, cobweb markets against their stability condition, land use, network "
+        "centrality and communities, and cellular automata. And optimisation when the numbers "
+        "are not known — robust counterparts with the price of robustness beside every "
+        "answer, Γ read off a violation bound rather than guessed, chance constraints with "
+        "and without a distributional assumption, Wasserstein ambiguity (which turns out to "
+        "be norm regularisation exactly), sample-average approximation with a held-out "
+        "test, and fuzzy programming with soft constraints and α-cuts.",
         "الأمثلية والجدولة: البرمجة الخطية بجداول السمبلكس مكتوبةً خطوةً خطوة، والمسألة الثنائية، وتحليل "
         "الحساسية الكامل؛ والبرمجة الصحيحة والمختلطة بالفرع والحد وشجرته، وقطوع جومري، والعائلات المعتادة "
         "(الحقيبة، والتكلفة الثابتة، وتغطية المجموعات، وتحديد المواقع)؛ والنقل بالركن الشمالي الغربي وأقل "
@@ -192,12 +249,33 @@ def render_operations():
         "ماركوف — الأصناف والدورية، والحالة المستقرة محسوبةً بثلاث طرق مع زمن خلطها، والامتصاص وأول "
         "عبورٍ بالمصفوفة الأساسية، وعمليات قرار ماركوف محلولةً بتكرار القيمة وتكرار السياسة والبرمجة "
         "الخطية في وقتٍ واحد. والبرمجة الدينامية — الحقيبة وتخصيص موردٍ ثابت، وإحلال المعدات، "
-        "والبرمجة الاحتمالية ذات المرحلتين بقيمة المعلومة التامة وقيمة الحل الاحتمالي."))
+        "والبرمجة الاحتمالية ذات المرحلتين بقيمة المعلومة التامة وقيمة الحل الاحتمالي. وقياس الكفاءة "
+        "— تحليل مغلّف البيانات بمرحلته الثانية التي تفصل الكفاءة الضعيفة عن القوية، وكفاءة الحجم "
+        "وعوائده، والمقياس القائم على الفوائض، والكفاءة الفائقة والمتقاطعة للترتيب، والمخرجات "
+        "غير المرغوبة بدالة المسافة الاتجاهية، وكفاءة الكلفة والإيراد مقسومةً إلى فنية وتخصيصية، "
+        "وإنتاجية مالمكويست بتفكيكها الكامل، وتحليل النوافذ، ومغلّف البيانات الشبكي، وتصحيح التحيز "
+        "ببوتستراب سيمار-ويلسون، والمرحلة الثانية المبتورة على محددات الكفاءة، والمؤشرات المركَّبة "
+        "بمنطق قرينة الشك، ومقارنةٌ جنباً إلى جنب مع الجبهة العشوائية. وسلسلة التوريد — البائع "
+        "المتجول محلولاً بالضبط دون اثنتي عشرة محطة ومحدوداً فوقها، وتوجيه المركبات بالسعة "
+        "ونوافذ الزمن، وخمسة أجوبةٍ متنافسة عن موضع المنشأة مع ثمن العدالة بينها، وتحديد حجم "
+        "الدفعة الدينامي محلولاً بالضبط حيث لا تصلح الكمية الاقتصادية، وجدولة ورش التدفق "
+        "والمهامّ بحدٍّ أدنى بجانب كل جوابٍ غير مبرهَن، وأنموذجٌ ذو مستويين يضع الدعم في دالة "
+        "المزارع الهدفية ويرسم الاستجابة الدرجية، وتصميم شبكةٍ يفتح المنشآت ويوجّه الكميات معاً "
+        "والأنظمة المعقدة — محاكاة المخزونات والتدفقات برونغ-كوتا الرابعة مع فحص مناصفة "
+        "الخطوة، واختبارات الظروف القصوى وإعادة إنتاج السلوك بتفكيك تايل، وقطبية الحلقات "
+        "السببية مشتقةً من المخطط، وأثر السوط في مقابل صيغته المغلقة، والتفصّل بالوكلاء، "
+        "والانتشار في مقابل باس، والأوبئة في مقابل علاقة الحجم النهائي، وأسواق نسيج "
+        "العنكبوت في مقابل شرط استقرارها، واستخدام الأراضي، ومركزية الشبكات ومجتمعاتها، "
+        "والأوتوماتا الخلوية. والتحسين حين لا تكون الأرقام معلومة — المُكافِئات الحصينة مع "
+        "ثمن الحصانة بجانب كل جواب، وΓ تُقرأ من حدّ انتهاكٍ لا تُخمَّن، والقيود الاحتمالية "
+        "بافتراضٍ توزيعي وبدونه، وغموض واسرشتاين (الذي يتبين أنه تنظيمٌ بالمعيار بالضبط)، "
+        "والتقريب بمتوسط العينة باختبارٍ محجوز، والبرمجة الضبابية بقيودٍ مرنة وقطوع ألفا."))
     guided = st.radio(tr("Mode", "الوضع"), ["guided", "expert"], horizontal=True, key="or_mode",
                       format_func=lambda m: tr("🧭 Guided (explanations)", "🧭 موجَّه (مع الشرح)")
                       if m == "guided" else tr("🎛️ Expert (all options)", "🎛️ خبير (كل الخيارات)")) == "guided"
     pages = ["lp", "integer", "transport", "network", "project", "inventory", "queue", "decision",
-             "nonlinear", "goal", "mcdm", "game", "markov", "dynamic", "efficiency"]
+             "nonlinear", "goal", "mcdm", "game", "markov", "dynamic", "efficiency",
+             "supply", "complex", "robust", "meta", "aiopt"]
     labels = {"lp": tr("📐 Linear programming", "📐 البرمجة الخطية"),
               "integer": tr("🔢 Integer programming", "🔢 البرمجة الصحيحة"),
               "transport": tr("🚚 Transportation & assignment", "🚚 النقل والتخصيص"),
@@ -212,7 +290,14 @@ def render_operations():
               "game": tr("♟️ Game theory", "♟️ نظرية المباريات"),
               "markov": tr("🔗 Markov chains & MDP", "🔗 سلاسل ماركوف وعمليات القرار"),
               "dynamic": tr("🪜 Dynamic & stochastic", "🪜 الدينامية والاحتمالية"),
-              "efficiency": tr("📊 Efficiency & performance", "📊 الكفاءة والأداء")}
+              "efficiency": tr("📊 Efficiency & performance", "📊 الكفاءة والأداء"),
+              "supply": tr("🚚 Routing & supply chain", "🚚 التوجيه وسلسلة التوريد"),
+              "complex": tr("🌀 Complex systems", "🌀 الأنظمة المعقدة"),
+              "robust": tr("🛡️ Robust & fuzzy", "🛡️ الحصين والضبابي"),
+              "meta": tr("🧬 Metaheuristics & many objectives",
+                         "🧬 الخوارزميات الاستدلالية والأهداف المتعدّدة"),
+              "aiopt": tr("🤖 AI-driven optimisation",
+                          "🤖 التحسين بالذكاء الاصطناعي")}
     page = st.radio(tr("Model", "الأنموذج"), pages, horizontal=True, key="or_page",
                     format_func=lambda p: labels[p], label_visibility="collapsed")
     with guard():
@@ -220,7 +305,9 @@ def render_operations():
          "network": _nw_page, "project": _pj_page, "inventory": _inv_page,
          "queue": _q_page, "decision": _dec_page, "nonlinear": _nl_page,
          "goal": _gp_page, "mcdm": _mc_page, "game": _gm_page, "markov": _mk_page,
-         "dynamic": _dy_page, "efficiency": _ef_page}[page](guided)
+         "dynamic": _dy_page, "efficiency": _ef_page,
+         "supply": _sc_page, "complex": _cx_page,
+         "robust": _rb_page, "meta": _mh_page, "aiopt": _ai_page}[page](guided)
 
 
 # ==========================================================
@@ -6742,7 +6829,7 @@ def _ef_scores(guided):
                                                 "متغيرة — قارن الشبيه بالشبيه") if r == "vrs"
                        else tr("constant — compare with the best ratio at any size",
                                "ثابتة — قارن بأفضل نسبة عند أي حجم"))
-    orient = c2.selectbox(tr("Orientation", "التوجيه"), ["input", "output"], key="or_ef_s_o",
+    orient = c2.selectbox(tr("Orientation", "التوجيه"), ["input", "output"], key="or_ef_s_orient",
                           format_func=lambda o: tr("cut the inputs, hold the output",
                                                    "خفّض المدخلات وثبّت المُخرَج") if o == "input"
                           else tr("raise the output, hold the inputs",
@@ -6849,7 +6936,7 @@ def _ef_scale(guided):
     unit, ins, outs = _ef_pick(g, num, txt, "or_ef_c")
     if not _ef_guard(ins, outs, len(g)):
         return
-    orient = st.selectbox(tr("Orientation", "التوجيه"), ["input", "output"], key="or_ef_c_o")
+    orient = st.selectbox(tr("Orientation", "التوجيه"), ["input", "output"], key="or_ef_c_orient")
     try:
         r = dea.scale(g, ins, outs, unit=unit, orientation=orient)
     except (ValueError, KeyError, np.linalg.LinAlgError) as ex_:
@@ -7558,3 +7645,3548 @@ def _ef_cmp_chart(t):
                       x_title="DEA", y_title=tr("stochastic frontier", "الحدّ العشوائي"),
                       rtl=is_ar())
     _chart(fig, "or_ef_t_sfig", "dea_vs_sfa")
+
+
+# ==========================================================
+# 16. routing, location and the supply chain
+# ==========================================================
+def _sc_page(guided):
+    sub = st.radio(tr("Step", "الخطوة"), ["route", "site", "lot", "sched", "policy"],
+                   horizontal=True, key="or_sc_sub",
+                   format_func=lambda s: {
+                       "route": tr("🚚 Routes", "🚚 المسارات"),
+                       "site": tr("📍 Where to build", "📍 أين نبني"),
+                       "lot": tr("📦 How much, when", "📦 كم ومتى"),
+                       "sched": tr("🏭 The shop floor", "🏭 أرض المصنع"),
+                       "policy": tr("🏛️ Policy & design", "🏛️ السياسة والتصميم")}[s])
+    {"route": _sc_route, "site": _sc_site, "lot": _sc_lot, "sched": _sc_sched,
+     "policy": _sc_policy}[sub](guided)
+
+
+def _sc_route(guided):
+    if guided:
+        st.info(tr(
+            "Two questions, one after the other. The travelling salesman asks for the shortest "
+            "round trip through every stop — exact below about a dozen stops, and above that a "
+            "good tour with a lower bound beside it, so the room left is visible rather than "
+            "assumed away. Vehicle routing adds loads and capacity: now the question is which "
+            "stops share a vehicle as well as in what order. Both are NP-hard, so nothing here "
+            "will be called optimal unless it has been proved.",
+            "سؤالان، أحدهما بعد الآخر. البائع المتجول يسأل عن أقصر جولةٍ مغلقة تمرّ بكل محطة — "
+            "دقيقة دون اثنتي عشرة محطة تقريباً، وفوقها جولةٌ جيدة ومعها حدٌّ أدنى، فتكون الفسحة "
+            "الباقية ظاهرةً لا مفترضة. وتوجيه المركبات يضيف الأحمال والسعة: فيصير السؤال أي "
+            "المحطات تتشارك مركبةً أيضاً، لا بأي ترتيب فحسب. وكلاهما صعب من الصنف NP، فلا شيء "
+            "هنا يُسمّى أمثلَ ما لم يُبرهَن."))
+    g = _grid(smp.village_network_demo(), "or_sc_r_m", height=340,
+              label=tr("One row per stop. The depot comes first.",
+                       "صفٌّ لكل محطة. والمستودع أولاً."))
+    num = [c for c in g.columns if pd.api.types.is_numeric_dtype(g[c])]
+    txt = [c for c in g.columns if c not in num]
+    c1, c2, c3, c4 = st.columns(4)
+    name_col = c1.selectbox(tr("Stop name", "اسم المحطة"), txt or num, key="or_sc_r_n")
+    kind = c2.selectbox(tr("Coordinates", "الإحداثيات"), ["haversine", "euclidean"],
+                        key="or_sc_r_k",
+                        format_func=lambda k: tr("latitude / longitude", "خط عرض / خط طول")
+                        if k == "haversine" else tr("plane x / y", "إحداثيات مستوية"))
+    xc = c3.selectbox(tr("First coordinate", "الإحداثي الأول"), num, key="or_sc_r_x")
+    yc = c4.selectbox(tr("Second coordinate", "الإحداثي الثاني"),
+                      [c for c in num if c != xc], key="or_sc_r_y")
+    try:
+        D = su.distances(g[[xc, yc]], kind=kind, names=g[name_col])
+    except (ValueError, KeyError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    with st.expander(tr("The distance matrix", "مصفوفة المسافات")):
+        _table(_flat(D.round(2).reset_index(names=tr("from", "من"))))
+        if kind == "haversine":
+            st.caption(tr(
+                "Great-circle distances in kilometres. These are straight lines: real road "
+                "distance is typically 20–40% longer in rural areas, and the margin is not "
+                "uniform, so it changes which route is best and not only how long it is.",
+                "مسافات الدائرة العظمى بالكيلومترات. وهي خطوط مستقيمة: ومسافة الطريق الحقيقية أطول "
+                "عادةً بـ20–40% في الريف، والفارق غير منتظم، فيغيّر أي المسارات أفضل لا طوله فقط."))
+    tab1, tab2 = st.tabs([tr("🔁 One vehicle (TSP)", "🔁 مركبة واحدة"),
+                          tr("🚛 A fleet (VRP)", "🚛 أسطول")])
+    note, meth, refs, sheets = "", "", [], {}
+    with tab1:
+        method = st.radio(tr("Method", "الطريقة"), ["auto", "exact", "heuristic"],
+                          horizontal=True, key="or_sc_r_me",
+                          format_func=lambda m: {"auto": tr("choose for me", "اختر عني"),
+                                                 "exact": tr("exact (small only)",
+                                                             "دقيق (للصغير فقط)"),
+                                                 "heuristic": tr("heuristic + bound",
+                                                                 "تقريبي + حدّ")}[m])
+        try:
+            r = su.tsp(D, method=method, start=str(g[name_col].iloc[0]))
+        except (ValueError, KeyError, TypeError) as ex_:
+            st.error(str(ex_))
+            r = None
+        if r is not None:
+            m1, m2, m3 = st.columns(3)
+            m1.metric(tr("Tour length", "طول الجولة"), f"{r['length']:,.1f}")
+            m2.metric(tr("Lower bound", "الحدّ الأدنى"), f"{r['lower bound']:,.1f}")
+            m3.metric(tr("Proved optimal?", "مُبرهَن؟"),
+                      tr("yes", "نعم") if r["proved optimal"] else f"≤ {r['gap %']:.1f}%")
+            _table(_flat(r["legs"]))
+            _sc_route_chart(g, name_col, xc, yc, [r["tour"]], tr("the tour", "الجولة"), tag="t")
+            if len(r["improvement"]):
+                with st.expander(tr("What each step of the search bought",
+                                    "ما اشترته كل خطوة من البحث")):
+                    _table(_flat(r["improvement"]))
+            for n_ in r["note"]:
+                st.info(n_)
+            note = " ".join(r["note"])
+            sheets[tr("tour", "الجولة")] = r["legs"]
+            meth, refs = _methodology("tsp", module=sur, tag="t", n=len(g), length=r["length"],
+                                      bound=r["lower bound"], gap=r["gap %"],
+                                      proved=r["proved optimal"],
+                                      stages=list(r["improvement"].itertuples(index=False,
+                                                                              name=None)))
+    with tab2:
+        c1, c2 = st.columns(2)
+        dcol = c1.selectbox(tr("Load per stop", "الحمولة لكل محطة"),
+                            [c for c in num if c not in (xc, yc)], key="or_sc_r_d")
+        cap = c2.number_input(tr("Vehicle capacity", "سعة المركبة"),
+                              value=float(max(g[dcol].max() * 2, 1.0)), min_value=0.01,
+                              key="or_sc_r_c")
+        try:
+            v = su.vrp(D, g[dcol].to_numpy(float), capacity=float(cap),
+                       depot=str(g[name_col].iloc[0]))
+        except (ValueError, KeyError, TypeError) as ex_:
+            st.error(str(ex_))
+            v = None
+        if v is not None:
+            m1, m2, m3 = st.columns(3)
+            m1.metric(tr("Vehicles used", "المركبات المستخدَمة"), str(v["vehicles used"]))
+            m2.metric(tr("Capacity alone would need", "السعة وحدها تتطلب"),
+                      str(v["minimum vehicles"]))
+            m3.metric(tr("Total distance", "المسافة الكلية"), f"{v['total']:,.1f}")
+            _table(_flat(v["table"]))
+            _sc_route_chart(g, name_col, xc, yc, v["routes"],
+                            tr("the routes", "المسارات"), tag="v",
+                            depot=str(g[name_col].iloc[0]))
+            for n_ in v["note"]:
+                st.info(n_)
+            note = (note + " " + " ".join(v["note"])).strip()
+            sheets[tr("routes", "المسارات")] = v["table"]
+            m2_, r2_ = _methodology("vrp", module=sur, tag="v", customers=len(g) - 1,
+                                    vehicles=v["vehicles used"], total=v["total"],
+                                    bound=v["lower bound"], k_min=v["minimum vehicles"],
+                                    util=float(v["table"]["utilisation %"].mean()))
+            meth = (meth + "\n\n" + m2_) if meth else m2_
+            refs = list(refs) + [x for x in r2_ if x not in refs]
+    if not sheets:
+        return
+    _insight(note)
+    _code(sur.code("vrp"), "or_sc_r_code")
+    sheets[tr("distances", "المسافات")] = D.round(3)
+    _exports(sheets, "routing", "or_sc_r", meth, refs, note,
+             tr("Routing", "التوجيه"))
+
+
+def _sc_route_chart(g, name_col, xc, yc, routes, title, tag="t", depot=None):
+    fig = go.Figure()
+    pos = {str(r[name_col]): (float(r[yc]), float(r[xc])) for _, r in g.iterrows()}
+    for k, route in enumerate(routes):
+        seq = list(route)
+        if depot is not None:
+            seq = [depot] + [s for s in seq if s != depot] + [depot]
+        elif seq and seq[0] != seq[-1]:
+            seq = seq + [seq[0]]
+        xs = [pos[s][0] for s in seq if s in pos]
+        ys = [pos[s][1] for s in seq if s in pos]
+        fig.add_scatter(x=xs, y=ys, mode="lines+markers",
+                        name=tr(f"vehicle {k + 1}", f"المركبة {k + 1}") if len(routes) > 1
+                        else title,
+                        line=dict(color=PAL[k % len(PAL)], width=2),
+                        marker=dict(size=8))
+    allx = [pos[s][0] for s in pos]
+    ally = [pos[s][1] for s in pos]
+    fig.add_scatter(x=allx, y=ally, mode="text", text=list(pos), textposition="top center",
+                    showlegend=False, textfont=dict(size=9))
+    if depot is not None and depot in pos:
+        fig.add_scatter(x=[pos[depot][0]], y=[pos[depot][1]], mode="markers",
+                        name=tr("depot", "المستودع"),
+                        marker=dict(size=16, color="#111", symbol="square"))
+    ch.style_academic(fig, title, x_title="", y_title="", rtl=is_ar())
+    fig.update_yaxes(scaleanchor="x", scaleratio=1)
+    _chart(fig, f"or_sc_r_fig_{tag}", "routes")
+
+
+def _sc_site(guided):
+    if guided:
+        st.info(tr(
+            "Five models that all choose where to build, and disagree about what 'best' means. "
+            "The p-median minimises total travel, which is the utilitarian answer and can leave "
+            "one village far out. The p-center minimises the worst distance anybody faces, which "
+            "is the equitable answer and costs more in total. Set covering asks the smallest "
+            "number of sites that puts everyone inside a radius; maximal covering asks how much "
+            "of the demand a fixed budget can reach. The uncapacitated plant problem chooses the "
+            "number of sites itself, by trading the cost of opening against the cost of "
+            "travelling. Run at least two and compare: the gap between them is the price of "
+            "whichever fairness criterion you chose, and it is a number worth putting in front of "
+            "a decision maker rather than settling silently.",
+            "خمسة أنماذج كلها تختار أين نبني، وتتخالف في معنى «الأفضل». فالوسيط-p يُصغّر إجمالي "
+            "الانتقال، وهو الجواب النفعي وقد يترك قريةً بعيدة. والمركز-p يُصغّر أسوأ مسافةٍ يواجهها "
+            "أحد، وهو الجواب العدالي ويكلّف أكثر في المجموع. والتغطية الشاملة تسأل عن أصغر عددٍ من "
+            "المواقع يُدخل الجميع في نصف قطر؛ والتغطية القصوى تسأل كم من الطلب تبلغه ميزانية "
+            "ثابتة. ومسألة المنشآت غير المقيَّدة بالسعة تختار عدد المواقع بنفسها، مقايضةً بين كلفة "
+            "الفتح وكلفة الانتقال. فشغّل اثنين على الأقل وقارن: فالفرق بينهما هو ثمن معيار العدالة "
+            "الذي اخترتَه، وهو رقمٌ يستحق أن يوضع أمام صانع القرار لا أن يُحسَم صمتاً."))
+    dd, dem, fx = smp.collection_sites_demo()
+    g = _grid(dd.reset_index(names=tr("client", "العميل")), "or_sc_s_m", height=300,
+              label=tr("Distance from each client (rows) to each candidate site (columns).",
+                       "المسافة من كل عميل (صفوف) إلى كل موقعٍ مرشّح (أعمدة)."))
+    cid = g.columns[0]
+    D = g.set_index(cid)
+    D = D[[c for c in D.columns if pd.api.types.is_numeric_dtype(D[c])]]
+    if D.empty:
+        st.error(tr("No numeric distance columns.", "لا أعمدة مسافاتٍ عددية."))
+        return
+    kind = st.selectbox(tr("Model", "الأنموذج"),
+                        ["p-median", "p-center", "set-covering", "maximal-covering", "uflp"],
+                        key="or_sc_s_k",
+                        format_func=lambda k: {
+                            "p-median": tr("p-median — least total travel",
+                                           "الوسيط-p — أقل انتقالٍ كلي"),
+                            "p-center": tr("p-center — least worst distance",
+                                           "المركز-p — أقل أسوأ مسافة"),
+                            "set-covering": tr("set covering — fewest sites to reach everyone",
+                                               "التغطية الشاملة — أقل المواقع لبلوغ الجميع"),
+                            "maximal-covering": tr("maximal covering — most demand on a budget",
+                                                   "التغطية القصوى — أكبر طلبٍ بميزانية"),
+                            "uflp": tr("plant location — it chooses how many",
+                                       "تحديد المنشآت — يختار العدد بنفسه")}[k])
+    c1, c2 = st.columns(2)
+    p = rad = None
+    if kind in ("p-median", "p-center", "maximal-covering"):
+        p = c1.number_input(tr("How many sites", "كم موقعاً"), 1, max(len(D.columns), 1),
+                            min(2, len(D.columns)), key="or_sc_s_p")
+    if kind in ("set-covering", "maximal-covering"):
+        rad = c2.number_input(tr("Acceptable distance", "المسافة المقبولة"),
+                              value=float(np.percentile(D.to_numpy(), 35).round(0)),
+                              min_value=0.01, key="or_sc_s_r")
+    wt = None
+    if kind != "set-covering":
+        use_w = st.checkbox(tr("Weight clients by demand", "رجّح العملاء بالطلب"), True,
+                            key="or_sc_s_w")
+        if use_w:
+            wt = dem.reindex(D.index).fillna(float(dem.mean())).to_numpy(float)
+    fixed = fx.reindex(D.columns).fillna(float(fx.mean())).to_numpy(float) \
+        if kind == "uflp" else None
+    try:
+        r = su.location(D, p=int(p) if p else None, kind=kind, demand=wt, radius=rad, fixed=fixed)
+    except (ValueError, KeyError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    asg = r["assignment"]
+    worst = float(r.get("max distance", asg["distance"].max()))
+    mean = float(np.average(asg["distance"],
+                            weights=asg["demand"] if "demand" in asg else None))
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Sites opened", "المواقع المفتوحة"), str(len(r["opened"])))
+    m2.metric(r["objective name"], f"{r['objective']:,.1f}")
+    m3.metric(tr("Worst distance", "أسوأ مسافة"), f"{worst:,.1f}")
+    m4.metric(tr("Average distance", "متوسط المسافة"), f"{mean:,.1f}",
+              delta=f"{r['coverage %']:.1f}%" if "coverage %" in r else None,
+              delta_color="off")
+    st.success(tr("Opened: ", "المفتوح: ") + "، ".join(map(str, r["opened"])))
+    _table(_flat(asg))
+    _sc_site_chart(r, D, worst, rad)
+    if kind in ("p-median", "p-center"):
+        with st.expander(tr("The price of equity — both objectives side by side",
+                            "ثمن العدالة — الدالتان جنباً إلى جنب")):
+            try:
+                a = su.location(D, p=int(p), kind="p-median", demand=wt)
+                b = su.location(D, p=int(p), kind="p-center", demand=wt)
+                cmp_ = pd.DataFrame({
+                    tr("objective", "الدالة"): [tr("least total", "أقل إجمالي"),
+                                                tr("least worst", "أقل أسوأ")],
+                    tr("opened", "المفتوح"): [", ".join(map(str, a["opened"])),
+                                              ", ".join(map(str, b["opened"]))]})
+                ta = float(a["assignment"]["weighted distance"].sum())
+                tb = float(b["assignment"]["weighted distance"].sum())
+                wa, wb = float(a["max distance"]), float(b["max distance"])
+                cmp_[tr("total travel", "الانتقال الكلي")] = [ta, tb]
+                cmp_[tr("worst distance", "أسوأ مسافة")] = [wa, wb]
+                _table(_flat(cmp_))
+                extra = 100 * (tb - ta) / max(ta, 1e-9)
+                saved = 100 * (wa - wb) / max(wa, 1e-9)
+                st.caption(tr(
+                    f"Equity costs {extra:.1f}% more total travel and cuts the worst distance by "
+                    f"{saved:.1f}%. Neither number is the right answer; the choice between them is "
+                    "a judgement about who bears the inconvenience, and it belongs to the decision "
+                    "maker and not to the model.",
+                    f"تكلّف العدالة {extra:.1f}% زيادةً في الانتقال الكلي وتخفض أسوأ مسافة بـ"
+                    f"{saved:.1f}%. ولا أحد الرقمين هو الجواب الصحيح؛ فالاختيار بينهما حكمٌ على من "
+                    "يتحمّل المشقة، وهو لصانع القرار لا للأنموذج."))
+            except (ValueError, KeyError, TypeError):
+                st.caption(tr("The comparison could not be run on this data.",
+                              "لم يتسنَّ إجراء المقارنة على هذه البيانات."))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("location", module=sur, tag="s", kind=kind,
+                              opened=list(r["opened"]), sites=len(D.columns),
+                              clients=len(D.index), objective=r["objective"],
+                              obj_name=r["objective name"], worst=worst, average=mean,
+                              coverage=r.get("coverage %"))
+    _code(sur.code("location"), "or_sc_s_code")
+    _exports({tr("assignment", "التخصيص"): r["assignment"],
+              tr("distances", "المسافات"): D.round(3)}, "location", "or_sc_s", meth, refs, note,
+             tr("Facility location", "تحديد المواقع"))
+
+
+def _sc_site_chart(r, D, worst, rad):
+    a = r["assignment"]
+    fig = go.Figure()
+    sites = list(dict.fromkeys(a.iloc[:, 1]))
+    for k, s in enumerate(sites):
+        m = a.iloc[:, 1] == s
+        fig.add_bar(y=a.loc[m].iloc[:, 0].astype(str), x=a.loc[m].iloc[:, 2],
+                    name=str(s), orientation="h", marker_color=PAL[k % len(PAL)])
+    if rad is not None:
+        fig.add_vline(x=float(rad), line=dict(color="#c0392b", dash="dash"),
+                      annotation_text=tr("acceptable", "المقبول"))
+    fig.add_vline(x=float(worst), line=dict(color="#111", dash="dot"),
+                  annotation_text=tr("worst", "الأسوأ"))
+    ch.style_academic(fig, tr("Each client and the site that serves it",
+                              "كل عميل والموقع الذي يخدمه"),
+                      x_title=tr("distance", "المسافة"), y_title="", rtl=is_ar())
+    fig.update_layout(height=max(320, 22 * len(a)))
+    _chart(fig, "or_sc_s_fig", "location")
+
+
+def _sc_lot(guided):
+    if guided:
+        st.info(tr(
+            "How much to produce in each period, and when to produce nothing at all. The economic "
+            "order quantity is the familiar answer and it is the wrong tool here, for a structural "
+            "reason rather than a numerical one: it assumes demand arrives as a steady stream, so "
+            "it cannot see that producing just before a peak is cheap and just after one is "
+            "expensive. Where demand is a harvest or a contract schedule, that assumption fails "
+            "exactly where the money is. Wagner and Whitin solved the uneven case exactly, and "
+            "their insight is that a production run always covers whole periods and never part of "
+            "one — so only the cut points have to be searched, and an exact answer becomes cheap.",
+            "كم نُنتج في كل فترة، ومتى لا نُنتج شيئاً البتة. والكمية الاقتصادية للطلب هي الجواب "
+            "المألوف وهي الأداة الخاطئة هنا، لسببٍ بنيوي لا عددي: فهي تفترض أن الطلب يصل تياراً "
+            "ثابتاً، فلا ترى أن الإنتاج قُبيل الذروة رخيص وبُعيدها غالٍ. وحيث يكون الطلب حصاداً أو "
+            "جدول تعاقد يخفق ذلك الافتراض في الموضع الذي فيه المال بالضبط. وقد حلّ فاجنر وويتن "
+            "الحالة غير المنتظمة بالضبط، ومُلتَقطهما أن دفعة الإنتاج تغطي دائماً فتراتٍ كاملة ولا "
+            "تغطي جزءاً من فترة — فلا يلزم إلا البحث في نقاط القطع، فيصير الجواب الدقيق رخيصاً."))
+    g = _grid(smp.seasonal_demand_demo(), "or_sc_l_m", height=300,
+              label=tr("One row per period, in order.", "صفٌّ لكل فترة، بالترتيب."))
+    num = [c for c in g.columns if pd.api.types.is_numeric_dtype(g[c])]
+    txt = [c for c in g.columns if c not in num]
+    if not num:
+        st.error(tr("No numeric demand column.", "لا عمود طلبٍ عددي."))
+        return
+    c1, c2, c3 = st.columns(3)
+    dcol = c1.selectbox(tr("Demand", "الطلب"), num, key="or_sc_l_d")
+    setup = c2.number_input(tr("Cost of a production run", "كلفة دفعة الإنتاج"), value=900.0,
+                            min_value=0.0, key="or_sc_l_s")
+    hold = c3.number_input(tr("Holding cost per unit per period", "كلفة تخزين الوحدة في الفترة"),
+                           value=3.0, min_value=0.0, key="or_sc_l_h")
+    c4, c5 = st.columns(2)
+    unit = c4.number_input(tr("Unit production cost (optional)", "كلفة إنتاج الوحدة (اختياري)"),
+                           value=0.0, min_value=0.0, key="or_sc_l_u")
+    use_cap = c5.checkbox(tr("Impose a capacity per period", "افرض سعةً للفترة"), False,
+                          key="or_sc_l_cc")
+    cap = None
+    if use_cap:
+        cap = c5.number_input(tr("Capacity", "السعة"), value=float(g[dcol].max()),
+                              min_value=0.01, key="or_sc_l_cv")
+    try:
+        r = su.wagner_whitin(g[dcol], setup=float(setup), holding=float(hold),
+                             unit_cost=float(unit), capacity=cap,
+                             periods=g[txt[0]] if txt else None)
+    except (ValueError, KeyError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    m1, m2, m3, m4 = st.columns(4)
+    cost = float(r["total"])
+    m1.metric(tr("Total cost", "الكلفة الكلية"), f"{cost:,.0f}")
+    m2.metric(tr("Production runs", "دفعات الإنتاج"), f"{r['setups']} / {len(g)}")
+    m3.metric(tr("Peak stock", "ذروة المخزون"), f"{r['table']['closing stock'].max():,.0f}")
+    best_rule = float(r["comparison"]["cost"].iloc[1:].min())
+    m4.metric(tr("Saved vs the best rule of thumb", "التوفير على أفضل قاعدة"),
+              f"{best_rule - cost:,.0f}",
+              delta=f"{100 * (best_rule - cost) / max(best_rule, 1e-9):.1f}%")
+    _table(_flat(r["table"]))
+    _sc_lot_chart(r)
+    with st.expander(tr("Against the rules of thumb", "في مقابل القواعد الشائعة")):
+        _table(_flat(r["comparison"]))
+        st.caption(tr(
+            "Lot-for-lot produces to order every period and pays every setup; one big run pays a "
+            "single setup and carries the stock all year. The exact plan is not a compromise "
+            "between them — it produces in exactly the periods where the saved holding outweighs "
+            "the extra setup, which no rule of thumb can locate without looking at the demand.",
+            "الإنتاج حسب الطلب يُنتج كل فترة ويدفع كل تجهيز؛ والدفعة الواحدة تدفع تجهيزاً واحداً "
+            "وتحمل المخزون العام كله. والخطة الدقيقة ليست وسطاً بينهما — بل تُنتج في الفترات التي "
+            "يرجح فيها التخزين الموفَّر على التجهيز الزائد بالضبط، وهو ما لا تستطيع قاعدةٌ شائعة "
+            "تحديده دون النظر في الطلب."))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("lotsize", module=sur, tag="l", periods=len(g), setups=r["setups"],
+                              cost=cost, alt_cost=best_rule,
+                              saving=best_rule - cost, capacity=cap)
+    _code(sur.code("lotsize"), "or_sc_l_code")
+    _exports({tr("plan", "الخطة"): r["table"],
+              tr("comparison", "المقارنة"): r["comparison"]}, "lotsizing", "or_sc_l", meth, refs,
+             note, tr("Dynamic lot-sizing", "تحديد حجم الدفعة الدينامي"))
+
+
+def _sc_lot_chart(r):
+    t = r["table"]
+    per = t.iloc[:, 0].astype(str)
+    fig = go.Figure()
+    fig.add_bar(x=per, y=t["demand"], name=tr("demand", "الطلب"), marker_color="#b0b7c3")
+    fig.add_bar(x=per, y=t["produce"], name=tr("produce", "الإنتاج"), marker_color=PAL[0])
+    fig.add_scatter(x=per, y=t["closing stock"], name=tr("stock carried", "المخزون المحمول"),
+                    mode="lines+markers", line=dict(color=PAL[2], width=2), yaxis="y2")
+    ch.style_academic(fig, tr("The plan: when to run, and what it carries",
+                              "الخطة: متى نُنتج وما تحمله"),
+                      x_title=tr("period", "الفترة"), y_title=tr("units", "الوحدات"), rtl=is_ar())
+    fig.update_layout(barmode="group",
+                      yaxis2=dict(title=tr("stock", "المخزون"), overlaying="y", side="right",
+                                  showgrid=False))
+    _chart(fig, "or_sc_l_fig", "lotsize")
+
+
+def _sc_sched(guided):
+    if guided:
+        st.info(tr(
+            "Sequencing jobs through machines. A flow shop sends every job down the same path — "
+            "wash, grade, pack — and for exactly two machines Johnson's rule gives the proved "
+            "optimum with no search at all. Three machines break the argument and the problem "
+            "becomes NP-hard; that boundary is sharp and worth knowing before promising an optimal "
+            "schedule for a real line. A job shop lets each job take its own route, which is where "
+            "the difficulty lives: every pair of jobs on every machine is a separate yes-or-no "
+            "about who goes first. Both pages report a lower bound, so an unproved answer carries "
+            "the room left beside it rather than being called optimal.",
+            "ترتيب المهامّ على الآلات. ورشة التدفق تُرسل كل مهمة في المسار نفسه — غسلٌ فتدريجٌ "
+            "فتعبئة — ولآلتين بالضبط تعطي قاعدة جونسون الأمثلَ المبرهَن دون بحثٍ البتة. وثلاث آلات "
+            "تكسر الحجة فتصير المسألة صعبة من الصنف NP؛ وذلك حدٌّ حادّ يستحق معرفته قبل الوعد "
+            "بجدولٍ أمثل لخط إنتاجٍ حقيقي. وورشة المهامّ تدع كل مهمة تسلك مسارها، وهناك تسكن "
+            "الصعوبة: فكل زوج مهامّ على كل آلة سؤال نعم-أو-لا منفصل عن الأسبق. وكلتا الصفحتين "
+            "تُعلن حدّاً أدنى، فيحمل الجوابُ غير المبرهَن الفسحةَ الباقية بجانبه لا أن يُسمّى أمثل."))
+    tab1, tab2 = st.tabs([tr("➡️ One path (flow shop)", "➡️ مسار واحد"),
+                          tr("🔀 Each its own path (job shop)", "🔀 لكلٍّ مساره")])
+    flow, routes, durations = smp.packing_line_demo()
+    with tab1:
+        g = _grid(pd.DataFrame(flow, columns=[tr("wash", "غسل"), tr("grade", "تدريج"),
+                                              tr("pack", "تعبئة")]),
+                  "or_sc_h_m", height=280,
+                  label=tr("One row per job, one column per machine, in the order they are used.",
+                           "صفٌّ لكل مهمة، وعمودٌ لكل آلة، بترتيب استخدامها."))
+        P = g[[c for c in g.columns if pd.api.types.is_numeric_dtype(g[c])]]
+        method = st.radio(tr("Method", "الطريقة"), ["auto", "johnson", "neh", "exact"],
+                          horizontal=True, key="or_sc_h_me",
+                          format_func=lambda m: {"auto": tr("choose for me", "اختر عني"),
+                                                 "johnson": tr("Johnson (2 machines)",
+                                                               "جونسون (آلتان)"),
+                                                 "neh": tr("NEH insertion", "إدراج NEH"),
+                                                 "exact": tr("enumerate (small only)",
+                                                             "تعداد (للصغير فقط)")}[m])
+        try:
+            r = su.flow_shop(P, method=method)
+        except (ValueError, KeyError, TypeError) as ex_:
+            st.error(str(ex_))
+            r = None
+        if r is not None:
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric(tr("Makespan", "زمن الإنجاز"), f"{r['makespan']:,.1f}")
+            m2.metric(tr("Lower bound", "الحدّ الأدنى"), f"{r['lower bound']:,.1f}")
+            gap = 100 * (r["makespan"] - r["lower bound"]) / max(r["lower bound"], 1e-9)
+            idle_pct = 100 * r["idle"] / max(r["makespan"] * P.shape[1], 1e-9)
+            m3.metric(tr("Proved optimal?", "مُبرهَن؟"),
+                      tr("yes", "نعم") if r["proved optimal"] else f"≤ {gap:.1f}%")
+            m4.metric(tr("Machine idle time", "زمن عطالة الآلات"),
+                      f"{r['idle']:,.1f}", delta=f"{idle_pct:.0f}%", delta_color="inverse")
+            st.success(tr("Order: ", "الترتيب: ") + " → ".join(map(str, r["order"])))
+            _sc_gantt(r["gantt"], tr("The line, machine by machine", "الخط، آلةً آلة"), "h")
+            _table(_flat(r["gantt"]))
+            for n_ in r["note"]:
+                st.info(n_)
+            note = " ".join(r["note"])
+            _insight(note)
+            meth, refs = _methodology("flowshop", module=sur, tag="h", jobs=len(P),
+                                      machines=P.shape[1], makespan=r["makespan"],
+                                      bound=r["lower bound"], proved=r["proved optimal"],
+                                      method=r["method"], idle=r["idle"], idle_pct=idle_pct)
+            _code(sur.code("flowshop"), "or_sc_h_code")
+            _exports({tr("schedule", "الجدول"): r["gantt"]}, "flowshop", "or_sc_h", meth, refs,
+                     note, tr("Flow shop", "ورشة التدفق"))
+    with tab2:
+        st.caption(tr(
+            "Each row is a job: the machines it visits, in order, and how long it spends on each. "
+            "Machines are numbered from 1.",
+            "كل صفٍّ مهمة: الآلات التي تزورها بالترتيب، والمدة على كل منها. والآلات مرقّمة من 1."))
+        rt = _grid(pd.DataFrame({tr("route", "المسار"): [" ".join(str(k + 1) for k in r_)
+                                                         for r_ in routes],
+                                 tr("durations", "المدد"): [" ".join(str(int(x)) for x in row)
+                                                            for row in durations]}),
+                   "or_sc_j_m", height=220)
+        try:
+            R = [[int(k) - 1 for k in str(s).split()] for s in rt.iloc[:, 0]]
+            P2 = [[float(x) for x in str(s).split()] for s in rt.iloc[:, 1]]
+        except ValueError:
+            st.error(tr("Routes and durations must be whole numbers separated by spaces.",
+                        "المسارات والمدد أعدادٌ مفصولة بمسافات."))
+            return
+        lim = st.slider(tr("Seconds to search", "ثواني البحث"), 5, 120, 30, key="or_sc_j_t")
+        try:
+            j = su.job_shop(R, P2, time_limit=int(lim))
+        except (ValueError, KeyError, TypeError) as ex_:
+            st.error(str(ex_))
+            return
+        m1, m2, m3 = st.columns(3)
+        m1.metric(tr("Makespan", "زمن الإنجاز"), f"{j['makespan']:,.1f}")
+        m2.metric(tr("Lower bound", "الحدّ الأدنى"), f"{j['lower bound']:,.1f}")
+        jgap = 100 * (j["makespan"] - j["lower bound"]) / max(j["lower bound"], 1e-9)
+        nmach = max(max(x) for x in R) + 1
+        nbin = nmach * len(R) * (len(R) - 1) // 2
+        m3.metric(tr("Proved optimal?", "مُبرهَن؟"),
+                  tr("yes", "نعم") if j["proved optimal"] else f"≤ {jgap:.1f}%")
+        _sc_gantt(j["gantt"], tr("The shop, machine by machine", "الورشة، آلةً آلة"), "j")
+        _table(_flat(j["gantt"]))
+        for n_ in j["note"]:
+            st.info(n_)
+        note = " ".join(j["note"])
+        _insight(note)
+        meth, refs = _methodology("jobshop", module=sur, tag="j", jobs=len(R),
+                                  machines=nmach, makespan=j["makespan"],
+                                  bound=j["lower bound"], proved=j["proved optimal"],
+                                  binaries=nbin)
+        _code(sur.code("jobshop"), "or_sc_j_code")
+        _exports({tr("schedule", "الجدول"): j["gantt"]}, "jobshop", "or_sc_j", meth, refs, note,
+                 tr("Job shop", "ورشة المهامّ"))
+
+
+def _sc_gantt(gt, title, tag):
+    fig = go.Figure()
+    machines = list(dict.fromkeys(gt["machine"]))
+    jobs = list(dict.fromkeys(gt["job"]))
+    for _, row in gt.iterrows():
+        k = jobs.index(row["job"])
+        fig.add_shape(type="rect", x0=float(row["start"]), x1=float(row["finish"]),
+                      y0=machines.index(row["machine"]) - 0.36,
+                      y1=machines.index(row["machine"]) + 0.36,
+                      fillcolor=PAL[k % len(PAL)], line=dict(color="white", width=1),
+                      layer="below")
+        fig.add_annotation(x=(float(row["start"]) + float(row["finish"])) / 2,
+                           y=machines.index(row["machine"]), text=str(row["job"]),
+                           showarrow=False, font=dict(size=9, color="white"))
+    fig.add_scatter(x=[float(gt["finish"].max())], y=[0], mode="markers",
+                    marker=dict(opacity=0), showlegend=False)
+    ch.style_academic(fig, title, x_title=tr("time", "الزمن"), y_title="", rtl=is_ar())
+    fig.update_yaxes(tickmode="array", tickvals=list(range(len(machines))),
+                     ticktext=[str(m) for m in machines], range=[-0.6, len(machines) - 0.4])
+    fig.update_xaxes(range=[0, float(gt["finish"].max()) * 1.02])
+    fig.update_layout(height=max(280, 60 * len(machines)))
+    _chart(fig, f"or_sc_{tag}_fig", "gantt")
+
+
+def _sc_policy(guided):
+    if guided:
+        st.info(tr(
+            "Two models in which somebody else decides. The bi-level model puts a subsidy, a tax "
+            "or an administered price where it actually sits — in the farmer's objective, not as a "
+            "constraint on the farmer's behaviour. Modelling it as a constraint assumes the "
+            "response, and the whole purpose of a subsidy is to change what farmers choose to "
+            "grow, so a model that holds the cropping pattern fixed cannot evaluate it. The "
+            "network design model opens facilities and routes quantities at the same time, which "
+            "is the right shape for anything divisible: a market can draw from two stores at "
+            "once, and the question is how much from each.",
+            "أنموذجان يقرّر فيهما شخصٌ آخر. فالأنموذج ذو المستويين يضع الدعم أو الضريبة أو السعر "
+            "المُدار في موضعه الحقيقي — في دالة المزارع الهدفية، لا قيداً على سلوكه. ونمذجته قيداً "
+            "تفترض الاستجابة، وغرض الدعم كله تغيير ما يختار المزارعون زراعته، فنموذجٌ يُثبّت النمط "
+            "الزراعي لا يستطيع تقييمه. وأنموذج تصميم الشبكة يفتح المنشآت ويوجّه الكميات في الوقت "
+            "نفسه، وهي الصيغة الصحيحة لكل ما هو قابل للقسمة: فالسوق قد يسحب من مخزنين معاً، "
+            "والسؤال كم من كلٍّ منهما."))
+    tab1, tab2 = st.tabs([tr("🏛️ A policy and its response", "🏛️ سياسةٌ واستجابتها"),
+                          tr("🏭 Where to build and what to ship", "🏭 أين نبني وماذا نشحن")])
+    with tab1:
+        pol = smp.crop_policy_demo()
+        g = _grid(pd.DataFrame({tr("crop", "المحصول"): pol["names"],
+                                tr("margin per feddan", "الهامش للفدان"): pol["follower_obj"],
+                                tr("land per feddan", "الأرض للفدان"): pol["A"][0],
+                                tr("water per feddan", "المياه للفدان"): pol["A"][1],
+                                tr("the leader values", "القائد يُقدّر"): pol["leader_values"],
+                                tr("subsidy applies", "الدعم يُطبَّق"): pol["leader_cost"]}),
+                  "or_sc_p_m", height=200,
+                  label=tr("One row per crop. The last two columns say what the leader is trying "
+                           "to raise and what the instrument is paid on.",
+                           "صفٌّ لكل محصول. والعمودان الأخيران يبيّنان ما يسعى القائد لرفعه وما "
+                           "تُدفع الأداة عليه."))
+        c1, c2, c3 = st.columns(3)
+        land = c1.number_input(tr("Land available", "الأرض المتاحة"), value=float(pol["b"][0]),
+                               min_value=0.01, key="or_sc_p_b1")
+        water = c2.number_input(tr("Water available", "المياه المتاحة"), value=float(pol["b"][1]),
+                                min_value=0.01, key="or_sc_p_b2")
+        hi = c3.number_input(tr("Largest instrument considered", "أكبر قيمةٍ للأداة"),
+                             value=float(pol["policy_range"][1]), min_value=0.01,
+                             key="or_sc_p_hi")
+        steps = st.slider(tr("Grid resolution", "دقة الشبكة"), 21, 401, 97, step=4,
+                          key="or_sc_p_st")
+        try:
+            num = [c for c in g.columns if pd.api.types.is_numeric_dtype(g[c])]
+            r = su.bilevel(leader_values=g[num[3]].to_numpy(float),
+                           follower_obj=g[num[0]].to_numpy(float),
+                           A=[g[num[1]].to_numpy(float), g[num[2]].to_numpy(float)],
+                           b=[float(land), float(water)],
+                           policy_range=(0.0, float(hi)), steps=int(steps),
+                           leader_cost=g[num[4]].to_numpy(float),
+                           names=[str(x) for x in g.iloc[:, 0]])
+        except (ValueError, KeyError, TypeError) as ex_:
+            st.error(str(ex_))
+            r = None
+        if r is not None:
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric(tr("Best instrument", "أفضل قيمةٍ للأداة"), f"{r['policy']:,.2f}")
+            m2.metric(tr("Leader's objective", "دالة القائد"),
+                      f"{r['best']['leader objective']:,.1f}")
+            m3.metric(tr("Public cost", "الكلفة العامة"),
+                      f"{r['best']['public cost']:,.1f}")
+            m4.metric(tr("Behaviour changes at", "يتغير السلوك عند"),
+                      str(len(r["switch points"])) + tr(" point(s)", " نقطة"))
+            _sc_policy_chart(r)
+            if r["switch points"]:
+                st.warning(tr(
+                    "The response is a step function, not a slope. The plan switches at "
+                    + "، ".join(f"{s:.2f}" for s in r["switch points"]) +
+                    " and nothing happens between those points. An elasticity estimated between "
+                    "two steps is zero and one estimated across a step is enormous, and neither "
+                    "describes the policy.",
+                    "الاستجابة دالة درجية لا ميل. تنقلب الخطة عند "
+                    + "، ".join(f"{s:.2f}" for s in r["switch points"]) +
+                    " ولا يحدث شيء بين تلك النقاط. ومرونةٌ تُقدَّر بين درجتين تساوي صفراً، وأخرى "
+                    "عبر درجة تساوي رقماً هائلاً، ولا واحدة منهما تصف السياسة."))
+            else:
+                st.warning(tr(
+                    "The plan never changes anywhere in the range considered. The instrument is a "
+                    "transfer, not an incentive: it moves money without moving behaviour. That "
+                    "may be the intention, but it should be stated rather than discovered.",
+                    "لا تتغير الخطة في أي موضعٍ من المدى المنظور. فالأداة تحويلٌ لا حافز: تُحرّك "
+                    "المال ولا تُحرّك السلوك. وقد يكون ذلك هو المقصود، لكن ينبغي قوله لا اكتشافه."))
+            _table(_flat(r["curve"]))
+            for n_ in r["note"]:
+                st.info(n_)
+            note = " ".join(r["note"])
+            _insight(note)
+            flat = any((b_ - a_) > 0.33 * float(hi) for a_, b_ in
+                       zip([0.0] + list(r["switch points"]),
+                           list(r["switch points"]) + [float(hi)]))
+            meth, refs = _methodology("bilevel", module=sur, tag="p", policy=r["policy"],
+                                      leader=float(r["best"]["leader objective"]),
+                                      cost=float(r["best"]["public cost"]),
+                                      switches=r["switch points"], flat=flat)
+            _code(sur.code("bilevel"), "or_sc_p_code")
+            _exports({tr("response", "الاستجابة"): r["curve"]}, "bilevel", "or_sc_p", meth, refs,
+                     note, tr("Bi-level policy", "سياسة ذات مستويين"))
+    with tab2:
+        nd = smp.supply_network_demo()
+        pl = _grid(pd.DataFrame({tr("plant", "المنشأة"): nd["plants"],
+                                 tr("fixed cost", "الكلفة الثابتة"): nd["fixed"],
+                                 tr("capacity", "السعة"): nd["capacity"]}),
+                   "or_sc_d_p", height=180,
+                   label=tr("The candidate facilities.", "المنشآت المرشّحة."))
+        mk = _grid(pd.DataFrame({tr("market", "السوق"): nd["markets"],
+                                 tr("demand", "الطلب"): nd["demand"]}),
+                   "or_sc_d_k", height=200, label=tr("The markets.", "الأسواق."))
+        cst = _grid(pd.DataFrame(nd["supply_cost"], columns=nd["markets"]), "or_sc_d_c",
+                    height=180, label=tr("Cost of shipping one unit, plant by market.",
+                                         "كلفة شحن الوحدة، منشأةً في سوق."))
+        try:
+            r = su.network_design(
+                fixed=pl.iloc[:, 1].to_numpy(float), capacity=pl.iloc[:, 2].to_numpy(float),
+                supply_cost=cst[[c for c in cst.columns
+                                 if pd.api.types.is_numeric_dtype(cst[c])]].to_numpy(float),
+                demand=mk.iloc[:, 1].to_numpy(float),
+                plants=[str(x) for x in pl.iloc[:, 0]], markets=[str(x) for x in mk.iloc[:, 0]])
+        except (ValueError, KeyError, TypeError) as ex_:
+            st.error(str(ex_))
+            return
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric(tr("Opened", "المفتوح"), f"{len(r['opened'])} / {len(pl)}")
+        m2.metric(tr("Total cost", "الكلفة الكلية"), f"{r['total']:,.0f}")
+        m3.metric(tr("Fixed", "ثابتة"), f"{r['fixed']:,.0f}",
+                  delta=f"{100 * r['fixed'] / max(r['total'], 1e-9):.0f}%")
+        m4.metric(tr("Transport", "النقل"), f"{r['transport']:,.0f}",
+                  delta=f"{100 * r['transport'] / max(r['total'], 1e-9):.0f}%")
+        st.success(tr("Opened: ", "المفتوح: ") + "، ".join(map(str, r["opened"])))
+        _table(_flat(r["table"]))
+        _sc_design_chart(r)
+        with st.expander(tr("The shipping plan", "خطة الشحن")):
+            _table(_flat(r["flows"]))
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        _insight(note)
+        t_ = r["table"]
+        open_rows = t_[t_["open"].astype(bool)] if "open" in t_ else t_
+        slack = float((open_rows["capacity"] - open_rows["shipped"]).sum())
+        opencap = float(open_rows["capacity"].sum())
+        meth, refs = _methodology("design", module=sur, tag="d", opened=len(r["opened"]),
+                                  total_sites=len(pl), cost=r["total"], fixed=r["fixed"],
+                                  transport=r["transport"], slack=slack,
+                                  slack_pct=100 * slack / max(opencap, 1e-9))
+        _code(sur.code("design"), "or_sc_d_code")
+        _exports({tr("facilities", "المنشآت"): r["table"],
+                  tr("flows", "التدفقات"): r["flows"]}, "network_design", "or_sc_d", meth, refs,
+                 note, tr("Network design", "تصميم الشبكة"))
+
+
+def _sc_policy_chart(r):
+    c = r["curve"]
+    crops = [x for x in c.columns if x not in ("policy", "leader objective", "follower objective",
+                                               "public cost", "value per pound spent")]
+    fig = go.Figure()
+    for k, cr in enumerate(crops):
+        fig.add_scatter(x=c["policy"], y=c[cr], name=str(cr), mode="lines",
+                        line=dict(color=PAL[k % len(PAL)], width=2, shape="hv"))
+    for s in r["switch points"]:
+        fig.add_vline(x=float(s), line=dict(color="#c0392b", dash="dash"))
+    fig.add_vline(x=float(r["policy"]), line=dict(color="#111", dash="dot"),
+                  annotation_text=tr("chosen", "المختار"))
+    ch.style_academic(fig, tr("How the farm responds — a step, not a slope",
+                              "كيف تستجيب المزرعة — درجةٌ لا ميل"),
+                      x_title=tr("instrument", "الأداة"), y_title=tr("area", "المساحة"),
+                      rtl=is_ar())
+    _chart(fig, "or_sc_p_fig", "bilevel")
+
+
+def _sc_design_chart(r):
+    t = r["table"]
+    fig = go.Figure()
+    fig.add_bar(x=t["plant"].astype(str), y=t["shipped"], name=tr("shipped", "المشحون"),
+                marker_color=PAL[0])
+    fig.add_bar(x=t["plant"].astype(str), y=(t["capacity"] - t["shipped"]).clip(lower=0),
+                name=tr("spare capacity", "السعة الفائضة"), marker_color="#d5d9e0")
+    ch.style_academic(fig, tr("What each open facility carries, and what it does not",
+                              "ما تحمله كل منشأةٍ مفتوحة وما لا تحمله"),
+                      x_title="", y_title=tr("units", "الوحدات"), rtl=is_ar())
+    fig.update_layout(barmode="stack")
+    _chart(fig, "or_sc_d_fig", "design")
+
+
+# ==========================================================
+# 17. complex systems
+# ==========================================================
+def _cx_page(guided):
+    sub = st.radio(tr("Step", "الخطوة"),
+                   ["dynamics", "loops", "validate", "agents", "network", "automata"],
+                   horizontal=True, key="or_cx_sub",
+                   format_func=lambda s: {
+                       "dynamics": tr("📈 Stocks & flows", "📈 المخزونات والتدفقات"),
+                       "loops": tr("🔄 Feedback loops", "🔄 حلقات التغذية"),
+                       "validate": tr("🧪 Believe it?", "🧪 أنصدّقه؟"),
+                       "agents": tr("👥 Agents", "👥 الوكلاء"),
+                       "network": tr("🕸️ Networks", "🕸️ الشبكات"),
+                       "automata": tr("⬛ Automata", "⬛ الأوتوماتا")}[s])
+    {"dynamics": _cx_dyn, "loops": _cx_loops, "validate": _cx_valid, "agents": _cx_agents,
+     "network": _cx_net, "automata": _cx_auto}[sub](guided)
+
+
+def _cx_model(key):
+    """The chosen library model with the parameters the user has edited, as a Model."""
+    name = st.selectbox(tr("Model", "الأنموذج"),
+                        ["food_security", "nexus", "population", "bullwhip"], key=f"{key}_m",
+                        format_func=lambda n: {
+                            "food_security": tr("food security", "الأمن الغذائي"),
+                            "nexus": tr("water–food–energy nexus", "ترابط المياه والغذاء والطاقة"),
+                            "population": tr("population", "السكان"),
+                            "bullwhip": tr("supply chain (bullwhip)", "سلسلة التوريد (أثر السوط)")
+                        }[n])
+    base = sdn.library(name)
+    with st.expander(tr("The parameters — every one is a plausible figure, not an estimate",
+                        "المعلمات — كلٌّ منها رقمٌ معقول لا تقدير"), expanded=False):
+        pr = _grid(pd.DataFrame({tr("parameter", "المعلمة"): list(base.params),
+                                 tr("value", "القيمة"): [float(v) for v in base.params.values()]}),
+                   f"{key}_p", height=min(300, 60 + 35 * len(base.params)))
+        over = {str(k): float(v) for k, v in zip(pr.iloc[:, 0], pr.iloc[:, 1])}
+    return sdn.library(name, **over), name
+
+
+def _cx_dyn(guided):
+    if guided:
+        st.info(tr(
+            "A system dynamics model says behaviour comes from structure: stocks accumulate, flows "
+            "depend on the stocks, and the feedback between them produces the curve. Nothing is "
+            "fitted to the curve — which is the point, because a model that reproduces history "
+            "only because it was fitted to history tells you nothing about a policy that moves "
+            "the system off that history. What a run gives you is an argument about which "
+            "feedback dominates when, and it should be read beside the tests on the next page "
+            "rather than on its own.",
+            "تقول ديناميكا النظم إن السلوك ينشأ من البنية: المخزونات تتراكم، والتدفقات تتوقف "
+            "عليها، والتغذية الراجعة بينها تُنتج المنحنى. ولا شيء مُلائَم على المنحنى — وتلك هي "
+            "الفكرة، لأن نموذجاً يُعيد إنتاج التاريخ لأنه لوئم عليه لا يقول شيئاً عن سياسةٍ تُزيح "
+            "النظام عن ذلك التاريخ. والذي يعطيه التشغيل حجةٌ عن أي تغذيةٍ راجعة تهيمن ومتى، "
+            "وينبغي قراءته بجانب اختبارات الصفحة التالية لا وحده."))
+    tab1, tab2 = st.tabs([tr("📈 Run a model", "📈 شغّل أنموذجاً"),
+                          tr("🌊 The bullwhip", "🌊 أثر السوط")])
+    with tab1:
+        m, name = _cx_model("or_cx_d")
+        c1, c2, c3 = st.columns(3)
+        horizon = c1.number_input(tr("Horizon (periods)", "الأفق (فترات)"), 1.0, 500.0, 30.0,
+                                  key="or_cx_d_h")
+        dt = c2.select_slider(tr("Time step", "الخطوة الزمنية"),
+                              [1.0, 0.5, 0.25, 0.125, 0.0625], value=0.25, key="or_cx_d_dt")
+        method = c3.radio(tr("Integration", "التكامل"), ["rk4", "euler"], horizontal=True,
+                          key="or_cx_d_me",
+                          format_func=lambda x: tr("Runge-Kutta 4", "رونغ-كوتا 4") if x == "rk4"
+                          else tr("Euler", "أويلر"))
+        try:
+            r = sdn.simulate(m, float(horizon), dt=float(dt), method=method)
+        except (ValueError, ZeroDivisionError, OverflowError) as ex_:
+            st.error(str(ex_))
+            return
+        m1, m2, m3 = st.columns(3)
+        m1.metric(tr("Stocks", "المخزونات"), str(len(m.stocks)))
+        m2.metric(tr("Flows", "التدفقات"), str(len(m.flows)))
+        m3.metric(tr("Step-halving error", "خطأ مناصفة الخطوة"), f"{r['step error']:.3%}",
+                  delta=tr("integration, not system", "تكامل لا نظام")
+                  if r["step error"] > 1e-3 else tr("negligible", "مهمَل"),
+                  delta_color="inverse" if r["step error"] > 1e-3 else "normal")
+        _cx_path_chart(r["path"], list(m.stocks), "d")
+        if m.auxiliaries:
+            _cx_path_chart(r["path"], list(m.auxiliaries), "da",
+                           title=tr("What the stocks imply", "ما تقتضيه المخزونات"))
+        with st.expander(tr("The paths, period by period", "المسارات، فترةً فترة")):
+            _table(_flat(r["path"].round(4)))
+        with st.expander(tr("A policy comparison — the dip on the way, not only the end state",
+                            "مقارنة سياسات — الانخفاض في الطريق لا الحالة النهائية فقط")):
+            keys = [k for k, v in m.params.items() if isinstance(v, (int, float))]
+            pick = st.selectbox(tr("Lever", "الرافعة"), keys, key="or_cx_d_lev")
+            mult = st.slider(tr("Multiply it by", "اضربها في"), 0.0, 3.0, 0.25, 0.05,
+                             key="or_cx_d_mul")
+            try:
+                pol = sdn.policies(m, float(horizon),
+                                   {tr("policy", "السياسة"): {pick: m.params[pick] * mult}},
+                                   dt=float(dt))
+                _table(_flat(pol["table"]))
+                for n_ in pol["note"]:
+                    st.info(n_)
+            except (ValueError, ZeroDivisionError, OverflowError) as ex_:
+                st.warning(str(ex_))
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        _insight(note)
+        meth, refs = _methodology("sysdyn", module=cxr, tag="d", stocks=len(m.stocks),
+                                  flows=len(m.flows), method=method, dt=float(dt),
+                                  step_error=r["step error"], horizon=float(horizon),
+                                  clipped=bool(m.non_negative))
+        _code(cxr.code("sysdyn"), "or_cx_d_code")
+        _exports({tr("paths", "المسارات"): r["path"].round(6),
+                  tr("flows", "التدفقات"): r["flows"].round(6)}, f"sysdyn_{name}", "or_cx_d",
+                 meth, refs, note, tr("System dynamics", "ديناميكا النظم"))
+    with tab2:
+        c1, c2, c3, c4 = st.columns(4)
+        stages = c1.number_input(tr("Stages in the chain", "مراحل السلسلة"), 1, 8, 4,
+                                 key="or_cx_b_s")
+        lead = c2.number_input(tr("Lead time", "زمن التوريد"), 0, 12, 2, key="or_cx_b_l")
+        fc = c3.number_input(tr("Forecast window", "نافذة التنبؤ"), 1, 40, 5, key="or_cx_b_f")
+        sm = c4.slider(tr("Order smoothing", "تمهيد الأوامر"), 0.05, 1.0, 1.0, 0.05,
+                       key="or_cx_b_sm")
+        c5, c6 = st.columns(2)
+        rho = c5.slider(tr("Demand correlation", "ترابط الطلب"), 0.0, 0.9, 0.0, 0.05,
+                        key="or_cx_b_r")
+        per = c6.select_slider(tr("Periods simulated", "الفترات المحاكاة"),
+                               [500, 2000, 10000, 40000], value=2000, key="or_cx_b_p")
+        try:
+            r = sdn.bullwhip(stages=int(stages), lead=int(lead), forecast=int(fc),
+                             periods=int(per), rho=float(rho), smoothing=float(sm))
+        except (ValueError, ZeroDivisionError) as ex_:
+            st.error(str(ex_))
+            return
+        m1, m2, m3 = st.columns(3)
+        m1.metric(tr("Variance at the top ÷ the customer's", "التباين في القمة ÷ تباين المستهلك"),
+                  f"{r['amplification']:,.2f}×")
+        m2.metric(tr("Closed form (one stage, independent)", "الصيغة المغلقة (مرحلة، مستقل)"),
+                  f"{r['analytic']:,.3f}")
+        m3.metric(tr("Gap to it", "الفارق عنها"),
+                  f"{abs(r['amplification'] - r['analytic']) / r['analytic']:.2%}"
+                  if int(stages) == 1 and float(rho) == 0 else "—")
+        _table(_flat(r["table"]))
+        _cx_bull_chart(r)
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        _insight(note)
+        meth, refs = _methodology("bullwhip", module=cxr, tag="b", stages=int(stages),
+                                  amplification=r["amplification"], analytic=r["analytic"],
+                                  lead=int(lead), forecast=int(fc), smoothing=float(sm))
+        _code(cxr.code("bullwhip"), "or_cx_b_code")
+        _exports({tr("variance by stage", "التباين بالمرحلة"): r["table"],
+                  tr("orders", "الأوامر"): r["series"].head(400).round(3)}, "bullwhip",
+                 "or_cx_b", meth, refs, note, tr("Bullwhip", "أثر السوط"))
+
+
+def _cx_path_chart(path, cols, tag, title=None):
+    fig = go.Figure()
+    for k, c in enumerate(cols):
+        if c in path:
+            fig.add_scatter(x=path["time"], y=path[c], name=str(c), mode="lines",
+                            line=dict(color=PAL[k % len(PAL)], width=2))
+    ch.style_academic(fig, title or tr("The stocks over time", "المخزونات عبر الزمن"),
+                      x_title=tr("time", "الزمن"), y_title="", rtl=is_ar())
+    _chart(fig, f"or_cx_{tag}_fig", "sysdyn")
+
+
+def _cx_bull_chart(r):
+    s = r["series"].head(200)
+    fig = go.Figure()
+    cols = [c for c in s.columns if c != "period"]
+    for k, c in enumerate(cols):
+        fig.add_scatter(x=s["period"], y=s[c], name=str(c), mode="lines",
+                        line=dict(color="#111" if c == "demand" else PAL[k % len(PAL)],
+                                  width=2.5 if c == "demand" else 1.4,
+                                  dash="solid" if c == "demand" else "dot"))
+    ch.style_academic(fig, tr("Customer demand, and the orders each stage places",
+                              "طلب المستهلك والأوامر التي تصدرها كل مرحلة"),
+                      x_title=tr("period", "الفترة"), y_title=tr("units", "الوحدات"), rtl=is_ar())
+    _chart(fig, "or_cx_b_fig", "bullwhip")
+
+
+def _cx_loops(guided):
+    if guided:
+        st.info(tr(
+            "A causal diagram is an argument about structure. Each arrow carries a sign — does "
+            "more of this mean more or less of that — and the polarity of a loop then follows from "
+            "the arrows rather than from anybody's label: an even number of negative links is "
+            "reinforcing and an odd number is balancing. That matters because a mislabelled loop "
+            "inverts the conclusion, and it is the commonest error in a published diagram. "
+            "Reinforcing loops produce growth or collapse; balancing loops produce goal-seeking, "
+            "and oscillation when they contain a delay.",
+            "المخطط السببي حجةٌ عن البنية. وكل سهمٍ يحمل إشارة — هل يعني المزيد من هذا مزيداً من "
+            "ذاك أم أقلّ — ثم تتبع قطبية الحلقة الأسهمَ لا وسم أحد: فالعدد الزوجي من الوصلات "
+            "السالبة معزِّز والفردي موازِن. ويهمّ ذلك لأن حلقةً موسومةً خطأً تقلب الاستنتاج، وهو "
+            "أشيع خطأ في المخططات المنشورة. والحلقات المعزِّزة تُنتج نمواً أو انهياراً؛ والموازِنة "
+            "تُنتج سعياً إلى هدف، وتذبذباً إن حوت تأخيراً."))
+    g = _grid(smp.causal_diagram_demo(), "or_cx_l_m", height=420,
+              label=tr("One row per arrow. The sign is +1 if more of 'from' means more of 'to', "
+                       "and −1 if it means less.",
+                       "صفٌّ لكل سهم. والإشارة +1 إن كان المزيد من «من» يعني مزيداً من «إلى»، "
+                       "و−1 إن كان يعني أقلّ."))
+    try:
+        links = [(str(a), str(b), float(c)) for a, b, c in g.itertuples(index=False, name=None)]
+        r = sdn.loops(links)
+    except (ValueError, KeyError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Variables", "المتغيرات"), str(len(r["nodes"])))
+    m2.metric(tr("Loops", "الحلقات"), str(len(r["table"])))
+    m3.metric(tr("Reinforcing", "معزِّزة"), str(r["reinforcing"]))
+    m4.metric(tr("Balancing", "موازِنة"), str(r["balancing"]))
+    if len(r["table"]):
+        _table(_flat(r["table"]))
+        _cx_loop_chart(links, r)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("loops", module=cxr, tag="l", total=len(r["table"]),
+                              reinforcing=r["reinforcing"], balancing=r["balancing"],
+                              longest=int(r["table"]["length"].max()) if len(r["table"]) else 0)
+    _code(cxr.code("loops"), "or_cx_l_code")
+    _exports({tr("loops", "الحلقات"): r["table"] if len(r["table"]) else pd.DataFrame(),
+              tr("arrows", "الأسهم"): g}, "causal_loops", "or_cx_l", meth, refs, note,
+             tr("Causal loops", "الحلقات السببية"))
+
+
+def _cx_loop_chart(links, r):
+    nodes = r["nodes"]
+    n = len(nodes)
+    ang = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    pos = {v: (float(np.cos(a)), float(np.sin(a))) for v, a in zip(nodes, ang)}
+    fig = go.Figure()
+    for a, b, sg in links:
+        x0, y0 = pos[a]
+        x1, y1 = pos[b]
+        fig.add_annotation(x=x1, y=y1, ax=x0, ay=y0, xref="x", yref="y", axref="x", ayref="y",
+                           showarrow=True, arrowhead=3, arrowsize=1.1, arrowwidth=1.6,
+                           arrowcolor="#2e7d32" if sg > 0 else "#c0392b", opacity=0.75)
+    fig.add_scatter(x=[pos[v][0] for v in nodes], y=[pos[v][1] for v in nodes],
+                    mode="markers+text", text=nodes, textposition="top center",
+                    marker=dict(size=14, color="#1f3b57"), showlegend=False,
+                    textfont=dict(size=10))
+    fig.add_scatter(x=[None], y=[None], mode="lines", name=tr("positive link", "وصلة موجبة"),
+                    line=dict(color="#2e7d32", width=3))
+    fig.add_scatter(x=[None], y=[None], mode="lines", name=tr("negative link", "وصلة سالبة"),
+                    line=dict(color="#c0392b", width=3))
+    ch.style_academic(fig, tr("The diagram — green adds, red subtracts",
+                              "المخطط — الأخضر يزيد والأحمر ينقص"), x_title="", y_title="",
+                      rtl=is_ar())
+    fig.update_xaxes(visible=False, range=[-1.35, 1.35])
+    fig.update_yaxes(visible=False, range=[-1.35, 1.35], scaleanchor="x")
+    fig.update_layout(height=460)
+    _chart(fig, "or_cx_l_fig", "loops")
+
+
+def _cx_valid(guided):
+    if guided:
+        st.info(tr(
+            "Three tests, and they fail in different ways. The extreme-conditions test pushes each "
+            "parameter to zero and to a hundred times its value and asks whether the model still "
+            "behaves like a world — a model can be tuned to reproduce history and still produce a "
+            "negative population when a parameter moves, which means the structure is wrong even "
+            "though the curve was right. Behaviour reproduction decomposes the error into bias, "
+            "unequal variation and unequal covariation, because *how* a model misses history "
+            "points at what to fix and a single R² hides it. The sensitivity sweep says which "
+            "parameter the conclusion actually rests on, which is a fair thing to know before "
+            "quoting the conclusion.",
+            "ثلاثة اختبارات تخفق بطرائق مختلفة. اختبار الظروف القصوى يدفع كل معلمةٍ إلى الصفر وإلى "
+            "مئة ضعف ويسأل هل يتصرف النموذج كعالم — فقد يُضبط نموذجٌ لإعادة إنتاج التاريخ ويُنتج "
+            "سكاناً سالبين عند تحريك معلمة، ومعنى ذلك أن البنية خاطئة وإن صحّ المنحنى. وإعادة "
+            "إنتاج السلوك تُفكّك الخطأ إلى تحيّزٍ وتباينٍ غير متكافئ وتغايرٍ غير متكافئ، لأن *كيف* "
+            "يُخطئ النموذج التاريخَ يشير إلى ما يُصلَح، ومعامل تحديدٍ واحد يحجبه. ومسح الحساسية "
+            "يقول على أي معلمةٍ يقوم الاستنتاج فعلاً، وذلك جديرٌ بالمعرفة قبل الاستشهاد به."))
+    m, name = _cx_model("or_cx_v")
+    horizon = st.number_input(tr("Horizon (periods)", "الأفق (فترات)"), 1.0, 300.0, 30.0,
+                              key="or_cx_v_h")
+    t1, t2, t3 = st.tabs([tr("💥 Extreme conditions", "💥 الظروف القصوى"),
+                          tr("📐 Against history", "📐 في مقابل التاريخ"),
+                          tr("🎚️ Sensitivity", "🎚️ الحساسية")])
+    sheets, meth, refs, note = {}, "", [], []
+    kw = {}
+    with t1:
+        try:
+            ec = sdn.extreme_conditions(m, float(horizon))
+        except (ValueError, ZeroDivisionError, OverflowError) as ex_:
+            st.error(str(ex_))
+            ec = None
+        if ec is not None and len(ec["table"]):
+            m1, m2 = st.columns(2)
+            m1.metric(tr("Runs", "التشغيلات"), str(len(ec["table"])))
+            m2.metric(tr("Failures", "الإخفاقات"), str(ec["failures"]),
+                      delta=tr("structure, not fit", "بنية لا ملاءمة") if ec["failures"]
+                      else tr("all behaved", "كلها تصرفت"),
+                      delta_color="inverse" if ec["failures"] else "normal")
+            _table(_flat(ec["table"]))
+            for n_ in ec["note"]:
+                st.info(n_)
+            note += ec["note"]
+            sheets[tr("extreme conditions", "الظروف القصوى")] = ec["table"]
+            kw.update(runs=len(ec["table"]), failures=int(ec["failures"]))
+    with t2:
+        hist = _grid(smp.wheat_history_demo(), "or_cx_v_hm", height=300,
+                     label=tr("The series the model should reproduce. The simulated path is "
+                              "sampled at these dates.",
+                              "السلسلة التي ينبغي للنموذج إعادة إنتاجها. ويُعاين المسار المحاكى "
+                              "عند هذه التواريخ."))
+        num = [c for c in hist.columns if pd.api.types.is_numeric_dtype(hist[c])]
+        acol = st.selectbox(tr("Actual", "الفعلي"), num[::-1], key="or_cx_v_a")
+        comp = [c for c in list(m.stocks) + list(m.auxiliaries)]
+        scol = st.selectbox(tr("Compare with", "قارن بـ"), comp, key="or_cx_v_s")
+        try:
+            sim = sdn.simulate(m, float(len(hist)), dt=1.0, record_flows=False)["path"]
+            got = sim[scol].to_numpy()[:len(hist)]
+            rep = sdn.reproduce(hist[acol].to_numpy()[:len(got)], got)
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("Theil U", f"{rep['theil']:.3f}")
+            m2.metric(tr("bias (Um)", "تحيّز (Um)"), f"{rep['um']:.0%}")
+            m3.metric(tr("unequal variation (Us)", "تباين غير متكافئ (Us)"), f"{rep['us']:.0%}")
+            m4.metric(tr("covariation (Uc)", "تغاير (Uc)"), f"{rep['uc']:.0%}")
+            _table(_flat(rep["table"].round(4)))
+            _cx_fit_chart(hist[acol].to_numpy()[:len(got)], got, hist.iloc[:len(got), 0])
+            for n_ in rep["note"]:
+                st.info(n_)
+            note += rep["note"]
+            sheets[tr("fit", "الملاءمة")] = rep["table"]
+            kw.update(um=rep["um"], us=rep["us"], uc=rep["uc"], theil=rep["theil"])
+        except (ValueError, KeyError, ZeroDivisionError) as ex_:
+            st.warning(str(ex_))
+    with t3:
+        of = st.selectbox(tr("Which output", "أي مُخرَج"),
+                          list(m.stocks) + list(m.auxiliaries), key="or_cx_v_of")
+        spread = st.slider(tr("Vary each parameter by ±", "غيّر كل معلمةٍ بـ±"), 0.05, 0.9, 0.25,
+                           0.05, key="or_cx_v_sp")
+        try:
+            sv = sdn.sensitivity(m, float(horizon), of=of, spread=float(spread))
+            _table(_flat(sv["table"].round(4)))
+            _cx_sens_chart(sv, of)
+            for n_ in sv["note"]:
+                st.info(n_)
+            note += sv["note"]
+            sheets[tr("sensitivity", "الحساسية")] = sv["table"]
+            if len(sv["table"]):
+                kw.update(top=str(sv["table"].iloc[0]["parameter"]),
+                          elasticity=float(sv["table"].iloc[0]["elasticity"]))
+        except (ValueError, ZeroDivisionError, OverflowError) as ex_:
+            st.warning(str(ex_))
+    if not sheets:
+        return
+    txt = " ".join(note)
+    _insight(txt)
+    meth, refs = _methodology("validate", module=cxr, tag="v", **kw)
+    _code(cxr.code("validate"), "or_cx_v_code")
+    _exports(sheets, f"validation_{name}", "or_cx_v", meth, refs, txt,
+             tr("Model validation", "التحقق من النموذج"))
+
+
+def _cx_fit_chart(actual, sim, labels):
+    fig = go.Figure()
+    fig.add_scatter(x=list(labels), y=list(actual), name=tr("actual", "الفعلي"),
+                    mode="lines+markers", line=dict(color="#111", width=2))
+    fig.add_scatter(x=list(labels), y=list(sim), name=tr("model", "النموذج"), mode="lines",
+                    line=dict(color=PAL[0], width=2, dash="dash"))
+    ch.style_academic(fig, tr("The model against the series it should reproduce",
+                              "النموذج في مقابل السلسلة التي ينبغي إعادة إنتاجها"),
+                      x_title="", y_title="", rtl=is_ar())
+    _chart(fig, "or_cx_v_fit", "fit")
+
+
+def _cx_sens_chart(sv, of):
+    t = sv["table"]
+    fig = go.Figure()
+    fig.add_bar(y=t["parameter"].astype(str), x=t["range as % of base"], orientation="h",
+                marker_color=PAL[0])
+    ch.style_academic(fig, tr(f"How much each parameter moves {of}",
+                              f"كم تُحرّك كل معلمةٍ {of}"),
+                      x_title=tr("% of the base value", "% من القيمة الأساس"), y_title="",
+                      rtl=is_ar())
+    fig.update_layout(height=max(300, 34 * len(t)))
+    _chart(fig, "or_cx_v_fig", "sensitivity")
+
+
+def _cx_agents(guided):
+    if guided:
+        st.info(tr(
+            "An agent-based model is individuals following rules, and what interests anybody is "
+            "the behaviour nobody wrote down: segregation out of mild preferences, an S-curve out "
+            "of individual imitation, a price cycle out of rational planting. That is the method's "
+            "point and also its danger, because a model of this kind always produces some pattern "
+            "and a pattern out of a simulation is not evidence until it has been checked against "
+            "something that did not come out of the same simulation. Each model here carries its "
+            "own independent benchmark, shown beside the result rather than kept in a test file.",
+            "الأنموذج القائم على الوكلاء أفرادٌ يتبعون قواعد، والذي يَهُمّ هو السلوك الذي لم يكتبه "
+            "أحد: تفصّلٌ من تفضيلاتٍ خفيفة، ومنحنى S من محاكاةٍ فردية، ودورة سعرٍ من زراعةٍ رشيدة. "
+            "وتلك فكرة الطريقة وخطرها معاً، لأن نموذجاً كهذا يُنتج نمطاً ما دائماً، والنمط الخارج "
+            "من محاكاة ليس دليلاً حتى يُقابَل بشيءٍ لم يخرج من المحاكاة نفسها. وكل أنموذجٍ هنا "
+            "يحمل مرجعه المستقل، معروضاً بجانب النتيجة لا محفوظاً في ملف اختبار."))
+    which = st.selectbox(tr("Model", "الأنموذج"),
+                         ["schelling", "diffusion", "epidemic", "market", "landuse"],
+                         key="or_cx_a_w",
+                         format_func=lambda w: {
+                             "schelling": tr("Schelling segregation", "تفصّل شيلينغ"),
+                             "diffusion": tr("technology adoption", "تبنّي التقانة"),
+                             "epidemic": tr("epidemic (SIR)", "وباء (SIR)"),
+                             "market": tr("commodity market (cobweb)", "سوق سلعة (نسيج العنكبوت)"),
+                             "landuse": tr("land use", "استخدام الأراضي")}[w])
+    {"schelling": _cx_schel, "diffusion": _cx_diff, "epidemic": _cx_epi, "market": _cx_mkt,
+     "landuse": _cx_land}[which]()
+
+
+def _cx_schel():
+    c1, c2, c3, c4 = st.columns(4)
+    size = c1.number_input(tr("Grid side", "ضلع الشبكة"), 10, 80, 40, key="or_cx_s_z")
+    tol = c2.slider(tr("Smallest share of like neighbours accepted",
+                       "أصغر نصيبٍ مقبول من جيرانٍ مماثلين"), 0.0, 0.9, 0.35, 0.05,
+                    key="or_cx_s_t")
+    vac = c3.slider(tr("Empty cells", "الخلايا الفارغة"), 0.02, 0.4, 0.12, 0.02, key="or_cx_s_v")
+    grp = c4.number_input(tr("Groups", "الجماعات"), 2, 5, 2, key="or_cx_s_g")
+    try:
+        r = abmm.schelling(size=int(size), tolerance=float(tol), vacancy=float(vac),
+                           groups=int(grp))
+    except (ValueError, ZeroDivisionError) as ex_:
+        st.error(str(ex_))
+        return
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Segregation at random placement", "التفصّل عند التوزيع العشوائي"),
+              f"{r['initial segregation']:.3f}")
+    m2.metric(tr("Segregation reached", "التفصّل المُبلَغ"), f"{r['segregation']:.3f}",
+              delta=f"+{r['segregation'] - r['initial segregation']:.3f}")
+    m3.metric(tr("Still unhappy", "لا يزال ساخطاً"), str(r["unhappy"]))
+    m4.metric(tr("Settled?", "استقرت؟"), tr("yes", "نعم") if r["settled"] else tr("no", "لا"))
+    _cx_grid_chart(r["grid"], tr("Where everyone ended up", "حيث انتهى الجميع"), "s",
+                   int(grp) + 1)
+    _cx_hist_chart(r["history"], ["unhappy %", "segregation index"], "sh")
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("schelling", module=cxr, tag="s", tolerance=float(tol),
+                              groups=int(grp), initial=r["initial segregation"],
+                              final=r["segregation"], settled=r["settled"],
+                              rounds=len(r["history"]) - 1, unhappy=r["unhappy"])
+    _code(cxr.code("schelling"), "or_cx_s_code")
+    _exports({tr("rounds", "الدورات"): r["history"]}, "schelling", "or_cx_s", meth, refs, note,
+             tr("Schelling", "شيلينغ"))
+
+
+def _cx_diff():
+    c1, c2, c3 = st.columns(3)
+    p = c1.slider(tr("Adopting from outside influence (p)", "التبنّي من تأثيرٍ خارجي (p)"),
+                  0.001, 0.1, 0.01, 0.001, key="or_cx_f_p")
+    q = c2.slider(tr("Adopting by imitation (q)", "التبنّي بالمحاكاة (q)"), 0.0, 1.2, 0.35, 0.05,
+                  key="or_cx_f_q")
+    reps = c3.number_input(tr("Replications", "التكرارات"), 1, 60, 20, key="or_cx_f_r")
+    c4, c5 = st.columns(2)
+    n = c4.select_slider(tr("Farmers", "المزارعون"), [500, 2000, 8000, 20000], value=2000,
+                         key="or_cx_f_n")
+    local = c5.checkbox(tr("Contacts are local, not well mixed",
+                           "الاتصالات محلية لا مخلوطة تماماً"), False, key="or_cx_f_l")
+    net = None
+    if local:
+        rng = np.random.default_rng(3)
+        k = min(8, int(n) - 1)
+        A = np.zeros((int(n), int(n)))
+        for i in range(int(n)):                      # a ring lattice with a few long ties
+            for d in range(1, k // 2 + 1):
+                A[i, (i + d) % int(n)] = A[(i + d) % int(n), i] = 1
+        for _ in range(int(n) // 20):
+            a, b = rng.integers(0, int(n), 2)
+            A[a, b] = A[b, a] = 1
+        net = A
+    try:
+        r = abmm.diffusion(n=int(n), p=float(p), q=float(q), periods=40,
+                           replications=int(reps), network=net)
+    except (ValueError, ZeroDivisionError, MemoryError) as ex_:
+        st.error(str(ex_))
+        return
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Adopted by the horizon", "المتبنّون عند الأفق"), f"{r['final share']:.1%}")
+    m2.metric(tr("Gap to the exact expectation of the rule", "الفارق عن توقع القاعدة الدقيق"),
+              f"{r['rule gap']:.4f}" if np.isfinite(r["rule gap"]) else "—")
+    m3.metric(tr("Rule vs the continuous Bass curve", "القاعدة في مقابل منحنى باس المتصل"),
+              f"{r['bass gap']:.3f}" if not local and np.isfinite(r["bass gap"]) else "—")
+    _cx_diff_chart(r["curve"], local)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    peak = int(r["curve"].loc[r["curve"]["mean"].diff().idxmax(), "period"]) \
+        if len(r["curve"]) > 2 else 0
+    meth, refs = _methodology("diffusion", module=cxr, tag="f", p=float(p), q=float(q),
+                              rule_gap=r["rule gap"], bass_gap=None if local else r["bass gap"],
+                              final=r["final share"], replications=int(reps), networked=local,
+                              peak=peak)
+    _code(cxr.code("diffusion"), "or_cx_f_code")
+    _exports({tr("adoption", "التبنّي"): r["curve"].round(5)}, "diffusion", "or_cx_f", meth, refs,
+             note, tr("Diffusion", "الانتشار"))
+
+
+def _cx_epi():
+    c1, c2, c3, c4 = st.columns(4)
+    beta = c1.slider(tr("Contact rate (β)", "معدل الاتصال (β)"), 0.0, 1.0, 0.3, 0.01,
+                     key="or_cx_e_b")
+    gamma = c2.slider(tr("Recovery rate (γ)", "معدل الشفاء (γ)"), 0.01, 0.6, 0.1, 0.01,
+                      key="or_cx_e_g")
+    init = c3.number_input(tr("Initial cases", "الحالات الأولية"), 1, 200, 5, key="or_cx_e_i")
+    reps = c4.number_input(tr("Replications", "التكرارات"), 1, 60, 20, key="or_cx_e_r")
+    n = st.select_slider(tr("Population", "السكان"), [500, 2000, 6000], value=2000,
+                         key="or_cx_e_n")
+    try:
+        r = abmm.epidemic(n=int(n), beta=float(beta), gamma=float(gamma), initial=int(init),
+                          replications=int(reps), periods=150)
+    except (ValueError, ZeroDivisionError) as ex_:
+        st.error(str(ex_))
+        return
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("R₀", f"{r['R0']:.2f}",
+              delta=tr("above threshold", "فوق العتبة") if r["R0"] > 1
+              else tr("below threshold", "دون العتبة"),
+              delta_color="inverse" if r["R0"] > 1 else "normal")
+    m2.metric(tr("Epidemics average", "متوسط الأوبئة"), f"{r['mean of epidemics']:.1%}")
+    m3.metric(tr("Final-size relation", "علاقة الحجم النهائي"),
+              f"{r['analytic final size']:.1%}" if r["R0"] > 1 else "0%")
+    m4.metric(tr("Runs that faded out", "تشغيلاتٌ خبت"), f"{r['fizzle rate']:.0%}")
+    _cx_path_chart(r["curve"].rename(columns={"period": "time"}), ["S", "I", "R"], "e",
+                   title=tr("Susceptible, infected, recovered — averaged over the runs",
+                            "معرَّضون ومصابون وشافون — متوسطاً على التشغيلات"))
+    _cx_final_chart(r["final sizes"], r["analytic final size"])
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("epidemic", module=cxr, tag="e", R0=r["R0"],
+                              analytic=r["analytic final size"],
+                              mean_epidemic=r["mean of epidemics"], fizzle=r["fizzle rate"],
+                              peak=r["peak period"], networked=False, replications=int(reps))
+    _code(cxr.code("epidemic"), "or_cx_e_code")
+    _exports({tr("curve", "المنحنى"): r["curve"].round(3)}, "epidemic", "or_cx_e", meth, refs,
+             note, tr("Epidemic", "الوباء"))
+
+
+def _cx_mkt():
+    c1, c2, c3 = st.columns(3)
+    b = c1.number_input(tr("Demand slope (b)", "ميل الطلب (b)"), 0.05, 10.0, 1.5, 0.05,
+                        key="or_cx_m_b")
+    d = c2.number_input(tr("Supply slope parameter (d)", "معلمة ميل العرض (d)"), 0.05, 10.0, 1.0,
+                        0.05, key="or_cx_m_d")
+    naive = c3.slider(tr("Weight on last season's price", "وزن سعر الموسم الماضي"), 0.0, 1.0,
+                      1.0, 0.05, key="or_cx_m_n")
+    c4, c5 = st.columns(2)
+    a = c4.number_input(tr("Demand intercept (a)", "قاطع الطلب (a)"), 10.0, 1000.0, 200.0,
+                        key="or_cx_m_a")
+    shock = c5.slider(tr("Weather shock on price", "صدم الطقس على السعر"), 0.0, 20.0, 0.0, 0.5,
+                      key="or_cx_m_s")
+    try:
+        r = abmm.market(n=300, periods=60, a=float(a), b=float(b), c=20.0, d=float(d),
+                        naive=float(naive), shock_sd=float(shock))
+    except (ValueError, ZeroDivisionError) as ex_:
+        st.error(str(ex_))
+        return
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Slope ratio b/d", "نسبة الميلين b/d"), f"{r['slope ratio']:.3f}")
+    m2.metric(tr("Theory says", "تقول النظرية"), {"converges": tr("converges", "يتقارب"),
+                                                  "diverges": tr("diverges", "يتباعد"),
+                                                  "cycles without settling":
+                                                  tr("cycles", "يتذبذب")}[r["regime"]])
+    m3.metric(tr("Measured growth factor", "معامل النمو المقيس"),
+              f"{r['measured growth factor']:.3f}"
+              if np.isfinite(r["measured growth factor"]) else "—")
+    m4.metric(tr("Equilibrium price", "سعر التوازن"), f"{r['equilibrium price']:,.2f}")
+    _cx_mkt_chart(r)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("market", module=cxr, tag="m", slope=r["slope ratio"],
+                              regime=r["regime"], measured=r["measured growth factor"],
+                              p_star=r["equilibrium price"], q_star=r["equilibrium quantity"],
+                              naive=float(naive), floored=r["hit price floor"],
+                              shock=float(shock))
+    _code(cxr.code("market"), "or_cx_m_code")
+    _exports({tr("path", "المسار"): r["path"].round(4)}, "cobweb", "or_cx_m", meth, refs, note,
+             tr("Commodity market", "سوق السلعة"))
+
+
+def _cx_land():
+    c1, c2, c3 = st.columns(3)
+    size = c1.number_input(tr("Grid side", "ضلع الشبكة"), 10, 60, 30, key="or_cx_u_z")
+    inertia = c2.slider(tr("Inertia — reluctance to switch", "القصور — تهيّب التحويل"), 0.0, 0.95,
+                        0.6, 0.05, key="or_cx_u_i")
+    nb = c3.slider(tr("Neighbour influence", "تأثير الجوار"), 0.0, 1.5, 0.3, 0.05,
+                   key="or_cx_u_n")
+    crops = ["wheat", "maize", "clover", "vegetables"]
+    pg = _grid(pd.DataFrame({tr("crop", "المحصول"): crops,
+                             tr("price", "السعر"): [1.0, 1.2, 1.4, 1.6],
+                             tr("water use", "استخدام المياه"): [1.0, 1.35, 1.65, 2.0]}),
+               "or_cx_u_p", height=200)
+    use_w = st.checkbox(tr("Impose a water limit", "افرض حدّاً للمياه"), False, key="or_cx_u_w")
+    wl = None
+    if use_w:
+        wl = st.number_input(tr("Water available", "المياه المتاحة"),
+                             value=float(int(size) ** 2 * 1.2), min_value=1.0, key="or_cx_u_wv")
+    try:
+        r = abmm.land_use(size=int(size), crops=[str(x) for x in pg.iloc[:, 0]],
+                          prices=pg.iloc[:, 1].to_numpy(float), periods=25,
+                          inertia=float(inertia), neighbour_weight=float(nb),
+                          water_limit=wl, water_use=pg.iloc[:, 2].to_numpy(float))
+    except (ValueError, ZeroDivisionError) as ex_:
+        st.error(str(ex_))
+        return
+    k = len(r["crops"])
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Patchiness", "الترقيع"), f"{r['patchiness']:.3f}",
+              delta=f"{tr('random would give', 'العشوائي يعطي')} {1 / k:.3f}", delta_color="off")
+    m2.metric(tr("Blocked by water", "مُنع بالمياه"), str(r["rationed"]))
+    m3.metric(tr("Still switching", "لا يزال يحوّل"),
+              f"{r['history']['switched %'].iloc[-5:].mean():.1f}%")
+    _cx_grid_chart(r["grid"] + 1, tr("Who grows what, at the end", "من يزرع ماذا في النهاية"),
+                   "u", k + 1, labels=r["crops"])
+    _cx_hist_chart(r["shares"].rename(columns={"period": "round"}), list(r["crops"]), "uh",
+                   title=tr("Share of the land, season by season",
+                            "نصيب الأرض، موسماً موسماً"))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    best = r["crops"][int(np.argmax(pg.iloc[:, 1].to_numpy(float)))]
+    meth, refs = _methodology("landuse", module=cxr, tag="u", crops=k,
+                              patchiness=r["patchiness"], random_level=1 / k, best=best,
+                              best_share=100 * float(r["shares"].iloc[-1][best]),
+                              rationed=r["rationed"],
+                              late_switching=float(r["history"]["switched %"].iloc[-5:].mean()))
+    _code(cxr.code("landuse"), "or_cx_u_code")
+    _exports({tr("shares", "الأنصبة"): r["shares"].round(4),
+              tr("rounds", "الدورات"): r["history"]}, "land_use", "or_cx_u", meth, refs, note,
+             tr("Land use", "استخدام الأراضي"))
+
+
+def _cx_grid_chart(grid, title, tag, levels, labels=None):
+    g = np.asarray(grid)
+    cols = ["#f2f3f5"] + [PAL[k % len(PAL)] for k in range(max(levels - 1, 1))]
+    fig = go.Figure(go.Heatmap(z=g, colorscale=[[i / max(levels - 1, 1), c]
+                                                for i, c in enumerate(cols[:levels])],
+                               zmin=0, zmax=max(levels - 1, 1), showscale=False,
+                               hovertemplate="%{z}<extra></extra>"))
+    ch.style_academic(fig, title, x_title="", y_title="", rtl=is_ar())
+    fig.update_xaxes(visible=False)
+    fig.update_yaxes(visible=False, scaleanchor="x", autorange="reversed")
+    fig.update_layout(height=430)
+    if labels is not None:
+        for k, lb in enumerate(labels):
+            fig.add_scatter(x=[None], y=[None], mode="markers", name=str(lb),
+                            marker=dict(size=12, color=cols[(k + 1) % len(cols)]))
+        fig.update_layout(showlegend=True)
+    _chart(fig, f"or_cx_{tag}_fig", "grid")
+
+
+def _cx_hist_chart(h, cols, tag, title=None):
+    x = h.iloc[:, 0]
+    fig = go.Figure()
+    for k, c in enumerate(cols):
+        if c in h:
+            fig.add_scatter(x=x, y=h[c], name=str(c), mode="lines",
+                            line=dict(color=PAL[k % len(PAL)], width=2))
+    ch.style_academic(fig, title or tr("How it got there", "كيف وصل إلى هناك"),
+                      x_title=tr("round", "الدورة"), y_title="", rtl=is_ar())
+    _chart(fig, f"or_cx_{tag}_fig", "history")
+
+
+def _cx_diff_chart(curve, local):
+    fig = go.Figure()
+    fig.add_scatter(x=curve["period"], y=curve["max"], mode="lines", showlegend=False,
+                    line=dict(width=0))
+    fig.add_scatter(x=curve["period"], y=curve["min"], mode="lines", fill="tonexty",
+                    fillcolor="rgba(31,59,87,0.15)", line=dict(width=0),
+                    name=tr("range across replications", "المدى بين التكرارات"))
+    fig.add_scatter(x=curve["period"], y=curve["mean"], mode="lines",
+                    name=tr("agent model, mean", "أنموذج الوكلاء، المتوسط"),
+                    line=dict(color=PAL[0], width=2.5))
+    if "expected (discrete rule)" in curve:
+        fig.add_scatter(x=curve["period"], y=curve["expected (discrete rule)"], mode="lines",
+                        name=tr("exact expectation of the rule", "توقع القاعدة الدقيق"),
+                        line=dict(color="#111", width=1.6, dash="dot"))
+    if not local and "Bass closed form" in curve:
+        fig.add_scatter(x=curve["period"], y=curve["Bass closed form"], mode="lines",
+                        name=tr("continuous Bass curve", "منحنى باس المتصل"),
+                        line=dict(color="#c0392b", width=1.6, dash="dash"))
+    ch.style_academic(fig, tr("Adoption, and the two benchmarks",
+                              "التبنّي والمرجعان"),
+                      x_title=tr("period", "الفترة"), y_title=tr("share adopted", "نصيب المتبنّين"),
+                      rtl=is_ar())
+    _chart(fig, "or_cx_f_fig", "diffusion")
+
+
+def _cx_final_chart(finals, analytic):
+    fig = go.Figure()
+    fig.add_histogram(x=finals, nbinsx=20, marker_color=PAL[0],
+                      name=tr("final size, by run", "الحجم النهائي بالتشغيل"))
+    if analytic > 0:
+        fig.add_vline(x=float(analytic), line=dict(color="#c0392b", dash="dash"),
+                      annotation_text=tr("final-size relation", "علاقة الحجم النهائي"))
+    ch.style_academic(fig, tr("Every run's final size — the spread is the point",
+                              "الحجم النهائي لكل تشغيل — والتبدّد هو المقصود"),
+                      x_title=tr("share eventually infected", "نصيب المصابين في النهاية"),
+                      y_title=tr("runs", "التشغيلات"), rtl=is_ar())
+    _chart(fig, "or_cx_e_fig2", "finalsize")
+
+
+def _cx_mkt_chart(r):
+    p = r["path"]
+    fig = go.Figure()
+    fig.add_scatter(x=p["period"], y=p["price"], name=tr("price", "السعر"), mode="lines",
+                    line=dict(color=PAL[0], width=2))
+    fig.add_scatter(x=p["period"], y=p["expected price"], name=tr("expected price", "السعر المتوقع"),
+                    mode="lines", line=dict(color=PAL[2], width=1.4, dash="dot"))
+    fig.add_hline(y=float(r["equilibrium price"]), line=dict(color="#111", dash="dash"),
+                  annotation_text=tr("equilibrium", "التوازن"))
+    ch.style_academic(fig, tr("The price, season by season", "السعر موسماً موسماً"),
+                      x_title=tr("season", "الموسم"), y_title=tr("price", "السعر"), rtl=is_ar())
+    _chart(fig, "or_cx_m_fig", "cobweb")
+
+
+def _cx_net(guided):
+    if guided:
+        st.info(tr(
+            "Five centrality measures, because they answer five different questions and disagree: "
+            "degree asks how many people you know, closeness how quickly you can reach everyone, "
+            "betweenness how much must pass through you, eigenvector whether the people you know "
+            "are themselves well connected, and PageRank the same with a damping factor that keeps "
+            "it defined on a directed graph. For a marketing network the broker-versus-hub "
+            "distinction is the whole policy question about intermediaries: removing a broker "
+            "splits the market, and removing a hub does not. Everything is reported against what a "
+            "random graph of the same size and density would give, because a clustering "
+            "coefficient of 0.3 is high in a sparse network and low in a dense one.",
+            "خمسة مقاييس للمركزية، لأنها تجيب خمسة أسئلةٍ مختلفة وتتخالف: فالدرجة تسأل كم تعرف من "
+            "الناس، والقرب كم تبلغ الجميع سريعاً، والتوسّط كم يجب أن يمرّ بك، والمتجه الذاتي هل من "
+            "تعرفهم موصولون هم أنفسهم، وبيج-رانك الأمر نفسه بمعامل تخميدٍ يُبقيه معرَّفاً على رسمٍ "
+            "موجَّه. وفي شبكة تسويقٍ يكون الفرق بين الوسيط والمحور هو سؤال السياسة كله عن الوسطاء: "
+            "فإزالة وسيطٍ تشقّ السوق وإزالة محورٍ لا تفعل. وكل شيء مُعلَنٌ في مقابل ما يعطيه رسمٌ "
+            "عشوائي بالحجم والكثافة نفسيهما، لأن معامل تعنقدٍ 0.3 عالٍ في شبكةٍ متناثرة ومنخفض في "
+            "كثيفة."))
+    e, attrs = smp.farmer_trader_network_demo()
+    g = _grid(pd.DataFrame(e, columns=[tr("from", "من"), tr("to", "إلى")]), "or_cx_n_m",
+              height=320, label=tr("One row per tie. Ties are read as two-way.",
+                                   "صفٌّ لكل وصلة. وتُقرأ الوصلات في الاتجاهين."))
+    try:
+        edges = [(str(a), str(b)) for a, b in g.itertuples(index=False, name=None)
+                 if str(a).strip() and str(b).strip()]
+        G = nsc.graph(edges=edges)
+    except (ValueError, KeyError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    t1, t2, t3 = st.tabs([tr("⭐ Who is central", "⭐ من هو المركزي"),
+                          tr("🧩 Communities", "🧩 المجتمعات"),
+                          tr("📐 The shape of it", "📐 شكلها")])
+    sheets, note, kw = {}, [], {}
+    with t1:
+        c = nsc.centrality(G)
+        t = c["table"]
+        m1, m2, m3 = st.columns(3)
+        m1.metric(tr("Highest betweenness", "الأعلى توسّطاً"), str(t.iloc[0]["node"]),
+                  delta=f"{int(t.iloc[0]['degree'])} " + tr("ties", "وصلة"), delta_color="off")
+        byd = t.sort_values("degree", ascending=False).iloc[0]
+        m2.metric(tr("Most ties", "الأكثر وصلات"), str(byd["node"]),
+                  delta=f"{tr('betweenness', 'التوسّط')} {byd['betweenness']:.3f}",
+                  delta_color="off")
+        m3.metric(tr("Highest PageRank", "الأعلى بيج-رانك"),
+                  str(t.sort_values("pagerank", ascending=False).iloc[0]["node"]))
+        _table(_flat(t.round(4)))
+        _cx_cent_chart(t)
+        for n_ in c["note"]:
+            st.info(n_)
+        note += c["note"]
+        sheets[tr("centrality", "المركزية")] = t.round(6)
+        kw.update(top_between=str(t.iloc[0]["node"]), top_degree=str(byd["node"]),
+                  eig_ambiguous=bool(c["eigenvector ambiguous"]))
+    with t2:
+        try:
+            com = nsc.communities(G)
+            m1, m2, m3 = st.columns(3)
+            m1.metric(tr("Communities", "المجتمعات"), str(len(com["summary"])))
+            m2.metric(tr("Modularity", "معامل النمائط"), f"{com['modularity']:.3f}",
+                      delta=tr("structure beyond degree", "بنيةٌ تتجاوز الدرجة")
+                      if com["modularity"] >= 0.3 else tr("weak", "ضعيف"),
+                      delta_color="normal" if com["modularity"] >= 0.3 else "inverse")
+            m3.metric(tr("Spread across restarts", "التباين بين الإعادات"),
+                      f"{com['restart spread']:.4f}")
+            _table(_flat(com["summary"]))
+            _cx_comm_chart(G, com)
+            for n_ in com["note"]:
+                st.info(n_)
+            note += com["note"]
+            sheets[tr("communities", "المجتمعات")] = com["table"]
+            sizes = com["summary"]["members"].to_numpy()
+            kw.update(communities=len(sizes), q=com["modularity"], smallest=int(sizes.min()),
+                      limit=float(np.sqrt(G["A"].sum() / 2)), spread=com["restart spread"],
+                      restarts=12, largest_share=float(sizes.max() / sizes.sum()))
+        except (ValueError, KeyError) as ex_:
+            st.warning(str(ex_))
+    with t3:
+        s = nsc.structure(G)
+        _table(_flat(s["table"].round(4)))
+        _cx_degree_chart(s)
+        for n_ in s["note"]:
+            st.info(n_)
+        note += s["note"]
+        sheets[tr("structure", "البنية")] = s["table"].round(6)
+        row = s["table"].set_index("measure")["value"]
+        kw.update(nodes=int(row["nodes"]), ties=float(row["ties"]), density=s["density"],
+                  clustering=s["mean clustering"], clustering_random=float(row["clustering if random"]),
+                  path_length=s["mean path length"], path_random=float(row["path length if random"]),
+                  assortativity=s["assortativity"], components=len(s["components"]))
+    txt = " ".join(note)
+    _insight(txt)
+    which = "community" if "q" in kw else "network"
+    meth1, refs1 = _methodology("network", module=cxr, tag="n",
+                                **{k: v for k, v in kw.items()
+                                   if k in ("nodes", "ties", "density", "clustering",
+                                            "clustering_random", "path_length", "path_random",
+                                            "assortativity", "components", "top_between",
+                                            "top_degree", "eig_ambiguous")})
+    meth, refs = meth1, list(refs1)
+    if which == "community":
+        meth2, refs2 = _methodology("community", module=cxr, tag="c",
+                                    **{k: v for k, v in kw.items()
+                                       if k in ("communities", "q", "smallest", "limit",
+                                                "spread", "restarts", "largest_share")})
+        meth = meth1 + "\n\n" + meth2
+        refs += [x for x in refs2 if x not in refs]
+    _code(cxr.code("network"), "or_cx_n_code")
+    _exports(sheets, "network_analysis", "or_cx_n", meth, refs, txt,
+             tr("Network analysis", "تحليل الشبكات"))
+
+
+def _cx_cent_chart(t):
+    fig = go.Figure()
+    for k, c in enumerate(["degree centrality", "closeness", "betweenness", "eigenvector",
+                           "pagerank"]):
+        if c in t:
+            v = t[c].to_numpy(float)
+            v = v / max(v.max(), 1e-12)
+            fig.add_scatter(x=t["node"].astype(str), y=v, mode="lines+markers", name=str(c),
+                            line=dict(color=PAL[k % len(PAL)], width=1.8))
+    ch.style_academic(fig, tr("The five measures, each scaled to its own maximum — where they "
+                              "cross is the finding",
+                              "المقاييس الخمسة، كلٌّ مقيسٌ إلى أقصاه — وحيث تتقاطع تكون النتيجة"),
+                      x_title="", y_title=tr("share of the maximum", "نصيب الأقصى"), rtl=is_ar())
+    _chart(fig, "or_cx_n_fig", "centrality")
+
+
+def _cx_comm_chart(G, com):
+    A = G["A"]
+    names = G["nodes"]
+    lab = com["labels"]
+    n = len(names)
+    rng = np.random.default_rng(7)
+    # lay the communities out on a circle and their members around their own centre
+    nc = int(lab.max()) + 1
+    cang = np.linspace(0, 2 * np.pi, nc, endpoint=False)
+    pos = {}
+    for c in range(nc):
+        cx, cy = np.cos(cang[c]) * 1.6, np.sin(cang[c]) * 1.6
+        members = [i for i in range(n) if lab[i] == c]
+        a2 = np.linspace(0, 2 * np.pi, len(members), endpoint=False) + rng.random()
+        for k, i in enumerate(members):
+            pos[i] = (cx + 0.55 * np.cos(a2[k]), cy + 0.55 * np.sin(a2[k]))
+    fig = go.Figure()
+    ii, jj = np.nonzero(np.triu(A, 1))
+    for a, b in zip(ii, jj):
+        inside = lab[a] == lab[b]
+        fig.add_scatter(x=[pos[a][0], pos[b][0]], y=[pos[a][1], pos[b][1]], mode="lines",
+                        line=dict(color="#9aa3af" if inside else "#c0392b",
+                                  width=1.2 if inside else 1.8,
+                                  dash="solid" if inside else "dot"),
+                        showlegend=False, hoverinfo="skip")
+    for c in range(nc):
+        members = [i for i in range(n) if lab[i] == c]
+        fig.add_scatter(x=[pos[i][0] for i in members], y=[pos[i][1] for i in members],
+                        mode="markers+text", text=[names[i] for i in members],
+                        textposition="top center", textfont=dict(size=9),
+                        name=tr(f"community {c + 1}", f"المجتمع {c + 1}"),
+                        marker=dict(size=13, color=PAL[c % len(PAL)]))
+    ch.style_academic(fig, tr("Communities — the dotted red ties are the ones that cross",
+                              "المجتمعات — والوصلات الحمراء المنقّطة هي العابرة"),
+                      x_title="", y_title="", rtl=is_ar())
+    fig.update_xaxes(visible=False)
+    fig.update_yaxes(visible=False, scaleanchor="x")
+    fig.update_layout(height=520)
+    _chart(fig, "or_cx_c_fig", "communities")
+
+
+def _cx_degree_chart(s):
+    c = s["clustering"]
+    fig = go.Figure()
+    fig.add_scatter(x=c["degree"], y=c["clustering"], mode="markers+text",
+                    text=c["node"].astype(str), textposition="top center",
+                    textfont=dict(size=8), marker=dict(size=11, color=PAL[0]),
+                    name=tr("nodes", "العقد"))
+    fig.add_hline(y=float(s["density"]), line=dict(color="#c0392b", dash="dash"),
+                  annotation_text=tr("what a random graph gives", "ما يعطيه رسمٌ عشوائي"))
+    ch.style_academic(fig, tr("Ties against local clustering", "الوصلات في مقابل التعنقد المحلي"),
+                      x_title=tr("ties", "الوصلات"), y_title=tr("clustering", "التعنقد"),
+                      rtl=is_ar())
+    _chart(fig, "or_cx_n_fig2", "clustering")
+
+
+def _cx_auto(guided):
+    if guided:
+        st.info(tr(
+            "Eight neighbourhoods give one bit each, so there are 256 elementary rules — and among "
+            "them are rules that die out, rules that repeat, rules that draw fractals and rules "
+            "that compute. Rule 110 is computationally universal, which means no closed form for "
+            "its behaviour can exist: that is a theorem, and it is the sharpest answer available "
+            "to the objection that a simulation which cannot be solved analytically is not real "
+            "science. Conway's Life makes the same point in two dimensions with two rules, neither "
+            "of which mentions shapes or movement, and produces both.",
+            "ثماني جِوارات تعطي بتاً لكلٍّ منها، فثمّ 256 قاعدةً أوّلية — وفيها ما يخبو وما يتكرر "
+            "وما يرسم كسيريات وما يحسب. والقاعدة 110 شاملةٌ حسابياً، ومعنى ذلك أنه لا يمكن أن توجد "
+            "صيغةٌ مغلقة لسلوكها: وتلك مبرهنة، وهي أحدّ جوابٍ متاح على الاعتراض بأن محاكاةً لا "
+            "تُحلّ تحليلياً ليست علماً حقيقياً. ولعبة الحياة لكونوي تقول الأمر نفسه في بُعدين "
+            "بقاعدتين لا تذكر أيٌّ منهما أشكالاً ولا حركة، وتُنتجهما."))
+    t1, t2 = st.tabs([tr("➖ One dimension", "➖ بُعد واحد"), tr("⬛ Life", "⬛ الحياة")])
+    with t1:
+        c1, c2, c3 = st.columns(3)
+        rule = c1.number_input(tr("Rule (0–255)", "القاعدة (0–255)"), 0, 255, 110,
+                               key="or_cx_t_r")
+        width = c2.number_input(tr("Width", "العرض"), 21, 301, 101, step=2, key="or_cx_t_w")
+        steps = c3.number_input(tr("Steps", "الخطوات"), 5, 300, 60, key="or_cx_t_s")
+        st.caption(tr("Worth trying: 0 dies out · 90 draws Pascal's triangle mod 2 · "
+                      "30 is chaotic · 110 computes.",
+                      "جديرٌ بالتجريب: 0 يخبو · 90 يرسم مثلث باسكال بالقياس 2 · 30 فَوضيّ · "
+                      "110 يحسب."))
+        try:
+            r = abmm.elementary(rule=int(rule), width=int(width), steps=int(steps))
+        except (ValueError, MemoryError) as ex_:
+            st.error(str(ex_))
+            return
+        m1, m2, m3 = st.columns(3)
+        m1.metric(tr("Fixed point?", "نقطة ثابتة؟"),
+                  tr("yes", "نعم") if r["settled"] else tr("no", "لا"))
+        m2.metric(tr("Repeats with period", "يتكرر بدور"),
+                  str(r["period"]) if r["period"] else tr("not within the run", "ليس في المدى"))
+        m3.metric(tr("Final density", "الكثافة النهائية"),
+                  f"{r['density']['density'].iloc[-1]:.3f}")
+        _cx_ca_chart(r["grid"], tr(f"Rule {int(rule)} — time runs downwards",
+                                   f"القاعدة {int(rule)} — والزمن ينزل"), "t")
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        _insight(note)
+        meth, refs = _methodology("automata", module=cxr, tag="t", rule=int(rule),
+                                  settled=r["settled"], period=r["period"], steps=int(steps),
+                                  universal=int(rule) in (110, 124, 137, 193),
+                                  chaotic=int(rule) in (30, 86, 135, 149), kind="elementary")
+        _code(cxr.code("automata"), "or_cx_t_code")
+        _exports({tr("density", "الكثافة"): r["density"].round(5)}, f"rule_{int(rule)}",
+                 "or_cx_t", meth, refs, note, tr("Cellular automaton", "الأوتومات الخلوي"))
+    with t2:
+        c1, c2, c3 = st.columns(3)
+        pattern = c1.selectbox(tr("Start from", "ابدأ من"),
+                               ["glider", "blinker", "block", "random"], key="or_cx_g_p",
+                               format_func=lambda p: {"glider": tr("a glider", "مُنزلِق"),
+                                                      "blinker": tr("a blinker", "وامض"),
+                                                      "block": tr("a block", "كُتلة"),
+                                                      "random": tr("random", "عشوائي")}[p])
+        size = c2.number_input(tr("Grid side", "ضلع الشبكة"), 10, 80, 24, key="or_cx_g_z")
+        steps = c3.number_input(tr("Steps", "الخطوات"), 1, 200, 20, key="or_cx_g_s")
+        start = None
+        if pattern != "random":
+            start = np.zeros((int(size), int(size)), int)
+            if pattern == "glider":
+                for rr, cc in ((1, 2), (2, 3), (3, 1), (3, 2), (3, 3)):
+                    start[rr, cc] = 1
+            elif pattern == "blinker":
+                start[int(size) // 2, int(size) // 2 - 1:int(size) // 2 + 2] = 1
+            else:
+                h = int(size) // 2
+                start[h:h + 2, h:h + 2] = 1
+        try:
+            r = abmm.life(start=start, size=int(size), steps=int(steps))
+        except (ValueError, MemoryError) as ex_:
+            st.error(str(ex_))
+            return
+        m1, m2 = st.columns(2)
+        m1.metric(tr("Live cells now", "الخلايا الحيّة الآن"),
+                  str(int(r["population"]["live cells"].iloc[-1])))
+        m2.metric(tr("Period", "الدور"),
+                  str(r["period"]) if r["period"] else tr("none found", "لم يُعثر على دور"))
+        _cx_ca_chart(r["grid"], tr("The grid now", "الشبكة الآن"), "g", square=True)
+        _cx_hist_chart(r["population"], ["live cells"], "gp",
+                       title=tr("Live cells over time", "الخلايا الحيّة عبر الزمن"))
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        _insight(note)
+        meth, refs = _methodology("automata", module=cxr, tag="g", kind="life",
+                                  period=r["period"], steps=int(steps))
+        _code(cxr.code("automata"), "or_cx_g_code")
+        _exports({tr("population", "السكان"): r["population"]}, "game_of_life", "or_cx_g", meth,
+                 refs, note, tr("Game of Life", "لعبة الحياة"))
+
+
+def _cx_ca_chart(grid, title, tag, square=False):
+    g = np.asarray(grid)
+    fig = go.Figure(go.Heatmap(z=g, colorscale=[[0, "#ffffff"], [1, "#1f3b57"]], zmin=0, zmax=1,
+                               showscale=False, hovertemplate="%{z}<extra></extra>"))
+    ch.style_academic(fig, title, x_title="", y_title="", rtl=is_ar())
+    fig.update_xaxes(visible=False)
+    fig.update_yaxes(visible=False, autorange="reversed")
+    if square:
+        fig.update_yaxes(scaleanchor="x")
+    fig.update_layout(height=460)
+    _chart(fig, f"or_cx_{tag}_fig", "automaton")
+
+
+# ==========================================================
+# 18. robust, distributionally robust and fuzzy optimisation
+# ==========================================================
+def _rb_page(guided):
+    sub = st.radio(tr("Step", "الخطوة"),
+                   ["robust", "chance", "dro", "sample", "fuzzy", "compare"],
+                   horizontal=True, key="or_rb_sub",
+                   format_func=lambda s: {
+                       "robust": tr("🛡️ Robust counterparts", "🛡️ المُكافِئات الحصينة"),
+                       "chance": tr("🎲 Chance constraints", "🎲 القيود الاحتمالية"),
+                       "dro": tr("📦 Ambiguity sets", "📦 مجموعات الغموض"),
+                       "sample": tr("📋 From a sample", "📋 من عيّنة"),
+                       "fuzzy": tr("〰️ Fuzzy & soft", "〰️ الضبابي والمرن"),
+                       "compare": tr("⚖️ All five, tested", "⚖️ الخمسة مُختبَرة")}[s])
+    {"robust": _rb_counter, "chance": _rb_chance, "dro": _rb_dro, "sample": _rb_saa,
+     "fuzzy": _rb_fuzzy, "compare": _rb_compare}[sub](guided)
+
+
+def _rb_inputs(key, with_tolerance=False):
+    """The uncertain problem, edited in one grid: nominal coefficients and their half-widths."""
+    d = smp.uncertain_farm_demo()
+    frame = pd.DataFrame({tr("constraint", "القيد"): d["rows"]})
+    for j, cr in enumerate(d["crops"]):
+        frame[cr] = [row[j] for row in d["A"]]
+    for j, cr in enumerate(d["crops"]):
+        frame[f"± {cr}"] = [row[j] for row in d["A_hat"]]
+    frame[tr("limit", "الحدّ")] = d["b"]
+    if with_tolerance:
+        frame[tr("tolerance", "التفاوت")] = d["tolerances"]
+    g = _grid(frame, f"{key}_m", height=250,
+              label=tr("One row per constraint. The '±' columns are the half-width of the "
+                       "uncertainty in each coefficient — zero means that coefficient is known "
+                       "exactly, which is the usual case for an accounting identity.",
+                       "صفٌّ لكل قيد. وأعمدة «±» هي نصف عرض اللايقين في كل معامل — والصفر يعني "
+                       "أن المعامل معلومٌ بالضبط، وهي حال المتطابقات المحاسبية عادةً."))
+    k = len(d["crops"])
+    mg = _grid(pd.DataFrame({tr("crop", "المحصول"): d["crops"],
+                             tr("margin per feddan", "الهامش للفدان"): d["margin"],
+                             tr("most feddan", "أقصى فدان"): d["upper"]}),
+               f"{key}_c", height=200)
+    A = g.iloc[:, 1:1 + k].to_numpy(float)
+    Ah = g.iloc[:, 1 + k:1 + 2 * k].to_numpy(float)
+    b = g.iloc[:, 1 + 2 * k].to_numpy(float)
+    tol = g.iloc[:, 2 + 2 * k].to_numpy(float) if with_tolerance else None
+    return {"c": mg.iloc[:, 1].to_numpy(float), "A": A, "A_hat": Ah, "b": b,
+            "upper": mg.iloc[:, 2].to_numpy(float),
+            "names": [str(x) for x in mg.iloc[:, 0]],
+            "rows": [str(x) for x in g.iloc[:, 0]], "tolerances": tol}
+
+
+def _rb_build(d):
+    return rbt.Uncertain(c=d["c"], A=d["A"], b=d["b"], A_hat=d["A_hat"], sense="max",
+                         names=d["names"], rows=d["rows"], upper=d["upper"])
+
+
+def _rb_counter(guided):
+    if guided:
+        st.info(tr(
+            "A linear programme takes its coefficients as facts, and they are not facts. Worse: "
+            "its optimal solution sits on as many constraints as it has variables, so the optimum "
+            "is the point in the feasible region with the least room on every side at once — "
+            "precisely the solution most likely to be infeasible when a number moves. Adding a "
+            "safety margin afterwards does not fix that, because where to put the margin is "
+            "itself the decision and has to enter the optimisation. Three uncertainty sets are "
+            "offered: the box protects against everything going wrong at once, the budgeted set "
+            "against at most Γ coefficients doing so, and the ellipsoid against a given number of "
+            "standard deviations. Γ is not a taste — it can be read off the violation probability "
+            "you are willing to accept.",
+            "يأخذ البرنامج الخطي معاملاته وقائع، وهي ليست وقائع. والأسوأ أن حلّه الأمثل يقع على "
+            "عددٍ من القيود بقدر متغيراته، فالأمثل هو نقطة منطقة الجدوى الأقلّ فسحةً من كل جانبٍ "
+            "في وقتٍ واحد — وهو بعينه الحلّ الأرجح أن يصير غير مجدٍ متى تحرك رقم. وإضافة هامش "
+            "أمانٍ لاحقاً لا تُصلح ذلك، لأن موضع الهامش هو القرار نفسه ولا بدّ أن يدخل في "
+            "التحسين. وتُعرَض ثلاث مجموعاتٍ للايقين: الصندوقية تحمي من أن يسوء كل شيءٍ معاً، "
+            "والمُوازَنة من أن يفعل ذلك Γ معاملاً على الأكثر، والإهليلجية من عددٍ معطىً من "
+            "الانحرافات المعيارية. وΓ ليست ذوقاً — بل تُقرأ من احتمال الانتهاك الذي تقبله."))
+    d = _rb_inputs("or_rb_r")
+    try:
+        u = _rb_build(d)
+    except (ValueError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    nu = int(np.count_nonzero(d["A_hat"]))
+    kind = st.radio(tr("Uncertainty set", "مجموعة اللايقين"),
+                    ["box", "budgeted", "ellipsoidal"], horizontal=True, key="or_rb_r_k",
+                    format_func=lambda k: {
+                        "box": tr("box — everything at once", "صندوقية — كل شيءٍ معاً"),
+                        "budgeted": tr("budgeted — at most Γ deviate",
+                                       "مُوازَنة — Γ على الأكثر"),
+                        "ellipsoidal": tr("ellipsoidal — Ω standard deviations",
+                                          "إهليلجية — Ω انحرافاً معيارياً")}[k])
+    gamma = omega = None
+    c1, c2 = st.columns(2)
+    if kind == "budgeted":
+        nmax = max(int(np.count_nonzero(d["A_hat"], axis=1).max()), 1)
+        gamma = c1.slider("Γ", 0.0, float(nmax), min(2.0, float(nmax)), 0.25, key="or_rb_r_g")
+        eps = c2.slider(tr("…or pick Γ from a violation target", "…أو اختر Γ من هدف انتهاك"),
+                        0.0, 0.5, 0.0, 0.01, key="or_rb_r_e")
+        if eps > 0:
+            try:
+                pick = rbt.gamma_for_risk(nmax, float(eps))
+                gamma = pick["gamma"]
+                c2.caption(tr(f"Γ = {gamma:.3f} delivers a bound of {pick['achieved']:.4f}",
+                              f"Γ = {gamma:.3f} تحقق حدّاً {pick['achieved']:.4f}"))
+            except ValueError as ex_:
+                c2.warning(str(ex_))
+    elif kind == "ellipsoidal":
+        omega = c1.slider("Ω", 0.1, 4.0, 1.0, 0.1, key="or_rb_r_o")
+        c2.caption(tr(f"Ω ≤ 1 inscribes the ellipsoid in the box; Ω = √k ≈ "
+                      f"{np.sqrt(max(nu, 1)):.2f} circumscribes it and costs more.",
+                      f"Ω ≤ 1 تجعل الإهليلج محتوىً في الصندوق؛ وΩ = √k ≈ "
+                      f"{np.sqrt(max(nu, 1)):.2f} تجعله محيطاً به فيكلّف أكثر."))
+    try:
+        r = rbt.robust(u, kind=kind, gamma=gamma, omega=omega if omega else 1.0)
+    except (ValueError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Robust objective", "الهدف الحصين"), f"{r['objective']:,.0f}")
+    m2.metric(tr("Nominal objective", "الهدف الاسمي"), f"{r['nominal objective']:,.0f}")
+    m3.metric(tr("Price of robustness", "ثمن الحصانة"), f"{r['price of robustness']:,.0f}",
+              delta=f"{r['price %']:.2f}%", delta_color="inverse")
+    m4.metric(tr("Uncertain coefficients", "معاملات غير مؤكدة"), str(nu))
+    _table(_flat(r["table"].round(3)))
+    _rb_prot_chart(r)
+    _table(_flat(r["solution"].round(3)))
+    if kind == "budgeted" and gamma is not None:
+        with st.expander(tr("Γ against the violation probability it guarantees",
+                            "Γ في مقابل احتمال الانتهاك الذي تضمنه")):
+            nmax = max(int(np.count_nonzero(d["A_hat"], axis=1).max()), 1)
+            gs = np.linspace(0, nmax, min(nmax * 4 + 1, 41))
+            bd = pd.DataFrame([{"Γ": float(g),
+                                tr("bound", "الحدّ"): rbt.violation_bound(nmax, g)["bound"],
+                                tr("normal approximation", "التقريب الطبيعي"):
+                                    rbt.violation_bound(nmax, g)["approximation"]} for g in gs])
+            _table(_flat(bd.round(5)))
+            _rb_bound_chart(bd, gamma)
+            vb = rbt.violation_bound(nmax, gamma)
+            for n_ in vb["note"]:
+                st.info(n_)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("robust", module=rbr, tag="r", kind=kind,
+                              objective=r["objective"], nominal_obj=r["nominal objective"],
+                              price=r["price of robustness"], pct=r["price %"],
+                              gamma=gamma, omega=omega, n_uncertain=nu,
+                              tight=int((r["table"]["room left"] <= 1e-7).sum()))
+    _code(rbr.code("robust"), "or_rb_r_code")
+    _exports({tr("protection", "الحماية"): r["table"].round(4),
+              tr("solution", "الحلّ"): r["solution"].round(4)}, f"robust_{kind}", "or_rb_r",
+             meth, refs, note, tr("Robust counterpart", "المُكافِئ الحصين"))
+
+
+def _rb_prot_chart(r):
+    t = r["table"]
+    fig = go.Figure()
+    fig.add_bar(y=t["constraint"].astype(str), x=t["nominal use"], orientation="h",
+                name=tr("nominal use", "الاستخدام الاسمي"), marker_color=PAL[0])
+    fig.add_bar(y=t["constraint"].astype(str), x=t["protection"], orientation="h",
+                name=tr("protection", "الحماية"), marker_color="#c9a227")
+    fig.add_scatter(y=t["constraint"].astype(str), x=t["limit"], mode="markers",
+                    name=tr("limit", "الحدّ"),
+                    marker=dict(size=13, color="#111", symbol="line-ns-open",
+                                line=dict(width=3, color="#111")))
+    ch.style_academic(fig, tr("Where each constraint stands, and what the protection costs it",
+                              "موضع كل قيد وما تكلّفه الحماية"),
+                      x_title="", y_title="", rtl=is_ar())
+    fig.update_layout(barmode="stack", height=max(300, 60 * len(t)))
+    _chart(fig, "or_rb_r_fig", "protection")
+
+
+def _rb_bound_chart(bd, gamma):
+    fig = go.Figure()
+    fig.add_scatter(x=bd["Γ"], y=bd.iloc[:, 1], mode="lines+markers",
+                    name=tr("exact bound", "الحدّ الدقيق"),
+                    line=dict(color=PAL[0], width=2))
+    fig.add_scatter(x=bd["Γ"], y=bd.iloc[:, 2], mode="lines",
+                    name=tr("normal approximation", "التقريب الطبيعي"),
+                    line=dict(color="#c0392b", width=1.6, dash="dash"))
+    fig.add_vline(x=float(gamma), line=dict(color="#111", dash="dot"),
+                  annotation_text=tr("chosen", "المختار"))
+    ch.style_academic(fig, tr("The violation probability Γ guarantees",
+                              "احتمال الانتهاك الذي تضمنه Γ"),
+                      x_title="Γ", y_title=tr("probability", "الاحتمال"), rtl=is_ar())
+    _chart(fig, "or_rb_r_fig2", "bound")
+
+
+def _rb_chance(guided):
+    if guided:
+        st.info(tr(
+            "A chance constraint asks for feasibility with a stated probability rather than with "
+            "certainty. For normally distributed coefficients the counterpart is exact: the mean "
+            "use plus a multiple of its standard deviation must stay within the limit, and the "
+            "only approximation is the normality itself. Switching to 'assume nothing' replaces "
+            "the normal quantile with the Chebyshev-Scarf constant, which holds for every "
+            "distribution with the same mean and covariance — it is attained by a two-point law, "
+            "so it cannot be improved without assuming more. The ratio between the two multipliers "
+            "is the price of assuming normality, and it is rarely under two.",
+            "يطلب القيد الاحتمالي الجدوى باحتمالٍ مُعلَن لا باليقين. ولمعاملاتٍ موزَّعة طبيعياً "
+            "يكون المُكافِئ دقيقاً: فالاستخدام المتوسط زائداً مضاعفاً من انحرافه المعياري يجب أن "
+            "يبقى داخل الحدّ، والتقريب الوحيد هو الطبيعية نفسها. والتحويل إلى «لا تفترض شيئاً» "
+            "يستبدل بالربيع الطبيعي ثابت شيبيشيف-سكارف الذي يصحّ لكل توزيعٍ له المتوسط والتغاير "
+            "نفساهما — وهو محقَّقٌ بقانونٍ ذي نقطتين فلا يمكن تحسينه دون افتراض المزيد. والنسبة "
+            "بين المضاعفين هي ثمن افتراض الطبيعية، ونادراً ما تقلّ عن اثنين."))
+    d = _rb_inputs("or_rb_c")
+    c1, c2, c3 = st.columns(3)
+    eps = c1.slider("ε", 0.001, 0.49, 0.05, 0.005, key="or_rb_c_e")
+    dist = c2.radio(tr("Distribution", "التوزيع"), ["normal", "any"], horizontal=True,
+                    key="or_rb_c_d",
+                    format_func=lambda x: tr("normal", "طبيعي") if x == "normal"
+                    else tr("assume nothing", "لا تفترض شيئاً"))
+    joint = c3.checkbox(tr("All constraints together, not each alone",
+                           "كل القيود معاً لا كلٌّ وحده"), False, key="or_rb_c_j")
+    keep = [i for i in range(len(d["b"])) if d["A_hat"][i].any()]
+    if not keep:
+        st.warning(tr("No constraint has any uncertainty declared, so there is nothing for a "
+                      "chance constraint to do. Put a non-zero half-width in a '±' column.",
+                      "لا قيد فيه لايقينٌ مُعلَن، فلا شيء يفعله القيد الاحتمالي. ضع نصف عرضٍ غير "
+                      "صفري في أحد أعمدة «±»."))
+        return
+    # a declared half-width is read as about two standard deviations of a symmetric deviation
+    sd_frac = st.slider(tr("A '±' half-width is this many standard deviations",
+                           "نصف العرض «±» يساوي هذا العدد من الانحرافات المعيارية"),
+                        1.0, 3.0, 2.0, 0.5, key="or_rb_c_s")
+    sd = np.asarray(d["A_hat"], float) / float(sd_frac)
+    try:
+        r = rbt.chance(d["c"], d["A"], d["b"], A_sd=sd, epsilon=float(eps), sense="max",
+                       joint=bool(joint), names=d["names"], rows=d["rows"], upper=d["upper"],
+                       distribution=dist)
+    except (ValueError, TypeError, np.linalg.LinAlgError) as ex_:
+        st.error(str(ex_))
+        return
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Objective", "الهدف"), f"{r['objective']:,.0f}")
+    m2.metric(tr("Multiplier used", "المضاعف المستعمل"), f"{r['kappa']:.3f}")
+    m3.metric(tr("Normal would be", "الطبيعي"), f"{r['kappa normal']:.3f}")
+    m4.metric(tr("Assuming nothing", "دون افتراض"), f"{r['kappa any']:.3f}",
+              delta=f"{r['kappa any'] / max(r['kappa normal'], 1e-9):.2f}×", delta_color="off")
+    _table(_flat(r["table"].round(3)))
+    _rb_chance_chart(r, float(eps))
+    _table(_flat(r["solution"].round(3)))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("chance", module=rbr, tag="c", epsilon=float(eps),
+                              epsilon_each=r["epsilon each"], joint=bool(joint),
+                              m=len(d["b"]), kappa=r["kappa"],
+                              kappa_normal=r["kappa normal"], kappa_any=r["kappa any"],
+                              distribution=dist)
+    _code(rbr.code("chance"), "or_rb_c_code")
+    _exports({tr("margins", "الهوامش"): r["table"].round(4),
+              tr("solution", "الحلّ"): r["solution"].round(4)}, "chance_constrained",
+             "or_rb_c", meth, refs, note, tr("Chance constraints", "القيود الاحتمالية"))
+
+
+def _rb_chance_chart(r, eps):
+    es = np.r_[np.linspace(0.001, 0.05, 12), np.linspace(0.06, 0.45, 14)]
+    rows = []
+    for e in es:
+        rows.append({"ε": float(e), tr("normal", "طبيعي"): float(rbt._z(1 - e)),
+                     tr("assume nothing", "دون افتراض"): float(np.sqrt((1 - e) / e))})
+    t = pd.DataFrame(rows)
+    fig = go.Figure()
+    fig.add_scatter(x=t["ε"], y=t.iloc[:, 1], mode="lines", name=tr("normal", "طبيعي"),
+                    line=dict(color=PAL[0], width=2))
+    fig.add_scatter(x=t["ε"], y=t.iloc[:, 2], mode="lines",
+                    name=tr("assume nothing (Chebyshev-Scarf)", "دون افتراض (شيبيشيف-سكارف)"),
+                    line=dict(color="#c0392b", width=2, dash="dash"))
+    fig.add_vline(x=float(eps), line=dict(color="#111", dash="dot"),
+                  annotation_text=tr("chosen ε", "ε المختارة"))
+    ch.style_academic(fig, tr("The safety multiplier, and what assuming normality saves",
+                              "مضاعف الأمان وما يوفّره افتراض الطبيعية"),
+                      x_title="ε", y_title=tr("standard deviations", "انحرافات معيارية"),
+                      rtl=is_ar())
+    fig.update_yaxes(type="log")
+    _chart(fig, "or_rb_c_fig", "chance")
+
+
+def _rb_dro(guided):
+    if guided:
+        st.info(tr(
+            "Distributionally robust optimisation sits between robust and stochastic: a "
+            "distribution is assumed, but only its moments or its distance from the sample, and "
+            "the worst case is taken over every distribution consistent with that. It is the "
+            "honest answer when a sample exists but is small. The Wasserstein form has a closed "
+            "solution for a linear loss — the sample mean plus the radius times a norm of the "
+            "decision — and that identity is worth pausing on: distributionally robust "
+            "optimisation over a Wasserstein ball *is* norm regularisation. The penalty added to "
+            "a regression for stability turns out to be the exact price of distributional "
+            "ambiguity, and two literatures that developed separately are describing the same "
+            "object.",
+            "يقف التحسين الحصين الموزَّع بين الحصين والعشوائي: فيُفترَض توزيعٌ لكن عزومه أو مسافته "
+            "عن العينة فقط، ويُؤخَذ أسوأ حالةٍ على كل توزيعٍ متسقٍ مع ذلك. وهو الجواب الصادق متى "
+            "وُجدت عينةٌ صغيرة. ولصيغة واسرشتاين حلٌّ مغلق لخسارةٍ خطية — متوسط العينة زائد نصف "
+            "القطر مضروباً في معيارٍ للقرار — وتلك المتطابقة تستحق وقفة: فالتحسين الحصين الموزَّع "
+            "على كرة واسرشتاين *هو* تنظيمٌ بالمعيار. فالجزاء المضاف إلى انحدارٍ لأجل الاستقرار "
+            "يتبين أنه ثمن الغموض التوزيعي بالضبط، وأدبياتٌ نشأت منفصلةً تصف الشيء نفسه."))
+    d = _rb_inputs("or_rb_d")
+    S = smp.uncertain_samples_demo()
+    which = st.radio(tr("Ambiguity set", "مجموعة الغموض"), ["wasserstein", "moment"],
+                     horizontal=True, key="or_rb_d_k",
+                     format_func=lambda k: tr("Wasserstein — around the sample",
+                                              "واسرشتاين — حول العينة") if k == "wasserstein"
+                     else tr("moments — mean and covariance only",
+                             "العزوم — المتوسط والتغاير فقط"))
+    keep = [i for i in range(len(d["b"])) if np.asarray(d["A_hat"])[i].any()]
+    row = st.selectbox(tr("Which constraint carries the ambiguity", "أي قيدٍ يحمل الغموض"),
+                       keep, key="or_rb_d_r", format_func=lambda i: d["rows"][i]) if keep else None
+    if row is None:
+        st.warning(tr("No constraint has uncertainty declared.", "لا قيد فيه لايقينٌ مُعلَن."))
+        return
+    if which == "wasserstein":
+        c1, c2 = st.columns(2)
+        rho = c1.slider("ρ", 0.0, 2000.0, 200.0, 25.0, key="or_rb_d_rho")
+        nm = c2.radio(tr("Transport cost norm", "معيار كلفة النقل"), ["1", "2", "inf"],
+                      horizontal=True, key="or_rb_d_n")
+        try:
+            r = rbt.dro(d["c"], S[:, row, :], A_fixed=[np.ones(len(d["c"]))],
+                        b_fixed=[float(d["b"][1])], radius=float(rho), norm=nm, sense="max",
+                        names=d["names"], upper=d["upper"], kind="wasserstein")
+        except (ValueError, TypeError) as ex_:
+            st.error(str(ex_))
+            return
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric(tr("Sample mean use", "استخدام متوسط العينة"), f"{r['sample mean']:,.0f}")
+        m2.metric(tr("Ambiguity penalty", "جزاء الغموض"), f"{r['penalty']:,.0f}")
+        m3.metric(tr("Worst case", "أسوأ حالة"), f"{r['worst case']:,.0f}")
+        m4.metric(tr("Dual norm", "المعيار المرافق"), f"‖x‖_{r['dual norm']}")
+        _table(_flat(r["table"].round(3)))
+        _rb_dro_chart(d, S, row, nm)
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        _insight(note)
+        meth, refs = _methodology("dro", module=rbr, tag="d", kind="wasserstein",
+                                  radius=float(rho), norm=nm, dual=r["dual norm"],
+                                  samples=r["samples"], sample_mean=r["sample mean"],
+                                  penalty=r["penalty"], worst=r["worst case"])
+        sheets = {tr("solution", "الحلّ"): r["table"].round(4)}
+    else:
+        eps = st.slider("ε", 0.001, 0.4, 0.05, 0.005, key="or_rb_d_e")
+        try:
+            r = rbt.dro(d["c"], S[:, row, :], b_fixed=[float(d["b"][row])], kind="moment",
+                        epsilon=float(eps), sense="max", names=d["names"], upper=d["upper"])
+        except (ValueError, TypeError, np.linalg.LinAlgError) as ex_:
+            st.error(str(ex_))
+            return
+        m1, m2, m3 = st.columns(3)
+        m1.metric(tr("Objective", "الهدف"), f"{r['objective']:,.0f}")
+        m2.metric(tr("Multiplier (distribution-free)", "المضاعف (دون توزيع)"),
+                  f"{r['kappa any']:.3f}")
+        m3.metric(tr("Normal would be", "الطبيعي"), f"{r['kappa normal']:.3f}")
+        _table(_flat(r["table"].round(3)))
+        for n_ in r["note"]:
+            st.info(n_)
+        note = " ".join(r["note"])
+        _insight(note)
+        meth, refs = _methodology("dro", module=rbr, tag="d", kind="moment",
+                                  epsilon=float(eps))
+        sheets = {tr("margins", "الهوامش"): r["table"].round(4)}
+    _code(rbr.code("dro"), "or_rb_d_code")
+    _exports(sheets, f"dro_{which}", "or_rb_d", meth, refs, note,
+             tr("Distributionally robust", "الحصين الموزَّع"))
+
+
+def _rb_dro_chart(d, S, row, nm):
+    vals = S[:, row, :]
+    fig = go.Figure()
+    for j, nmj in enumerate(d["names"]):
+        fig.add_histogram(x=vals[:, j], name=str(nmj), opacity=0.6, nbinsx=24,
+                          marker_color=PAL[j % len(PAL)])
+        fig.add_vline(x=float(np.asarray(d["A"])[row, j]),
+                      line=dict(color=PAL[j % len(PAL)], dash="dot"))
+    ch.style_academic(fig, tr("What the sample actually looks like — the dotted lines are the "
+                              "nominal values",
+                              "ما تبدو عليه العينة فعلاً — والخطوط المنقّطة هي القيم الاسمية"),
+                      x_title=tr("coefficient", "المعامل"), y_title=tr("draws", "السحبات"),
+                      rtl=is_ar())
+    fig.update_layout(barmode="overlay")
+    _chart(fig, "or_rb_d_fig", "samples")
+
+
+def _rb_saa(guided):
+    if guided:
+        st.info(tr(
+            "Here the scenarios are the distribution: no shape is assumed, and the requirement is "
+            "that at least a stated share of the observed draws be satisfied. A binary variable "
+            "per scenario records whether it is, which makes the problem a mixed-integer "
+            "programme — the honest cost of not assuming a shape, and the reason the sample has "
+            "to be small enough to solve and large enough to mean something. The in-sample "
+            "satisfaction rate is optimistically biased, and not slightly: these are the "
+            "scenarios the solution was fitted to satisfy. The held-out test below is the only "
+            "thing here that estimates the true violation probability.",
+            "هنا السيناريوهات هي التوزيع: فلا يُفترَض شكل، والمطلوب أن تُستوفى حصةٌ مُعلَنة من "
+            "السحبات المرصودة على الأقل. ومتغيرٌ ثنائي لكل سيناريو يسجّل أذلك، فتصير المسألة "
+            "برنامجاً مختلطاً — وهي كلفة عدم افتراض شكلٍ بصدق، وسبب وجوب أن تكون العينة صغيرةً "
+            "بما يُحلّ وكبيرةً بما يعني شيئاً. ومعدل الاستيفاء داخل العينة متحيّزٌ تفاؤلياً ولا "
+            "قليلاً: فهذه هي السيناريوهات التي لوئم الحلّ على استيفائها. والاختبار المحجوز أدناه "
+            "هو الشيء الوحيد هنا الذي يقدّر احتمال الانتهاك الحقيقي."))
+    d = _rb_inputs("or_rb_s")
+    S = smp.uncertain_samples_demo()
+    c1, c2, c3 = st.columns(3)
+    eps = c1.slider("ε", 0.0, 0.5, 0.1, 0.01, key="or_rb_s_e")
+    ntrain = c2.slider(tr("Scenarios used to fit", "سيناريوهات الملاءمة"), 20, len(S) - 10, 80,
+                       5, key="or_rb_s_n")
+    st.caption(tr(f"The remaining {len(S) - ntrain} scenarios are held out and never seen by the "
+                  "optimisation.",
+                  f"والـ{len(S) - ntrain} الباقية محجوزةٌ لا يراها التحسين."))
+    train, test = S[:int(ntrain)], S[int(ntrain):]
+    try:
+        r = rbt.saa(d["c"], train, d["b"], epsilon=max(float(eps), 1e-6), sense="max",
+                    names=d["names"], upper=d["upper"])
+    except (ValueError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    viol = float(np.mean([bool((test[k] @ r["x"] > np.asarray(d["b"], float) + 1e-7).any())
+                          for k in range(len(test))]))
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Objective", "الهدف"), f"{r['objective']:,.0f}")
+    m2.metric(tr("Satisfied in sample", "مُستوفىً في العينة"),
+              f"{r['satisfied']}/{len(train)}", delta=f"{r['rate']:.1%}", delta_color="off")
+    m3.metric(tr("Violated out of sample", "مُنتهَكٌ خارج العينة"), f"{viol:.1%}",
+              delta=tr("target was", "الهدف كان") + f" {eps:.0%}",
+              delta_color="inverse" if viol > eps + 1e-9 else "normal")
+    m4.metric(tr("big-M", "ثابت M"), f"{r['big_m']:,.0f}")
+    if viol > eps + 1e-9:
+        st.warning(tr(
+            f"The held-out violation rate is {viol:.1%} against the {eps:.0%} enforced in sample. "
+            "That gap is the optimistic bias, and it is the reason an in-sample rate should never "
+            "be reported as the risk — the solution was fitted to satisfy exactly those draws.",
+            f"معدل الانتهاك المحجوز {viol:.1%} في مقابل {eps:.0%} المفروضة في العينة. وتلك "
+            "الفجوة هي التحيّز التفاؤلي، وهي سبب ألّا يُعلَن معدل العينة خطراً أبداً — فالحلّ "
+            "لوئم على استيفاء تلك السحبات بالضبط."))
+    _table(_flat(r["solution"].round(3)))
+    _rb_saa_chart(r, test, np.asarray(d["b"], float))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("saa", module=rbr, tag="s", n_scenarios=len(train),
+                              satisfied=r["satisfied"], required=r["required"], rate=r["rate"],
+                              epsilon=max(float(eps), 1e-6), big_m=r["big_m"],
+                              objective=r["objective"], out_of_sample=viol)
+    _code(rbr.code("saa"), "or_rb_s_code")
+    _exports({tr("scenarios", "السيناريوهات"): r["table"],
+              tr("solution", "الحلّ"): r["solution"].round(4)}, "sample_average", "or_rb_s",
+             meth, refs, note, tr("Sample average", "متوسط العينة"))
+
+
+def _rb_saa_chart(r, test, b):
+    worst_in = r["table"]["worst margin"].to_numpy()
+    worst_out = np.array([float(np.min(b - test[k] @ r["x"])) for k in range(len(test))])
+    fig = go.Figure()
+    fig.add_histogram(x=worst_in, name=tr("fitted scenarios", "سيناريوهات الملاءمة"),
+                      marker_color=PAL[0], opacity=0.7, nbinsx=24)
+    fig.add_histogram(x=worst_out, name=tr("held out", "المحجوزة"), marker_color="#c0392b",
+                      opacity=0.7, nbinsx=24)
+    fig.add_vline(x=0.0, line=dict(color="#111", dash="dash"),
+                  annotation_text=tr("infeasible below this", "غير مجدٍ دون هذا"))
+    ch.style_academic(fig, tr("How much room is left in each scenario — and the held-out ones "
+                              "are the honest half",
+                              "كم تبقى من فسحةٍ في كل سيناريو — والمحجوزة هي النصف الصادق"),
+                      x_title=tr("smallest margin", "أصغر هامش"),
+                      y_title=tr("scenarios", "سيناريوهات"), rtl=is_ar())
+    fig.update_layout(barmode="overlay")
+    _chart(fig, "or_rb_s_fig", "saa")
+
+
+def _rb_fuzzy(guided):
+    if guided:
+        st.info(tr(
+            "A constraint written as a single number is almost never what anybody means. What is "
+            "meant is that one figure is comfortable, a larger one tolerable with complaint, and "
+            "a larger one still out of the question. A crisp programme cannot express that, so "
+            "the usual response is to pick a number and add a margin by hand — which hides the "
+            "judgement in a constant where nobody can argue with it. Zimmermann's formulation "
+            "puts the judgement in the model: each constraint gets a tolerance, its satisfaction "
+            "falls linearly across it, and the programme maximises the least satisfied. λ is what "
+            "comes back, and it is a degree of acceptability rather than a probability — λ = 0.8 "
+            "does not mean an 80% chance of anything.",
+            "القيد المكتوب رقماً واحداً لا يكاد يكون ما يعنيه أحد. فالمعنيّ أن رقماً مريح، وأكبر "
+            "منه مقبولٌ مع تذمّر، وأكبر منه مرفوضٌ أصلاً. ولا يستطيع البرنامج الحادّ التعبير عن "
+            "ذلك، فالرد المعتاد اختيار رقمٍ وإضافة هامشٍ يدوياً — فيُخفي الحكم في ثابتٍ لا يستطيع "
+            "أحد مجادلته. وصياغة زيمرمان تضع الحكم في النموذج: فلكل قيدٍ تفاوت، وينزل استيفاؤه "
+            "خطياً عبره، ويعظّم البرنامج أقلّها استيفاءً. وλ هي ما يعود، وهي درجة قبولٍ لا احتمال "
+            "— فλ = 0.8 لا تعني فرصةً بنسبة 80% لأي شيء."))
+    d = _rb_inputs("or_rb_f", with_tolerance=True)
+    t1, t2, t3 = st.tabs([tr("〰️ Soft constraints", "〰️ قيودٌ مرنة"),
+                          tr("🔺 Fuzzy coefficients", "🔺 معاملاتٌ ضبابية"),
+                          tr("🎚️ How much the tolerances matter",
+                             "🎚️ كم تهمّ التفاوتات")])
+    sheets, note, meth, refs = {}, [], "", []
+    with t1:
+        try:
+            r = fzz.soft(d["c"], d["A"], d["b"], d["tolerances"], sense="max",
+                         names=d["names"], rows=d["rows"], upper=d["upper"])
+        except (ValueError, TypeError) as ex_:
+            st.error(str(ex_))
+            r = None
+        if r is not None:
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("λ", f"{r['lambda']:.4f}")
+            m2.metric(tr("Objective", "الهدف"), f"{r['objective']:,.0f}")
+            m3.metric(tr("Crisp optimum (band's floor)", "الأمثل الحادّ (أرض النطاق)"),
+                      f"{r['z_lower']:,.0f}")
+            m4.metric(tr("Fully stretched (band's ceiling)", "ممدودٌ كاملاً (سقف النطاق)"),
+                      f"{r['z_upper']:,.0f}")
+            _table(_flat(r["table"].round(3)))
+            _rb_fuzzy_chart(r)
+            _table(_flat(r["solution"].round(3)))
+            for n_ in r["note"]:
+                st.info(n_)
+            note += r["note"]
+            sheets[tr("satisfaction", "الاستيفاء")] = r["table"].round(4)
+            worst = r["table"].loc[r["table"]["satisfaction"].idxmin()]
+            meth, refs = _methodology("soft", module=rbr, tag="f", lam=r["lambda"],
+                                      objective=r["objective"], z_lower=r["z_lower"],
+                                      z_upper=r["z_upper"],
+                                      obj_satisfaction=r["objective satisfaction"],
+                                      worst_constraint=str(worst["constraint"]),
+                                      worst_satisfaction=float(worst["satisfaction"]),
+                                      m=len(d["b"]))
+    with t2:
+        spread = st.slider(tr("Each coefficient is this fraction uncertain either way",
+                              "كل معامل غير مؤكدٍ بهذه النسبة في الجهتين"),
+                           0.02, 0.5, 0.15, 0.01, key="or_rb_f_sp")
+        A = np.asarray(d["A"], float)
+        b = np.asarray(d["b"], float)
+        certain = ~np.asarray(d["A_hat"], float).any(axis=1)
+        sp = A * float(spread)
+        sp[certain] = 0.0
+        bsp = b * float(spread)
+        bsp[certain] = 0.0
+        try:
+            ac = fzz.alpha_cuts(d["c"], A - sp, A, A + sp, b - bsp, b, b + bsp,
+                                alphas=np.linspace(0, 1, 6), sense="max", names=d["names"],
+                                rows=d["rows"], upper=d["upper"])
+            _table(_flat(ac["table"].round(2)))
+            _rb_alpha_chart(ac)
+            for n_ in ac["note"]:
+                st.info(n_)
+            note += ac["note"]
+            sheets[tr("alpha cuts", "قطوع ألفا")] = ac["table"].round(4)
+            t0 = ac["table"]
+            w0 = t0[np.isclose(t0["alpha"], 0.0)]
+            a1 = t0[np.isclose(t0["alpha"], 1.0)]
+            m2_, r2_ = _methodology("alphacuts", module=rbr, tag="a", crisp=ac["crisp"],
+                                    width0=float(w0["width"].iloc[0]) if len(w0) else None,
+                                    relative=100 * float(w0["width"].iloc[0])
+                                    / max(abs(ac["crisp"]), 1e-9) if len(w0) else None,
+                                    gap1=float(max(abs(a1["pessimistic"].iloc[0] - ac["crisp"]),
+                                                   abs(a1["optimistic"].iloc[0] - ac["crisp"])))
+                                    if len(a1) else None,
+                                    levels=len(t0),
+                                    infeasible=int((~t0["feasible both ends"]).sum()))
+            meth = (meth + "\n\n" + m2_) if meth else m2_
+            refs = list(refs) + [x for x in r2_ if x not in refs]
+        except (ValueError, TypeError) as ex_:
+            st.warning(str(ex_))
+    with t3:
+        try:
+            sw = fzz.tolerance_sweep(d["c"], d["A"], d["b"], d["tolerances"], sense="max",
+                                     rows=d["rows"], upper=d["upper"])
+            _table(_flat(sw["table"].round(4)))
+            _rb_sweep_chart(sw)
+            for n_ in sw["note"]:
+                st.info(n_)
+            note += sw["note"]
+            sheets[tr("tolerance sweep", "مسح التفاوت")] = sw["table"].round(5)
+            ok = sw["table"].dropna()
+            if len(ok) > 2:
+                sat = ok[ok["lambda"] > 0.999]
+                m3_, r3_ = _methodology("sweep", module=rbr, tag="w",
+                                        low=float(ok["objective"].iloc[0]),
+                                        high=float(ok["objective"].iloc[-1]),
+                                        steep=abs(float(ok["objective"].iloc[-1])
+                                                  - float(ok["objective"].iloc[0]))
+                                        > 0.05 * abs(float(ok["objective"].median())),
+                                        saturates_at=float(sat["tolerance ×"].iloc[0])
+                                        if len(sat) else None)
+                meth = (meth + "\n\n" + m3_) if meth else m3_
+                refs = list(refs) + [x for x in r3_ if x not in refs]
+        except (ValueError, TypeError) as ex_:
+            st.warning(str(ex_))
+    if not sheets:
+        return
+    txt = " ".join(note)
+    _insight(txt)
+    _code(rbr.code("soft"), "or_rb_f_code")
+    _exports(sheets, "fuzzy_programme", "or_rb_f", meth, refs, txt,
+             tr("Fuzzy programming", "البرمجة الضبابية"))
+
+
+def _rb_fuzzy_chart(r):
+    t = r["table"]
+    fig = go.Figure()
+    fig.add_bar(y=t["constraint"].astype(str), x=t["satisfaction"], orientation="h",
+                marker_color=[PAL[0] if v > r["lambda"] + 1e-9 else "#c0392b"
+                              for v in t["satisfaction"]],
+                name=tr("satisfaction", "الاستيفاء"))
+    fig.add_vline(x=float(r["lambda"]), line=dict(color="#111", dash="dash"),
+                  annotation_text="λ")
+    ch.style_academic(fig, tr("How satisfied each constraint is — λ is the worst of them, in red",
+                              "مدى استيفاء كل قيد — وλ أسوأها، بالأحمر"),
+                      x_title=tr("membership", "العضوية"), y_title="", rtl=is_ar())
+    fig.update_xaxes(range=[0, 1.02])
+    fig.update_layout(height=max(280, 60 * len(t)))
+    _chart(fig, "or_rb_f_fig", "fuzzy")
+
+
+def _rb_alpha_chart(ac):
+    t = ac["table"]
+    fig = go.Figure()
+    fig.add_scatter(x=t["alpha"], y=t["optimistic"], mode="lines+markers",
+                    name=tr("optimistic", "متفائل"), line=dict(color=PAL[0], width=2))
+    fig.add_scatter(x=t["alpha"], y=t["pessimistic"], mode="lines+markers",
+                    name=tr("pessimistic", "متشائم"), fill="tonexty",
+                    fillcolor="rgba(31,59,87,0.12)", line=dict(color="#c0392b", width=2))
+    if np.isfinite(ac["crisp"]):
+        fig.add_hline(y=float(ac["crisp"]), line=dict(color="#111", dash="dot"),
+                      annotation_text=tr("crisp optimum", "الأمثل الحادّ"))
+    ch.style_academic(fig, tr("The band narrows to the crisp optimum at α = 1 — which is the check",
+                              "يضيق النطاق إلى الأمثل الحادّ عند α = 1 — وذلك هو التحقق"),
+                      x_title="α", y_title=tr("objective", "الدالة الهدفية"), rtl=is_ar())
+    _chart(fig, "or_rb_a_fig", "alphacuts")
+
+
+def _rb_sweep_chart(sw):
+    t = sw["table"].dropna()
+    fig = go.Figure()
+    fig.add_scatter(x=t["tolerance ×"], y=t["objective"], mode="lines+markers",
+                    name=tr("objective", "الدالة الهدفية"), line=dict(color=PAL[0], width=2))
+    fig.add_scatter(x=t["tolerance ×"], y=t["lambda"], mode="lines+markers", name="λ",
+                    line=dict(color=PAL[2], width=2), yaxis="y2")
+    fig.update_layout(yaxis2=dict(title="λ", overlaying="y", side="right", showgrid=False,
+                                  range=[0, 1.02]))
+    ch.style_academic(fig, tr("Scaling every tolerance together", "تحجيم كل التفاوتات معاً"),
+                      x_title=tr("× the stated tolerances", "× التفاوتات المُعلَنة"),
+                      y_title=tr("objective", "الدالة الهدفية"), rtl=is_ar())
+    _chart(fig, "or_rb_w_fig", "sweep")
+
+
+def _rb_compare(guided):
+    if guided:
+        st.info(tr(
+            "Five approaches, each solved on its own terms, then every solution scored on the "
+            "same fresh realisations it never saw. That last step is what makes the table worth "
+            "anything: an approach that looks best in its own objective and turns out infeasible "
+            "a quarter of the time is not best, and nothing in the five optimisation outputs says "
+            "so. What the table cannot supply is the cost of infeasibility — what it actually "
+            "means to run short of water in August — and that is the number the decision turns "
+            "on. It belongs to the planner, and picking a default here would be worse than "
+            "leaving it blank.",
+            "خمسة مناهج، حُلّ كلٌّ منها بشرطه، ثم قُيّم كل حلٍّ على التحقيقات الجديدة نفسها التي "
+            "لم يرها. وتلك الخطوة الأخيرة هي ما يجعل للجدول قيمة: فمنهجٌ يبدو الأفضل في دالته "
+            "ويتبيّن أنه غير مجدٍ في ربع الحالات ليس الأفضل، ولا شيء في مُخرَجات التحسين الخمسة "
+            "يقول ذلك. والذي لا يستطيع الجدول تقديمه هو كلفة عدم الجدوى — ما يعنيه فعلاً نقص "
+            "المياه في أغسطس — وهو الرقم الذي يتوقف عليه القرار. وهو للمخطِّط، واختيار قيمةٍ "
+            "افتراضية هنا أسوأ من تركه فارغاً."))
+    d = _rb_inputs("or_rb_p")
+    try:
+        u = _rb_build(d)
+    except (ValueError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    c1, c2, c3 = st.columns(3)
+    nmax = max(int(np.count_nonzero(d["A_hat"], axis=1).max()), 1)
+    gamma = c1.slider("Γ", 0.0, float(nmax), min(2.0, float(nmax)), 0.25, key="or_rb_p_g")
+    omega = c2.slider("Ω", 0.1, 3.0, 1.0, 0.1, key="or_rb_p_o")
+    eps = c3.slider("ε", 0.01, 0.5, 0.1, 0.01, key="or_rb_p_e")
+    draws = st.select_slider(tr("Fresh realisations to test on", "تحقيقات جديدة للاختبار"),
+                             [500, 2000, 5000], value=2000, key="or_rb_p_d")
+    S = smp.uncertain_samples_demo()
+    try:
+        r = rbt.compare(u, samples=S, epsilon=float(eps), gamma=float(gamma),
+                        omega=float(omega), draws=int(draws))
+    except (ValueError, TypeError) as ex_:
+        st.error(str(ex_))
+        return
+    t = r["table"]
+    det = t[t["approach"] == "deterministic"].iloc[0]
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Deterministic objective", "الهدف الحتمي"), f"{det['objective']:,.0f}")
+    m2.metric(tr("…and it fails this often", "…ويخفق بهذا القدر"),
+              f"{det['violated %']:.1f}%", delta=tr("of realisations", "من التحقيقات"),
+              delta_color="off")
+    safe = t[(t["violated %"] <= 1e-9) & np.isfinite(t["objective"])]
+    if len(safe):
+        best = safe.loc[safe["objective"].idxmax()]
+        m3.metric(tr("Best that never fails", "أفضل ما لا يخفق"), str(best["approach"]),
+                  delta=f"−{abs(det['objective'] - best['objective']):,.0f}",
+                  delta_color="inverse")
+    _table(_flat(t.round(3)))
+    _rb_frontier_chart(t)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("compare", module=rbr, tag="p", draws=int(draws),
+                              det_obj=float(det["objective"]),
+                              det_viol=float(det["violated %"]),
+                              best_safe=str(best["approach"]) if len(safe) else None,
+                              best_safe_obj=float(best["objective"]) if len(safe) else None,
+                              price=abs(float(det["objective"]) - float(best["objective"]))
+                              if len(safe) else None,
+                              partial=int(((t["violated %"] > 1e-9)
+                                           & (t["violated %"] < det["violated %"])).sum()))
+    _code(rbr.code("compare"), "or_rb_p_code")
+    _exports({tr("comparison", "المقارنة"): t.round(4)}, "robust_comparison", "or_rb_p", meth,
+             refs, note, tr("Five approaches compared", "خمسة مناهج مقارنة"))
+
+
+def _rb_frontier_chart(t):
+    ok = t.dropna(subset=["objective", "violated %"])
+    fig = go.Figure()
+    fig.add_scatter(x=ok["violated %"], y=ok["objective"], mode="markers+text",
+                    text=ok["approach"].astype(str), textposition="top center",
+                    textfont=dict(size=10),
+                    marker=dict(size=15, color=[PAL[i % len(PAL)] for i in range(len(ok))]),
+                    name=tr("approaches", "المناهج"))
+    ch.style_academic(fig, tr("The frontier: more objective, more risk of infeasibility",
+                              "الجبهة: هدفٌ أكبر، وخطر عدم جدوى أكبر"),
+                      x_title=tr("violated % of realisations", "% التحقيقات المُنتهَكة"),
+                      y_title=tr("objective", "الدالة الهدفية"), rtl=is_ar())
+    _chart(fig, "or_rb_p_fig", "frontier")
+
+
+# ==========================================================
+# 19. metaheuristics & evolutionary optimisation
+# ==========================================================
+def _mh_page(guided):
+    sub = st.radio(tr("Step", "الخطوة"),
+                   ["bench", "single", "compare", "tune", "comb", "nsga"],
+                   horizontal=True, key="or_mh_sub",
+                   format_func=lambda s: {
+                       "bench": tr("🎯 The test suite", "🎯 مجموعة الاختبار"),
+                       "single": tr("🧬 Run an algorithm", "🧬 تشغيل خوارزمية"),
+                       "compare": tr("⚖️ Compare them", "⚖️ مقارنتها"),
+                       "tune": tr("🎚️ Tune a parameter", "🎚️ ضبط مُعامِل"),
+                       "comb": tr("🗺️ Against a proven optimum", "🗺️ أمام حلٍّ مُبرهَن"),
+                       "nsga": tr("🌈 Many objectives", "🌈 أهداف متعدّدة")}[s])
+    {"bench": _mh_bench, "single": _mh_single, "compare": _mh_compare, "tune": _mh_tune,
+     "comb": _mh_comb, "nsga": _mh_nsga}[sub](guided)
+
+
+_MH_PROBLEMS = ["sphere", "rosenbrock", "rastrigin", "ackley", "griewank", "schwefel",
+                "styblinski"]
+_MH_ALGS = ["genetic", "differential", "swarm", "annealing", "bee_colony", "grey_wolf",
+            "local_search"]
+_MH_ALG_LABEL = {
+    "genetic": ("🧬 Genetic algorithm", "🧬 خوارزمية جينية"),
+    "differential": ("🔀 Differential evolution", "🔀 تطوّر تفاضلي"),
+    "swarm": ("🐦 Particle swarm", "🐦 سرب جزيئات"),
+    "annealing": ("🌡️ Simulated annealing", "🌡️ تصليد محاكى"),
+    "bee_colony": ("🐝 Bee colony", "🐝 مستعمرة نحل"),
+    "grey_wolf": ("🐺 Grey wolf", "🐺 ذئب رمادي"),
+    "local_search": ("🔁 Iterated local search", "🔁 بحث محلّي مُكرَّر"),
+}
+
+
+def _mh_problem_pick(key, default="rastrigin"):
+    c1, c2 = st.columns([2, 1])
+    name = c1.selectbox(tr("Test function", "دالّة الاختبار"), _MH_PROBLEMS,
+                        index=_MH_PROBLEMS.index(default), key=f"{key}_p")
+    dim = c2.slider(tr("Variables", "المتغيّرات"), 2, 30, 10, key=f"{key}_d")
+    p = mhe.problem(name, int(dim))
+    st.caption(tr(f"Known optimum: {p['optimum']:,.4g}. "
+                  "Because it is known, the distance to it is a measurement.",
+                  f"الحلّ الأمثل المعلوم: {p['optimum']:,.4g}. "
+                  "ولأنه معلومٌ تكون المسافة إليه قياساً لا تقديراً."))
+    return p
+
+
+# ---------------------------------------------------------------- the suite itself
+def _mh_bench(guided):
+    if guided:
+        _teach(tr("Before any algorithm is judged, the yardstick is checked",
+                  "قبل الحكم على أي خوارزمية، يُفحَص المسطرة"),
+               tr("Every number on the pages that follow is a distance from a known optimum. So "
+                  "the first thing to verify is that those known optima are right: each function "
+                  "is evaluated at its own stated best point and the result compared with its "
+                  "stated best value. If they disagree, every comparison built on them is wrong "
+                  "and nothing in the output would say so. This page runs that check and shows "
+                  "the shape of each function, because the shape is what each one tests — a "
+                  "narrow curved valley and a field of local minima are different difficulties "
+                  "and an algorithm good at one may be poor at the other.",
+                  "كل رقمٍ في الصفحات التالية مسافةٌ من حلٍّ أمثل معلوم. فأول ما يجب التحقّق منه "
+                  "أن هذه الحلول المعلومة صحيحة: تُقيَّم كل دالّة عند أفضل موضعٍ مُعلَنٍ لها "
+                  "وتُقارن النتيجة بأفضل قيمةٍ مُعلَنة. فإن اختلفا كانت كل مقارنةٍ مبنيةٍ عليهما "
+                  "خاطئة ولا شيء في المُخرَج يقول ذلك. وهذه الصفحة تُجري ذلك الفحص وتُظهر شكل كل "
+                  "دالّة، لأن الشكل هو ما تختبره: وادٍ ضيّقٌ منحنٍ وحقلٌ من الدنيا المحلّية "
+                  "صعوبتان مختلفتان، وخوارزميةٌ بارعةٌ في إحداهما قد تَعجز في الأخرى."))
+    t = mhe.verify_suite()
+    worst = float(np.nanmax(np.abs(t["discrepancy"].astype(float))))
+    ok = worst < 1e-8
+    m1, m2 = st.columns(2)
+    m1.metric(tr("Functions checked", "دوالّ مفحوصة"), f"{len(t):,}")
+    m2.metric(tr("Worst discrepancy", "أسوأ فارق"), f"{worst:.2e}",
+              delta=tr("machine precision" if ok else "INVESTIGATE",
+                       "دقّة الآلة" if ok else "يجب الفحص"),
+              delta_color="off" if ok else "inverse")
+    _table(_flat(t))
+    _mh_landscape_chart()
+    notes = [tr(f"Each of the {len(t)} functions was evaluated at its own stated best point and "
+                f"the result compared with its stated best value. The worst discrepancy is "
+                f"{worst:.2e}, which is "
+                + ("floating-point noise, so the yardstick is sound."
+                   if ok else "too large to be rounding — the suite must not be used until it "
+                              "is explained."),
+                f"قُيّمت كلٌّ من الدوالّ الـ{len(t)} عند أفضل موضعٍ مُعلَنٍ لها وقُورنت النتيجة "
+                f"بأفضل قيمةٍ مُعلَنة. وأسوأ فارق {worst:.2e}، وهو "
+                + ("ضجيج تقريبٍ عشري، فالمسطرة سليمة."
+                   if ok else "أكبر من أن يكون تقريباً — ولا يجوز استخدام المجموعة حتى يُفسَّر.")),
+             tr("This check is cheap and it is the one that cannot be skipped: every distance "
+                "reported on the pages that follow is measured from these values, so an error "
+                "here would propagate into every comparison with nothing to signal it.",
+                "هذا الفحص رخيص وهو الذي لا يجوز تخطّيه: فكل مسافةٍ تُبلَّغ في الصفحات التالية "
+                "تُقاس من هذه القيم، فخطأٌ هنا ينتشر في كل مقارنةٍ دون ما يُنبِّه إليه.")]
+    for n_ in notes:
+        st.info(n_)
+    note = " ".join(notes)
+    _insight(note)
+    meth, refs = _methodology("bench", module=mhr, n=len(t), worst=worst)
+    _code(mhr.code("bench"), "or_mh_b_code")
+    _exports({tr("suite", "المجموعة"): t}, "benchmark_suite", "or_mh_b", meth, refs, note,
+             tr("The benchmark suite, verified", "مجموعة الاختبار مُتحقَّقاً منها"))
+
+
+def _mh_landscape_chart():
+    name = st.selectbox(tr("Show the shape of", "أظهر شكل"), _MH_PROBLEMS, index=2,
+                        key="or_mh_b_shape")
+    p = mhe.problem(name, 2)
+    lo, hi = float(np.atleast_1d(p["lo"])[0]), float(np.atleast_1d(p["hi"])[0])
+    g = np.linspace(lo, hi, 90)
+    X, Y = np.meshgrid(g, g)
+    Z = np.array([[p["fn"](np.array([x, y])) for x in g] for y in g])
+    fig = go.Figure(go.Contour(x=g, y=g, z=Z, colorscale="Viridis",
+                               contours=dict(showlines=False), colorbar=dict(title="f")))
+    fig.add_scatter(x=[float(p["argmin"][0])], y=[float(p["argmin"][1])], mode="markers",
+                    marker=dict(size=14, symbol="star", color="white",
+                                line=dict(width=1.5, color="black")),
+                    name=tr("known optimum", "الحلّ الأمثل"))
+    ch.style_academic(fig, tr(f"{name} in two variables — every basin is a trap",
+                              f"{name} بمتغيّرين — وكل حوضٍ مصيدة"),
+                      x_title="x₁", y_title="x₂", rtl=is_ar())
+    _chart(fig, "or_mh_b_fig", f"{name}_landscape")
+
+
+# ---------------------------------------------------------------- one algorithm, many runs
+def _mh_single(guided):
+    if guided:
+        _teach(tr("One run tells you almost nothing", "تشغيلةٌ واحدة لا تكاد تقول شيئاً"),
+               tr("These algorithms are random. Start one from a different seed and it finishes "
+                  "somewhere else. So the output of a single run is a draw from a distribution, "
+                  "and the best of twenty draws is partly a statistic about luck. Papers in this "
+                  "field very often report that best figure alone, which is the commonest fault "
+                  "in the literature. This page runs the algorithm many times and reports the "
+                  "whole distribution — best, median, worst, spread, and how often it actually "
+                  "reached the optimum — and it also shows you by how much a best-only report "
+                  "would have overstated the method.",
+                  "هذه الخوارزميات عشوائية. ابدأها ببذرةٍ مختلفة فتنتهي في مكانٍ آخر. فمُخرَج "
+                  "تشغيلةٍ واحدة سحبةٌ من توزيع، وأفضل عشرين سحبةً إحصاءةٌ للحظّ جزئياً. "
+                  "والأوراق في هذا الحقل تُبلِّغ كثيراً عن ذلك الأفضل وحده، وهو أشيع خطأ في "
+                  "هذا الأدب. وهذه الصفحة تُشغّل الخوارزمية مرّاتٍ كثيرة وتُبلِّغ عن التوزيع "
+                  "كاملاً — الأفضل والوسيط والأسوأ والتشتّت وكم مرّةً بلغت الحلّ الأمثل فعلاً — "
+                  "وتُظهر أيضاً مقدار ما كان الإبلاغ عن الأفضل وحده سيُبالِغ به."))
+    p = _mh_problem_pick("or_mh_s")
+    c1, c2, c3 = st.columns(3)
+    alg = c1.selectbox(tr("Algorithm", "الخوارزمية"), _MH_ALGS, index=1, key="or_mh_s_a",
+                       format_func=lambda a: tr(*_MH_ALG_LABEL[a]))
+    runs = c2.slider(tr("Independent runs", "تشغيلات مستقلّة"), 3, 30, 12, key="or_mh_s_r")
+    evals = c3.select_slider(tr("Evaluations per run", "تقييمات لكل تشغيلة"),
+                             [2000, 5000, 10000, 20000, 50000], value=10000, key="or_mh_s_e")
+    st.caption(tr("The budget is counted in function evaluations, not iterations — one "
+                  "iteration of a population method costs the whole population, so an "
+                  "iteration budget silently favours it.",
+                  "تُحسب الميزانية بتقييمات الدالّة لا بالتكرارات — فتكرارٌ واحد لخوارزميةٍ ذات "
+                  "مجتمعٍ يكلّف المجتمع كاملاً، فميزانيةُ التكرارات تُرجّحها خفيةً."))
+    r = mhe.multi_run(alg, p, runs=int(runs), budget=int(evals), seed=1)
+    s = r["table"].iloc[0]
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Best run", "أفضل تشغيلة"), f"{s['best']:,.4g}")
+    m2.metric(tr("Median — the headline", "الوسيط — الرقم المُعتبَر"), f"{s['median']:,.4g}",
+              delta=f"+{s['median'] - s['best']:,.3g}", delta_color="inverse")
+    m3.metric(tr("Worst run", "أسوأ تشغيلة"), f"{s['worst']:,.4g}")
+    m4.metric(tr("Reached the optimum", "بلغت الحلّ الأمثل"),
+              f"{float(r['reached']):.0f}%")
+    _table(_flat(r["table"]))
+    _mh_spread_chart(r, p)
+    _mh_band_chart(r)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("single", module=mhr, algorithm=alg, problem=str(p["name"]),
+                              runs=int(runs), evals=int(evals), best=float(s["best"]),
+                              median=float(s["median"]), worst=float(s["worst"]),
+                              sd=float(s["sd"]), hit=float(r["reached"]) / 100.0,
+                              optimum=float(p["optimum"]))
+    _code(mhr.code("single"), "or_mh_s_code")
+    _exports({tr("runs", "التشغيلات"): r["table"]}, "metaheuristic_runs", "or_mh_s", meth,
+             refs, note, tr("One algorithm, many runs", "خوارزمية واحدة، تشغيلات كثيرة"))
+
+
+def _mh_spread_chart(r, p):
+    vals = np.asarray(r["bests"], float)
+    fig = go.Figure()
+    fig.add_box(y=vals, name=tr("runs", "التشغيلات"), boxpoints="all", jitter=0.5,
+                pointpos=-1.7, marker=dict(color=PAL[0], size=7),
+                line=dict(color=PAL[0]))
+    fig.add_hline(y=float(p["optimum"]), line_dash="dash", line_color="green",
+                  annotation_text=tr("known optimum", "الحلّ الأمثل المعلوم"))
+    ch.style_academic(fig, tr("Every run, not just the best one",
+                              "كل تشغيلة، لا الأفضل وحدها"),
+                      y_title=tr("objective reached", "الهدف المُحقَّق"), rtl=is_ar())
+    _chart(fig, "or_mh_s_fig1", "run_spread")
+
+
+def _mh_band_chart(r):
+    """The envelope across runs, not one curve — the width of the band is the risk."""
+    b = r.get("band")
+    if b is None or len(b) == 0:
+        return
+    b = pd.DataFrame(b)
+    x = b["evaluation"].astype(float)
+    fig = go.Figure()
+    fig.add_scatter(x=x, y=b["worst"].astype(float), mode="lines", line=dict(width=0),
+                    showlegend=False, hoverinfo="skip")
+    fig.add_scatter(x=x, y=b["best"].astype(float), mode="lines", line=dict(width=0),
+                    fill="tonexty", fillcolor="rgba(120,120,160,0.20)",
+                    name=tr("best-to-worst run", "من الأفضل إلى الأسوأ"))
+    fig.add_scatter(x=x, y=b["median"].astype(float), mode="lines",
+                    line=dict(width=2.4, color=PAL[0]),
+                    name=tr("median run", "التشغيلة الوسيطة"))
+    ch.style_academic(fig, tr("Best-so-far across every run — the width of the band is what a "
+                              "single curve hides",
+                              "الأفضل-حتى-الآن على كل التشغيلات — وعرض النطاق هو ما يُخفيه "
+                              "منحنىً واحد"),
+                      x_title=tr("function evaluations", "تقييمات الدالّة"),
+                      y_title=tr("best so far", "الأفضل حتى الآن"), rtl=is_ar())
+    fig.update_yaxes(type="log")
+    _chart(fig, "or_mh_s_fig2", "convergence_band")
+
+
+# ---------------------------------------------------------------- comparison
+def _mh_compare(guided):
+    if guided:
+        _teach(tr("There is no best algorithm — only a better one for this problem",
+                  "لا توجد خوارزميةٌ أفضل — بل خوارزميةٌ أفضل لهذه المسألة"),
+               tr("The no-free-lunch theorem says that averaged over every possible objective "
+                  "function, all of these algorithms perform identically. That sounds abstract "
+                  "until you run a panel like this one and watch different algorithms win on "
+                  "different functions. So a claim that one method is best is really a claim "
+                  "about a class of problem, and it holds only for the budget and the parameter "
+                  "settings it was measured at. Two rules make the table honest: every algorithm "
+                  "gets the same number of function evaluations, and the summary is a mean rank "
+                  "rather than a mean objective — because objectives on different functions are "
+                  "not on a common scale and averaging them just measures whichever function is "
+                  "largest.",
+                  "تقول مبرهنة انعدام الغداء المجاني إن المتوسّط على كل دالّةٍ هدفية ممكنة يجعل "
+                  "كل هذه الخوارزميات متساوية الأداء. ويبدو ذلك مجرّداً حتى تُشغّل لوحةً كهذه "
+                  "فترى خوارزمياتٍ مختلفة تتصدّر دوالَّ مختلفة. فالقول إن طريقةً ما هي الأفضل "
+                  "هو في الحقيقة قولٌ عن صنفٍ من المسائل، ولا يصحّ إلا عند الميزانية "
+                  "والمُعامِلات التي قيس عندها. وقاعدتان تجعلان الجدول أميناً: تساوي عدد "
+                  "تقييمات الدالّة للجميع، وأن يكون الملخّص رُتبةً متوسّطة لا قيمةً متوسّطة — "
+                  "لأن القيم على دوالٍّ مختلفة ليست على مقياسٍ واحد فمتوسّطها يقيس أكبرها "
+                  "مقياساً وحده."))
+    c1, c2 = st.columns(2)
+    algs = c1.multiselect(tr("Algorithms", "الخوارزميات"), _MH_ALGS,
+                          default=["genetic", "differential", "swarm", "annealing"],
+                          key="or_mh_c_a", format_func=lambda a: tr(*_MH_ALG_LABEL[a]))
+    probs = c2.multiselect(tr("Test functions", "دوالّ الاختبار"), _MH_PROBLEMS,
+                           default=["sphere", "rosenbrock", "rastrigin", "ackley"],
+                           key="or_mh_c_p")
+    c3, c4, c5 = st.columns(3)
+    dim = c3.slider(tr("Variables", "المتغيّرات"), 2, 20, 5, key="or_mh_c_d")
+    runs = c4.slider(tr("Runs each", "تشغيلات لكل"), 3, 15, 5, key="or_mh_c_r")
+    evals = c5.select_slider(tr("Evaluations each", "تقييمات لكل"),
+                             [2000, 4000, 8000, 16000], value=4000, key="or_mh_c_e")
+    if len(algs) < 2 or len(probs) < 1:
+        st.warning(tr("Pick at least two algorithms and one function.",
+                      "اختر خوارزميتين على الأقل ودالّةً واحدة."))
+        return
+    r = mhe.compare(algs, probs, runs=int(runs), budget=int(evals), dim=int(dim), seed=1)
+    t = r["table"]
+    ranks = (t.groupby("algorithm")["rank on this problem"].mean()
+             .sort_values().rename(tr("mean rank", "الرُّتبة المتوسّطة")))
+    winners = int(r["wins"]["algorithm"].nunique()) if len(r["wins"]) else 0
+    m1, m2 = st.columns(2)
+    m1.metric(tr("Best mean rank", "أفضل رُتبةٍ متوسّطة"), str(ranks.index[0]),
+              delta=f"{float(ranks.iloc[0]):.2f}", delta_color="off")
+    m2.metric(tr("Algorithms winning ≥1 function", "خوارزميات تصدّرت دالّةً أو أكثر"),
+              f"{winners:,}",
+              delta=tr("no free lunch, measured", "انعدام الغداء المجاني، مقيساً"),
+              delta_color="off")
+    _table(_flat(r["table"]))
+    _mh_rank_chart(r)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("compare", module=mhr, algorithms=len(algs), problems=len(probs),
+                              runs=int(runs), evals=int(evals), winner=str(ranks.index[0]),
+                              winners=winners)
+    _code(mhr.code("compare"), "or_mh_c_code")
+    _exports({tr("runs", "التشغيلات"): t, tr("ranks", "الرُّتب"): ranks.reset_index(),
+              tr("winners", "المتصدّرون"): r["wins"]},
+             "algorithm_comparison", "or_mh_c", meth, refs, note,
+             tr("Algorithms compared on one budget", "خوارزميات مقارنة على ميزانيةٍ واحدة"))
+
+
+def _mh_rank_chart(r):
+    t = r["table"]
+    fig = go.Figure()
+    for i, pr in enumerate(sorted(t["problem"].astype(str).unique())):
+        sl = t[t["problem"].astype(str) == pr]
+        fig.add_bar(x=sl["algorithm"].astype(str),
+                    y=sl["rank on this problem"].astype(float), name=str(pr),
+                    marker_color=PAL[i % len(PAL)])
+    ch.style_academic(fig, tr("Rank on each function — a short bar is a good rank",
+                              "الرُّتبة على كل دالّة — والعمود القصير رُتبةٌ جيّدة"),
+                      x_title=tr("algorithm", "الخوارزمية"),
+                      y_title=tr("rank (1 = best)", "الرُّتبة (١ = الأفضل)"), rtl=is_ar())
+    fig.update_layout(barmode="group")
+    _chart(fig, "or_mh_c_fig", "ranks")
+
+
+# ---------------------------------------------------------------- tuning
+def _mh_tune(guided):
+    if guided:
+        _teach(tr("A difference smaller than the noise is not a difference",
+                  "فارقٌ أصغر من الضجيج ليس فارقاً"),
+               tr("Tuning a parameter means running the algorithm at several settings and "
+                  "picking the best. The trap is that each setting's result is itself a random "
+                  "draw, so with one run per setting you will reliably 'discover' a best value "
+                  "that is simply the luckiest draw. This page replicates every setting and puts "
+                  "the run-to-run spread next to the between-setting spread, so you can see "
+                  "whether the parameter matters at all. A parameter that turns out to be "
+                  "insensitive over the range you care about is a useful finding, not a failed "
+                  "experiment — it is one fewer thing to justify.",
+                  "ضبط المُعامِل يعني تشغيل الخوارزمية عند عدّة قيمٍ واختيار الأفضل. والمصيدة أن "
+                  "نتيجة كل قيمةٍ هي نفسها سحبةٌ عشوائية، فبتشغيلةٍ واحدة لكل قيمة ستكتشف دائماً "
+                  "«أفضل قيمة» هي في الحقيقة أوفر السحبات حظّاً. وهذه الصفحة تُكرّر كل قيمة "
+                  "وتضع تشتّت التشغيلات جوار تشتّت القيم، فترى هل للمُعامِل أثرٌ أصلاً. "
+                  "والمُعامِل الذي يتبيّن أنه غير حسّاسٍ على المدى المُهمّ نتيجةٌ نافعة لا تجربةٌ "
+                  "فاشلة — فهو أمرٌ أقلّ يحتاج تبريراً."))
+    p = _mh_problem_pick("or_mh_t")
+    c1, c2 = st.columns(2)
+    alg = c1.selectbox(tr("Algorithm", "الخوارزمية"), _MH_ALGS, index=1, key="or_mh_t_a",
+                       format_func=lambda a: tr(*_MH_ALG_LABEL[a]))
+    opts = mhe.tunable(alg)
+    if not opts:
+        st.warning(tr("That algorithm exposes no parameter to sweep here.",
+                      "هذه الخوارزمية لا تعرض مُعامِلاً للفحص هنا."))
+        return
+    par = c2.selectbox(tr("Parameter", "المُعامِل"), list(opts), key="or_mh_t_pm")
+    lo, hi, dflt = opts[par]
+    c3, c4, c5 = st.columns(3)
+    a = c3.number_input(tr("From", "من"), value=float(lo), key="or_mh_t_lo")
+    b = c4.number_input(tr("To", "إلى"), value=float(hi), key="or_mh_t_hi")
+    k = c5.slider(tr("Settings", "عدد القيم"), 3, 8, 5, key="or_mh_t_k")
+    c6, c7 = st.columns(2)
+    reps = c6.slider(tr("Replications each", "تكرارات لكل قيمة"), 3, 15, 5, key="or_mh_t_r")
+    evals = c7.select_slider(tr("Evaluations each", "تقييمات لكل"), [2000, 5000, 10000],
+                             value=5000, key="or_mh_t_e")
+    values = [float(x) for x in np.linspace(float(a), float(b), int(k))]
+    r = mhe.tune(alg, p, {par: values}, runs=int(reps), budget=int(evals), seed=1)
+    t = r["table"]
+    med = t["median"].astype(float)
+    spread = float(med.max() - med.min())
+    noise = float(t["sd"].astype(float).median())
+    best_at = float(r["best"][par])
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Best setting", "أفضل قيمة"), f"{best_at:,.4g}",
+              delta=f"{tr('median', 'الوسيط')} {float(r['best']['median']):,.4g}",
+              delta_color="off")
+    m2.metric(tr("Range across settings", "المدى بين القيم"), f"{spread:,.4g}")
+    m3.metric(tr("Typical run-to-run sd", "الانحراف المعتاد بين التشغيلات"), f"{noise:,.4g}",
+              delta=tr("parameter matters" if spread > 2 * noise else "within noise",
+                       "للمُعامِل أثر" if spread > 2 * noise else "داخل الضجيج"),
+              delta_color="off")
+    _table(_flat(t))
+    _mh_tune_chart(t, par)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("tune", module=mhr, parameter=str(par), values=int(k),
+                              reps=int(reps), best=f"{best_at:,.4g}", spread=spread)
+    _code(mhr.code("tune"), "or_mh_t_code")
+    _exports({tr("sweep", "الفحص"): t}, "parameter_tuning", "or_mh_t", meth, refs, note,
+             tr("A parameter swept with replication", "مُعامِل مفحوص بالتكرار"))
+
+
+def _mh_tune_chart(t, par):
+    x = t[par].astype(float)
+    fig = go.Figure()
+    fig.add_scatter(x=x, y=t["worst"].astype(float), mode="lines", line=dict(width=0),
+                    showlegend=False, hoverinfo="skip")
+    fig.add_scatter(x=x, y=t["best"].astype(float), mode="lines", line=dict(width=0),
+                    fill="tonexty", fillcolor="rgba(120,120,160,0.18)",
+                    name=tr("best-to-worst run", "من الأفضل إلى الأسوأ"))
+    fig.add_scatter(x=x, y=t["median"].astype(float), mode="lines+markers",
+                    line=dict(width=2.4, color=PAL[0]), marker=dict(size=9),
+                    name=tr("median", "الوسيط"))
+    ch.style_academic(fig, tr("The band is the run-to-run spread — a line that stays inside it "
+                              "is not a real effect",
+                              "النطاق هو تشتّت التشغيلات — وخطٌّ يبقى داخله ليس أثراً حقيقياً"),
+                      x_title=str(par), y_title=tr("objective", "الهدف"), rtl=is_ar())
+    _chart(fig, "or_mh_t_fig", "tuning")
+
+
+# ---------------------------------------------------------------- against a proven optimum
+def _mh_comb(guided):
+    if guided:
+        _teach(tr("Calibrate the heuristic where the answer is known",
+                  "عاير الخوارزمية حيث الجواب معلوم"),
+               tr("On a real routing or packing problem nobody knows the optimum, which is why a "
+                  "heuristic is being used at all — and that is exactly why its quality cannot "
+                  "be read off its own output. The way out is to run it on instances small "
+                  "enough to solve exactly, where the optimum is proven, and measure the gap "
+                  "there. That gives a calibration you can carry to the large instances. One "
+                  "thing to watch for: a gap that comes out negative means the heuristic beat a "
+                  "proven optimum, which is impossible — so one of the two is wrong and it must "
+                  "be investigated rather than reported as a triumph.",
+                  "في مسألة توجيهٍ أو تعبئةٍ حقيقية لا يعرف أحدٌ الحلّ الأمثل، ولهذا تُستخدم "
+                  "الخوارزمية التقريبية أصلاً — ولهذا بالضبط لا يمكن قراءة جودتها من مُخرَجها. "
+                  "والمخرج أن تُشغَّل على حالاتٍ صغيرةٍ بما يكفي لحلّها بالضبط، حيث يكون الحلّ "
+                  "الأمثل مُبرهَناً، وتُقاس الفجوة هناك. فيكون ذلك معايرةً تُحمل إلى الحالات "
+                  "الكبيرة. وأمرٌ يجب الحذر منه: فجوةٌ تخرج سالبةً تعني أن التقريبية تغلّبت على "
+                  "حلٍّ مُبرهَن، وهذا مستحيل — فأحدهما خاطئ، ويجب الفحص لا الإبلاغ عن انتصار."))
+    kind = st.radio(tr("Problem", "المسألة"), ["ant", "tabu", "knapsack"], horizontal=True,
+                    key="or_mh_k_k", format_func=lambda k: {
+                        "ant": tr("🐜 Routing — ant colony", "🐜 التوجيه — مستعمرة النمل"),
+                        "tabu": tr("🚫 Routing — tabu search", "🚫 التوجيه — البحث المحرّم"),
+                        "knapsack": tr("🎒 Knapsack — binary GA",
+                                       "🎒 حقيبة الظهر — جينية ثنائية")}[k])
+    c1, c2, c3 = st.columns(3)
+    if kind == "knapsack":
+        n = c1.slider(tr("Items", "البنود"), 8, 24, 16, key="or_mh_k_n")
+    else:
+        n = c1.slider(tr("Cities", "المدن"), 6, 10, 9, key="or_mh_k_n")
+        st.caption(tr("Capped at ten because the exact comparison enumerates every tour — that "
+                      "is the price of a proven optimum.",
+                      "محدودٌ بعشرٍ لأن المقارنة الدقيقة تَعدّ كل المسارات — وذلك ثمن حلٍّ "
+                      "مُبرهَن."))
+    cases = c2.slider(tr("Instances", "الحالات"), 3, 24, 12, key="or_mh_k_c")
+    evals = c3.select_slider(tr("Evaluations each", "تقييمات لكل"), [2000, 5000, 10000],
+                             value=5000, key="or_mh_k_e")
+    r = mhe.against_exact(kind, n=int(n), cases=int(cases), budget=int(evals), seed=1)
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Reached the proven optimum", "بلغت الحلّ المُبرهَن"),
+              f"{r['optimal']}/{r['cases']}")
+    m2.metric(tr("Worst gap", "أسوأ فجوة"), f"{r['worst gap']:.2%}")
+    m3.metric(tr("Most negative gap", "أكثر فجوةٍ سلبية"), f"{r['min gap']:.2e}",
+              delta=tr("floating point only" if r["min gap"] > -1e-9 else "INVESTIGATE",
+                       "خطأ تقريب فقط" if r["min gap"] > -1e-9 else "يجب الفحص"),
+              delta_color="off" if r["min gap"] > -1e-9 else "inverse")
+    _table(_flat(r["table"]))
+    _mh_gap_chart(r)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("combinatorial", module=mhr, kind=kind, n=int(n),
+                              cases=int(r["cases"]), optimal=int(r["optimal"]),
+                              gap=float(r["worst gap"]), tag=kind)
+    _code(mhr.code("combinatorial"), "or_mh_k_code")
+    _exports({tr("instances", "الحالات"): r["table"]}, "heuristic_vs_exact", "or_mh_k", meth,
+             refs, note, tr("Heuristic against a proven optimum",
+                            "تقريبيةٌ أمام حلٍّ مُبرهَن"))
+
+
+def _mh_gap_chart(r):
+    t = r["table"]
+    fig = go.Figure()
+    fig.add_bar(x=list(range(1, len(t) + 1)), y=t["gap %"].astype(float),
+                marker_color=[PAL[0] if g <= 1e-9 else PAL[3]
+                              for g in t["gap %"].astype(float)],
+                name=tr("gap", "الفجوة"))
+    fig.add_hline(y=0, line_color="green",
+                  annotation_text=tr("the proven optimum", "الحلّ المُبرهَن"))
+    ch.style_academic(fig, tr("Distance from the proven optimum, instance by instance",
+                              "المسافة عن الحلّ المُبرهَن، حالةً حالة"),
+                      x_title=tr("instance", "الحالة"), y_title="gap %", rtl=is_ar())
+    _chart(fig, "or_mh_k_fig", "exact_gap")
+
+
+# ---------------------------------------------------------------- many objectives
+def _mh_nsga(guided):
+    if guided:
+        _teach(tr("With two objectives there is no single best answer",
+                  "بهدفين لا يوجد جوابٌ واحد أفضل"),
+               tr("Maximise profit and minimise water use and you will not get one plan — you "
+                  "get a set of plans, each of which gives up some profit to save some water, "
+                  "and no amount of mathematics can rank them against each other. That set is "
+                  "the Pareto front, and NSGA-II approximates it. Choosing a point on it is the "
+                  "decision-maker's judgement, not the algorithm's output.\n\nThe hard part is "
+                  "knowing whether the front you are looking at is any good. A badly converged "
+                  "front looks entirely plausible on a chart. So this page measures the distance "
+                  "to the true front and then — the step that is almost never taken — divides it "
+                  "by the smallest distance any front of this size could possibly achieve. A "
+                  "ratio near one is converged; a ratio of ninety is not, however convincing the "
+                  "picture.",
+                  "عظِّم الربح وقلِّل استخدام المياه فلن تحصل على خطةٍ واحدة — بل على مجموعة "
+                  "خطط، كلٌّ منها تتنازل عن بعض الربح لتوفّر بعض المياه، ولا رياضيات تُرتّبها "
+                  "بعضها على بعض. وتلك المجموعة هي جبهة باريتو، وNSGA-II يُقرّبها. واختيار نقطةٍ "
+                  "عليها حكمُ صاحب القرار لا مُخرَج الخوارزمية.\n\nوالصعب هو معرفة هل الجبهة "
+                  "التي تنظر إليها جيّدة. فالجبهة سيّئة التقارب تبدو معقولةً تماماً على رسم. "
+                  "ولذلك تقيس هذه الصفحة المسافة إلى الجبهة الحقيقية ثم — وهي الخطوة التي لا "
+                  "تكاد تُتَّخذ — تقسمها على أصغر مسافةٍ يمكن لجبهةٍ بهذا الحجم أن تبلغها "
+                  "أصلاً. فالنسبة القريبة من واحدٍ متقاربة، والنسبة تسعون ليست كذلك، مهما كانت "
+                  "الصورة مُقنِعة."))
+    c1, c2 = st.columns([2, 1])
+    name = c1.selectbox(tr("Problem", "المسألة"), list(moa.MOP), index=0, key="or_mh_n_p")
+    dim = c2.slider(tr("Variables", "المتغيّرات"), 2, 30, 30, key="or_mh_n_d")
+    c3, c4, c5 = st.columns(3)
+    pop = c3.select_slider(tr("Population", "المجتمع"), [40, 60, 100, 160], value=100,
+                           key="or_mh_n_pop")
+    gens = c4.select_slider(tr("Generations", "الأجيال"), [100, 250, 500, 1000], value=500,
+                            key="or_mh_n_g")
+    eta = c5.slider(tr("Crossover index η", "مُعامِل التهجين η"), 2, 30, 15, key="or_mh_n_e")
+    p = moa.mop(name, int(dim))
+    r = moa.nsga2(p, pop=int(pop), generations=int(gens), eta_c=float(eta), seed=1,
+                  track_every=max(int(gens) // 5, 1))
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(tr("Front size", "حجم الجبهة"), f"{len(r['front']):,}")
+    m2.metric("IGD", f"{r['igd']:.5f}")
+    ratio = r.get("igd ratio", float("nan"))
+    m3.metric(tr("…against its floor", "…بالنسبة لأرضيتها"),
+              f"{ratio:.1f}×" if np.isfinite(ratio) else "—",
+              delta=tr("converged" if ratio < 2 else "close" if ratio < 5 else "NOT converged",
+                       "متقاربة" if ratio < 2 else "قريبة" if ratio < 5 else "غير متقاربة")
+              if np.isfinite(ratio) else None,
+              delta_color="off" if (np.isfinite(ratio) and ratio < 5) else "inverse")
+    m4.metric(tr("Hypervolume", "الحجم المُهيمَن"), f"{r['hypervolume']:,.4f}")
+    _mh_front_chart(r, p)
+    _mh_igd_chart(r)
+    _table(_flat(r["table"].head(40)))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("nsga2", module=mhr, problem=str(name), pop=int(pop),
+                              generations=int(gens), evals=int(pop) * int(gens),
+                              size=len(r["front"]), tag="n")
+    _methodology("front", module=mhr, igd=float(r["igd"]), floor=float(r.get("igd floor",
+                 float("nan"))), ratio=float(ratio), hv=float(r["hypervolume"]),
+                 spread=float(r["spread"]), still=float(r.get("still falling", float("nan"))),
+                 pop=int(pop), tag="q")
+    _code(mhr.code("nsga2"), "or_mh_n_code")
+    _exports({tr("front", "الجبهة"): r["table"].round(5)}, "pareto_front", "or_mh_n", meth,
+             refs, note, tr("A Pareto front and its quality", "جبهة باريتو وجودتها"))
+
+
+def _mh_front_chart(r, p):
+    F = np.asarray(r["front"], float)
+    truth = np.asarray(p.get("front"), float)
+    fig = go.Figure()
+    if truth is not None and truth.size and truth.shape[1] == 2:
+        o = np.argsort(truth[:, 0])
+        fig.add_scatter(x=truth[o, 0], y=truth[o, 1], mode="lines",
+                        line=dict(width=2, dash="dash", color="rgba(90,90,90,0.75)"),
+                        name=tr("true front (analytic)", "الجبهة الحقيقية (تحليلية)"))
+    if F.shape[1] == 2:
+        fig.add_scatter(x=F[:, 0], y=F[:, 1], mode="markers",
+                        marker=dict(size=8, color=PAL[0]),
+                        name=tr("approximation", "التقريب"))
+        ch.style_academic(fig, tr("The front, against the truth it is approximating",
+                                  "الجبهة أمام الحقيقة التي تُقرّبها"),
+                          x_title="f₁", y_title="f₂", rtl=is_ar())
+    else:
+        fig = go.Figure(go.Scatter3d(x=F[:, 0], y=F[:, 1], z=F[:, 2], mode="markers",
+                                     marker=dict(size=4, color=PAL[0])))
+        fig.update_layout(title=tr("The front in three objectives",
+                                   "الجبهة في ثلاثة أهداف"), height=520)
+    _chart(fig, "or_mh_n_fig1", "pareto_front")
+
+
+def _mh_igd_chart(r):
+    h = r.get("history")
+    if h is None or len(h) == 0:
+        return
+    h = pd.DataFrame(h)
+    if "IGD" not in h.columns:
+        return
+    floor = float(r.get("igd floor", float("nan")))
+    fig = go.Figure()
+    fig.add_scatter(x=h[h.columns[0]].astype(float), y=h["IGD"].astype(float),
+                    mode="lines+markers", line=dict(width=2.4, color=PAL[0]),
+                    name="IGD")
+    if np.isfinite(floor) and floor > 0:
+        fig.add_hline(y=floor, line_dash="dash", line_color="green",
+                      annotation_text=tr("the floor — a perfect front of this size",
+                                         "الأرضية — جبهةٌ مثاليةٌ بهذا الحجم"))
+    ch.style_academic(fig, tr("Distance to the true front, and the floor it cannot go below",
+                              "المسافة إلى الجبهة الحقيقية، والأرضية التي لا تنزل عنها"),
+                      x_title=tr("generation", "الجيل"), y_title="IGD", rtl=is_ar())
+    fig.update_yaxes(type="log")
+    _chart(fig, "or_mh_n_fig2", "igd_history")
+
+
+# ==========================================================
+# 20. AI-driven operations research
+# ==========================================================
+def _ai_page(guided):
+    sub = st.radio(tr("Step", "الخطوة"),
+                   ["bayes", "surrogate", "spo", "solver", "constraints"],
+                   horizontal=True, key="or_ai_sub",
+                   format_func=lambda s: {
+                       "bayes": tr("🎯 Expensive evaluations", "🎯 تقييماتٌ مُكلِّفة"),
+                       "surrogate": tr("🪞 Surrogate models", "🪞 نماذج بديلة"),
+                       "spo": tr("🔗 Forecast for the decision", "🔗 تنبُّؤٌ من أجل القرار"),
+                       "solver": tr("🌿 Learning inside the solver", "🌿 التعلّم داخل الحلّ"),
+                       "constraints": tr("📏 Learned constraints", "📏 قيودٌ متعلَّمة")}[s])
+    {"bayes": _ai_bayes, "surrogate": _ai_surrogate, "spo": _ai_spo, "solver": _ai_solver,
+     "constraints": _ai_constraints}[sub](guided)
+
+
+# ---------------------------------------------------------------- Bayesian optimisation
+def _ai_bayes(guided):
+    if guided:
+        _teach(tr("When an evaluation costs a season, thirty of them is the whole budget",
+                  "حين يُكلِّف التقييم موسماً، تكون ثلاثون تقييماً هي الميزانية كلّها"),
+               tr("The algorithms on the previous page assume evaluations are nearly free: "
+                  "twenty thousand of them is a few seconds of arithmetic. That assumption "
+                  "fails for most problems an economist actually meets — a simulation that "
+                  "takes a minute a run, a field trial that takes a season, a survey that costs "
+                  "money. At a budget of thirty, a genetic algorithm has barely finished "
+                  "initialising.\n\nWhat changes is that it becomes worth spending real "
+                  "computation deciding where to look next. A model is fitted to what has been "
+                  "seen and the next point maximises something the model can compute. The model "
+                  "is wrong, of course; the point is that a wrong model consulted carefully "
+                  "still beats a guess when guesses are scarce. Measured on this platform's own "
+                  "benchmark suite at forty evaluations, this method had the best median on all "
+                  "six functions — and it costs twenty-five seconds a run where differential "
+                  "evolution costs milliseconds, so it wins per evaluation and loses per second.",
+                  "خوارزميات الصفحة السابقة تفترض أن التقييم شبه مجاني: عشرون ألف تقييمٍ ثوانٍ "
+                  "من الحساب. ويسقط هذا الافتراض في معظم ما يلقاه الاقتصادي فعلاً — محاكاةٌ "
+                  "تستغرق دقيقةً للتشغيلة، أو تجربةٌ حقلية تستغرق موسماً، أو مسحٌ يُكلِّف "
+                  "مالاً. وبميزانية ثلاثين تقييماً تكون الخوارزمية الجينية قد فرغت من التهيئة "
+                  "فقط.\n\nوالذي يتغيّر أن إنفاق حسابٍ حقيقيٍّ على اختيار الموضع التالي يصير "
+                  "مُجزياً. فيُقدَّر نموذجٌ على ما رُئي، ويُختار الموضع التالي بتعظيم ما "
+                  "يستطيع النموذج حسابه. والنموذج خاطئٌ بالطبع؛ والمقصود أن نموذجاً خاطئاً "
+                  "يُستشار بعناية يتفوّق على التخمين حين تكون التخمينات شحيحة. وقياساً على "
+                  "مجموعة الاختبار نفسها عند أربعين تقييماً، كان لهذه الطريقة أفضل وسيطٍ على "
+                  "الدوالّ الستّ كلّها — وكلفتها 25 ثانيةً للتشغيلة حيث يكلّف التطوّر التفاضلي "
+                  "أجزاءً من الثانية، فهي تفوز بالتقييم وتخسر بالثانية."))
+    p = _mh_problem_pick("or_ai_b", default="ackley")
+    c1, c2, c3 = st.columns(3)
+    budget = c1.select_slider(tr("Evaluations in total", "التقييمات كلّها"),
+                              [20, 30, 40, 60, 80], value=40, key="or_ai_b_n")
+    acq = c2.selectbox(tr("Acquisition", "دالّة الاكتساب"), ["ei", "pi", "lcb"],
+                       key="or_ai_b_a", format_func=lambda a: {
+                           "ei": tr("Expected improvement", "التحسّن المتوقَّع"),
+                           "pi": tr("Probability of improvement", "احتمال التحسّن"),
+                           "lcb": tr("Lower confidence bound", "الحدّ الأدنى للثقة")}[a])
+    ker = c3.selectbox(tr("Kernel", "النواة"), ["matern52", "matern32", "rbf"],
+                       key="or_ai_b_k")
+    r = aio.bayesopt(p, budget=int(budget), kind=acq, kernel_kind=ker, seed=1)
+    d = r["design"]
+    n0 = int((d["stage"] == "initial").sum())
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Best found", "أفضل ما وُجد"), f"{r['best']:,.5g}",
+              delta=f"{r['best'] - float(p['optimum']):+,.4g} "
+                    + tr("from the known optimum", "عن الحلّ الأمثل"), delta_color="off")
+    m2.metric(tr("Spent on the design", "أُنفق على التصميم"),
+              f"{n0}/{int(budget)}", delta=f"{n0 / int(budget):.0%}",
+              delta_color="inverse" if n0 / int(budget) > 0.5 else "off")
+    gain = float(d.loc[d["stage"] == "initial", "f"].min() - d["f"].min())
+    m3.metric(tr("The modelling bought", "ما اشترته النمذجة"), f"{gain:,.5g}",
+              delta=tr("improvement on the design", "تحسُّنٌ على التصميم"), delta_color="off")
+    _ai_bayes_chart(d, p)
+    if int(np.atleast_1d(p["lo"]).size) == 2:
+        _ai_posterior_chart(p, d)
+    _table(_flat(d.round(6)))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("bayes", module=aior, budget=int(budget), initial=n0,
+                              acquisition=acq, kernel=ker, best=float(r["best"]), gain=gain,
+                              evaluations=int(r["evaluations"]))
+    _code(aior.code("bayes"), "or_ai_b_code")
+    _exports({tr("design", "التصميم"): d.round(6)}, "bayesian_optimisation", "or_ai_b", meth,
+             refs, note, tr("Optimisation on a small budget", "تحسينٌ بميزانيةٍ صغيرة"))
+
+
+def _ai_bayes_chart(d, p):
+    fig = go.Figure()
+    for stage, col, sym in (("initial", PAL[2], "square"), ("model-chosen", PAL[0], "circle")):
+        sl = d[d["stage"] == stage]
+        fig.add_scatter(x=sl.index + 1, y=sl["f"].astype(float), mode="markers",
+                        marker=dict(size=9, color=col, symbol=sym),
+                        name=tr(stage, "التصميم الابتدائي" if stage == "initial"
+                                else "اختارها النموذج"))
+    fig.add_scatter(x=d.index + 1, y=d["best so far"].astype(float), mode="lines",
+                    line=dict(width=2.4, color=PAL[1]),
+                    name=tr("best so far", "الأفضل حتى الآن"))
+    fig.add_hline(y=float(p["optimum"]), line_dash="dash", line_color="green",
+                  annotation_text=tr("known optimum", "الحلّ الأمثل المعلوم"))
+    ch.style_academic(fig, tr("Every evaluation spent, and what it bought",
+                              "كل تقييمٍ أُنفق، وما اشتراه"),
+                      x_title=tr("evaluation", "التقييم"),
+                      y_title=tr("objective", "الهدف"), rtl=is_ar())
+    _chart(fig, "or_ai_b_fig1", "bayesopt_progress")
+
+
+def _ai_posterior_chart(p, d):
+    """What the model believes, next to where it chose to look — only drawn in two variables."""
+    lo = np.atleast_1d(np.asarray(p["lo"], float))
+    hi = np.atleast_1d(np.asarray(p["hi"], float))
+    X = d[["x1", "x2"]].to_numpy(float)
+    y = d["f"].to_numpy(float)
+    try:
+        gp = aio.GP("matern52").fit(X, y, seed=1)
+    except Exception:
+        return
+    g1 = np.linspace(lo[0], hi[0], 60)
+    g2 = np.linspace(lo[1], hi[1], 60)
+    G = np.array([[a, b_] for b_ in g2 for a in g1])
+    mu, sd = gp.predict(G)
+    for z, ttl, key in ((mu, tr("What the model believes (posterior mean)",
+                                "ما يعتقده النموذج (المتوسّط البعدي)"), "mean"),
+                        (sd, tr("Where it is still unsure (posterior sd)",
+                                "حيث ما زال غير متأكّد (الانحراف البعدي)"), "sd")):
+        fig = go.Figure(go.Contour(x=g1, y=g2, z=z.reshape(len(g2), len(g1)),
+                                   colorscale="Viridis", contours=dict(showlines=False)))
+        fig.add_scatter(x=X[:, 0], y=X[:, 1], mode="markers",
+                        marker=dict(size=8, color="white", line=dict(width=1.4, color="black")),
+                        name=tr("evaluated", "ما قُيّم"))
+        ch.style_academic(fig, ttl, x_title="x₁", y_title="x₂", rtl=is_ar())
+        _chart(fig, f"or_ai_b_fig_{key}", f"posterior_{key}")
+
+
+# ---------------------------------------------------------------- surrogates
+def _ai_surrogate(guided):
+    if guided:
+        _teach(tr("A surrogate's optimum is not the function's optimum",
+                  "الحلّ الأمثل للبديل ليس الحلّ الأمثل للدالّة"),
+               tr("Fit a cheap stand-in to a handful of expensive runs, optimise the stand-in, "
+                  "and report the answer. This is what engineers do when one evaluation is a "
+                  "finite-element run, and it is the method here most likely to mislead — "
+                  "because the surrogate's optimum gets reported as the function's and the two "
+                  "can be very far apart.\n\nTwo things are therefore always shown. "
+                  "Cross-validated error, because an interpolating surrogate has *zero* error "
+                  "at its own data by construction: quoting its in-sample fit is not a weak "
+                  "check, it is no check at all. And the true value at the surrogate's own "
+                  "proposed optimum, paid for with a real evaluation — which on a curved valley "
+                  "can be out by hundreds while the surrogate looks like an excellent fit.",
+                  "قدِّر نموذجاً رخيصاً بديلاً على حفنةٍ من التشغيلات المُكلِّفة، ثم عظِّم "
+                  "البديل وأبلِغ عن الجواب. هذا ما يفعله المهندسون حين يكون التقييم الواحد "
+                  "تشغيلَ عناصرَ محدودة، وهو أكثر طرق هذه الصفحة تضليلاً — لأن الحلّ الأمثل "
+                  "للبديل يُبلَّغ كأنه حلّ الدالّة، وقد يتباعدان كثيراً جداً.\n\nولذلك "
+                  "يُعرَض أمران دائماً. خطأ التحقّق المتقاطع، لأن النموذج المُستوفي خطؤه "
+                  "**صفرٌ** على بياناته بحكم البناء: فالاستشهاد بمطابقته الداخلية ليس فحصاً "
+                  "ضعيفاً بل ليس فحصاً. والقيمة الحقيقية عند الموضع الأمثل الذي اقترحه البديل، "
+                  "بإنفاق تقييمٍ فعليٍّ عليها — وقد تُخطئ بالمئات في وادٍ منحنٍ والبديل يبدو "
+                  "مطابقةً ممتازة."))
+    p = _mh_problem_pick("or_ai_s", default="rosenbrock")
+    c1, c2, c3 = st.columns(3)
+    model = c1.selectbox(tr("Surrogate", "البديل"), ["gp", "rbf", "quadratic", "forest"],
+                         key="or_ai_s_m", format_func=lambda m: {
+                             "gp": tr("Gaussian process", "عمليةٌ غاوسية"),
+                             "rbf": tr("Radial basis functions", "دوالّ أساسٍ شعاعية"),
+                             "quadratic": tr("Quadratic response surface",
+                                             "سطحُ استجابةٍ تربيعي"),
+                             "forest": tr("Random forest", "غابةٌ عشوائية")}[m])
+    budget = c2.select_slider(tr("Evaluations in total", "التقييمات كلّها"),
+                              [40, 60, 90, 120], value=60, key="or_ai_s_n")
+    folds = c3.slider(tr("Cross-validation folds", "طبقات التحقّق"), 3, 8, 5,
+                      key="or_ai_s_f")
+    rbf = "multiquadric"
+    if model == "rbf":
+        rbf = st.selectbox(tr("Basis", "الأساس"),
+                           ["multiquadric", "inverse", "gaussian", "linear", "cubic",
+                            "thin_plate"], key="or_ai_s_rb")
+    r = aio.surrogate(p, budget=int(budget), model=model, rbf=rbf, folds=int(folds), seed=1)
+    h = r["rounds"]
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Best found", "أفضل ما وُجد"), f"{r['best']:,.5g}")
+    if len(h):
+        m2.metric(tr("Cross-validated RMSE", "جذر متوسّط المربعات (متقاطع)"),
+                  f"{float(h['cv RMSE'].iloc[-1]):,.5g}",
+                  delta=f"R² {float(h['cv R²'].iloc[-1]):.4f}", delta_color="off")
+        worst = float(np.nanmax(np.abs(h["surrogate error there"].astype(float))))
+        m3.metric(tr("Worst error at its own optimum", "أسوأ خطأٍ عند موضعه الأمثل"),
+                  f"{worst:,.5g}",
+                  delta=tr("the number that decides it", "الرقم الحاسم"), delta_color="off")
+        _ai_surrogate_chart(h)
+        _table(_flat(h.round(6)))
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology(
+        "surrogate", module=aior, model=model, design=int(h["design points"].iloc[0])
+        if len(h) else 0, rounds=len(h), folds=int(folds),
+        rmse=float(h["cv RMSE"].iloc[-1]) if len(h) else float("nan"),
+        r2=float(h["cv R²"].iloc[-1]) if len(h) else float("nan"),
+        worst_error=float(np.nanmax(np.abs(h["surrogate error there"].astype(float))))
+        if len(h) else float("nan"))
+    _code(aior.code("surrogate"), "or_ai_s_code")
+    _exports({tr("rounds", "الدورات"): h.round(6)} if len(h) else {}, "surrogate_model",
+             "or_ai_s", meth, refs, note,
+             tr("A surrogate, and its honest error", "نموذجٌ بديل وخطؤه الأمين"))
+
+
+def _ai_surrogate_chart(h):
+    fig = ch.make_subplots(specs=[[{"secondary_y": True}]]) if hasattr(ch, "make_subplots") \
+        else go.Figure()
+    x = h["round"].astype(float)
+    fig.add_bar(x=x, y=np.abs(h["surrogate error there"].astype(float)),
+                marker_color=PAL[3], name=tr("|error at its own optimum|",
+                                             "|الخطأ عند موضعه الأمثل|"))
+    fig.add_scatter(x=x, y=h["cv RMSE"].astype(float), mode="lines+markers",
+                    line=dict(width=2.4, color=PAL[0]), marker=dict(size=9),
+                    name=tr("cross-validated RMSE", "جذر متوسّط المربعات المتقاطع"))
+    ch.style_academic(fig, tr("Held-out error, and the error where it actually matters",
+                              "الخطأ المحجوز، والخطأ حيث يُهمّ فعلاً"),
+                      x_title=tr("round", "الدورة"), y_title=tr("error", "الخطأ"), rtl=is_ar())
+    fig.update_yaxes(type="log")
+    _chart(fig, "or_ai_s_fig", "surrogate_error")
+
+
+# ---------------------------------------------------------------- predict then optimise
+def _ai_spo(guided):
+    if guided:
+        _teach(tr("A forecast that feeds a decision should be judged by the decision",
+                  "التنبؤ الذي يُغذّي قراراً يُحكَم عليه بالقرار"),
+               tr("The usual pipeline is two independent stages: predict the costs or margins "
+                  "as accurately as possible, then optimise using the predictions. Each stage "
+                  "is done well on its own terms. The trouble is that the first stage's terms "
+                  "are the wrong ones — least squares reduces error everywhere, including where "
+                  "being wrong changes no decision, and it will trade a large reduction in "
+                  "harmless error for a small increase in the error that flips the optimal "
+                  "choice.\n\nWhat matters is decision regret: what your decision cost against "
+                  "what it would have cost knowing the truth. SPO+ targets that directly, and "
+                  "its gradient needs just one extra solve of the same optimisation per "
+                  "observation.\n\nWhether it helps is not a matter of taste. It turns on "
+                  "whether the decision is sensitive to prediction error — and the share of "
+                  "decisions that were already optimal measures exactly that, from the standard "
+                  "pipeline alone, before you commit to the harder one.",
+                  "المسار المعتاد مرحلتان مستقلّتان: تنبَّأ بالكلف أو الهوامش بأدقّ ما يمكن، ثم "
+                  "حسِّن بالتنبؤات. وكل مرحلةٍ مُتقَنةٌ بشرطها. والمشكلة أن شرط الأولى خاطئ — "
+                  "فالمربعات الصغرى تُقلّل الخطأ في كل مكان، ومنه حيث لا يُغيّر الخطأ أيّ "
+                  "قرار، وتُبادل انخفاضاً كبيراً في خطأٍ غير مؤذٍ بارتفاعٍ صغيرٍ في الخطأ الذي "
+                  "يقلب الاختيار الأمثل.\n\nوالمهمّ هو أسف القرار: ما كلّفك قرارك مقابل ما كان "
+                  "سيُكلِّفك لو عرفتَ الحقيقة. وSPO+ يستهدف ذلك مباشرةً، ويحتاج اشتقاقه حلّاً "
+                  "إضافياً واحداً لنفس مسألة التحسين لكل مشاهدة.\n\nوهل يُفيد؟ ليس أمر ذوق. "
+                  "يعتمد على حساسية القرار لخطأ التنبؤ — ونسبة القرارات المثالية أصلاً تقيس "
+                  "ذلك بالضبط، من المسار المعتاد وحده، قبل الالتزام بالأصعب."))
+    kind = st.radio(tr("Decision problem", "مسألة القرار"), ["path", "crops"],
+                    horizontal=True, key="or_ai_p_k", format_func=lambda k: {
+                        "path": tr("🗺️ Shortest path (sensitive decision)",
+                                   "🗺️ أقصر مسار (قرارٌ حسّاس)"),
+                        "crops": tr("🌾 Cropping plan (robust decision)",
+                                    "🌾 خطّة محاصيل (قرارٌ متين)")}[k])
+    c1, c2, c3 = st.columns(3)
+    n = c1.select_slider(tr("Observations", "المشاهدات"), [120, 200, 300], value=200,
+                         key="or_ai_p_n")
+    ep = c2.select_slider(tr("Training epochs", "حقب التدريب"), [15, 30, 50], value=30,
+                          key="or_ai_p_e")
+    lr = c3.select_slider(tr("Step size", "حجم الخطوة"), [0.01, 0.03, 0.05, 0.1], value=0.05,
+                          key="or_ai_p_l")
+    d = spo.demo(kind, n=int(n), seed=5)
+    st.caption(tr(f"Problem: {d['label']}.", f"المسألة: {d['label']}."))
+    r = spo.compare(d["X"], d["C"], d["problem"], epochs=int(ep), lr=float(lr), seed=1)
+    t = r["table"].set_index("pipeline")
+    m1, m2, m3 = st.columns(3)
+    better = float(t.loc["SPO+", "mean regret"]) < float(t.loc["two-stage", "mean regret"])
+    m1.metric(tr("Regret — standard pipeline", "الأسف — المسار المعتاد"),
+              f"{float(t.loc['two-stage', 'mean regret']):,.4f}")
+    m2.metric(tr("Regret — SPO+", "الأسف — SPO+"),
+              f"{float(t.loc['SPO+', 'mean regret']):,.4f}",
+              delta=f"{100 * (float(t.loc['SPO+', 'mean regret']) / max(float(t.loc['two-stage', 'mean regret']), 1e-12) - 1):+.1f}%",
+              delta_color="normal" if better else "inverse")
+    m3.metric(tr("Decisions already optimal", "قرارات مثالية أصلاً"),
+              f"{float(t.loc['two-stage', 'decisions already optimal %']):.0f}%",
+              delta=tr("the sensitivity diagnostic", "تشخيص الحساسية"), delta_color="off")
+    _table(_flat(r["table"].round(6)))
+    _ai_regret_chart(r)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology(
+        "spo", module=aior, n=int(n), test=int(round(0.35 * int(n))),
+        regret_spo=float(t.loc["SPO+", "mean regret"]),
+        regret_two=float(t.loc["two-stage", "mean regret"]),
+        mse_spo=float(t.loc["SPO+", "MSE after best rescaling"]),
+        mse_two=float(t.loc["two-stage", "MSE after best rescaling"]),
+        scale=float(t.loc["SPO+", "scale factor"]),
+        optimal_share=float(t.loc["two-stage", "decisions already optimal %"]))
+    _code(aior.code("spo"), "or_ai_p_code")
+    _exports({tr("comparison", "المقارنة"): r["table"].round(6)}, "predict_then_optimise",
+             "or_ai_p", meth, refs, note,
+             tr("Two pipelines, judged on the decision", "مساران يُحكَم عليهما بالقرار"))
+
+
+def _ai_regret_chart(r):
+    fig = go.Figure()
+    for i, (name, regs) in enumerate(r["regrets"].items()):
+        fig.add_box(y=np.asarray(regs, float), name=str(name), boxpoints="all", jitter=0.4,
+                    pointpos=-1.6, marker=dict(color=PAL[i % len(PAL)], size=6),
+                    line=dict(color=PAL[i % len(PAL)]))
+    ch.style_academic(fig, tr("Held-out regret, decision by decision — zero means the decision "
+                              "was already right",
+                              "الأسف المحجوز، قراراً قراراً — والصفر يعني أن القرار كان صحيحاً "
+                              "أصلاً"),
+                      y_title=tr("regret", "الأسف"), rtl=is_ar())
+    _chart(fig, "or_ai_p_fig", "regret")
+
+
+# ---------------------------------------------------------------- learning inside the solver
+def _ai_solver(guided):
+    if guided:
+        _teach(tr("These tricks change the work, never the answer",
+                  "هذه الحِيَل تُغيّر العمل، لا الجواب"),
+               tr("Two ways machine learning gets inside an optimisation. A warm start: a model "
+                  "trained on past instances proposes a solution, and the solver uses it to "
+                  "prune — which cuts the work, and *cannot* change the optimum, because the "
+                  "optimal value is a property of the model and not of the search. A warm start "
+                  "that appears to improve the objective has either been handed an infeasible "
+                  "point that was accepted, or is being compared against a run that stopped "
+                  "early. Both runs are shown here and checked for agreement.\n\nAnd learning "
+                  "to branch: strong branching measures the true improvement from branching on "
+                  "each variable, which is accurate and expensive, so a cheap model is trained "
+                  "to imitate it. Both are computed here and the rank correlation between them "
+                  "reported — because branching order changes how long the search takes and "
+                  "never what it returns, so a learned rule cannot make the answer wrong, only "
+                  "the claimed speed-up hollow.",
+                  "طريقتان يَدخل بهما التعلّم الآلي في التحسين. البداية الدافئة: نموذجٌ مُدرَّب "
+                  "على حالاتٍ سابقة يقترح حلّاً فيستخدمه الحلّال للتقليم — فيُقلّل العمل، "
+                  "و**لا يستطيع** تغيير الحلّ الأمثل، لأن القيمة المثلى خاصّيةٌ للنموذج لا "
+                  "للبحث. وبداية دافئة تُحسّن الهدف إمّا أُعطيت نقطةً غير مقبولةٍ فقُبلت، "
+                  "وإمّا تُقارن بتشغيلٍ توقّف مبكراً. والتشغيلان معروضان هنا ومفحوصٌ "
+                  "تطابقهما.\n\nوتعلُّم التفرّع: التفرّع القوي يقيس التحسّن الحقيقي من "
+                  "التفرّع على كل متغيّر، وهو دقيقٌ ومُكلِّف، فيُدرَّب نموذجٌ رخيصٌ على "
+                  "محاكاته. والاثنان محسوبان هنا ويُبلَّغ ارتباط الرُّتَب بينهما — لأن ترتيب "
+                  "التفرّع يُغيّر زمن البحث ولا يُغيّر ما يُعيده، فقاعدةٌ متعلَّمةٌ لا تستطيع "
+                  "إخطاء الجواب، بل إفراغ التسريع المُدَّعى."))
+    c1, c2, c3 = st.columns(3)
+    n = c1.slider(tr("Decision variables", "متغيّرات القرار"), 6, 20, 12, key="or_ai_v_n")
+    rows = c2.slider(tr("Constraints", "القيود"), 1, 5, 3, key="or_ai_v_m")
+    seed = c3.number_input(tr("Instance", "الحالة"), 1, 999, 3, key="or_ai_v_s")
+    rng = np.random.default_rng(int(seed))
+    c = -rng.uniform(1, 9, int(n))
+    A = rng.uniform(1, 5, (int(rows), int(n)))
+    b = rng.uniform(10, 30, int(rows))
+    up = rng.integers(1, 5, int(n)).astype(float)
+    # a greedy incumbent, standing in for a learned proposal
+    w = np.zeros(int(n))
+    for j in np.argsort(c):
+        while w[j] < up[j] and (A @ (w + np.eye(int(n))[j]) <= b).all():
+            w[j] += 1
+    ws = spo.warm_start(c, A, b, up, incumbent=w)
+    bs = spo.branch_scores(c, A, b, up)
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Optimum (cold start)", "الحلّ الأمثل (بدايةٌ باردة)"),
+              f"{ws['objective']:,.6g}")
+    if "warm objective" in ws:
+        m2.metric(tr("Optimum (with the cutoff)", "الحلّ الأمثل (مع القطع)"),
+                  f"{ws['warm objective']:,.6g}",
+                  delta=tr("identical, as it must be" if ws.get("objectives agree")
+                           else "DIFFERENT — a bug",
+                           "متطابق، كما يجب" if ws.get("objectives agree")
+                           else "مختلف — خلل"),
+                  delta_color="off" if ws.get("objectives agree") else "inverse")
+    else:
+        m2.metric(tr("Proposed solution", "الحلّ المُقترَح"),
+                  tr("not feasible", "غير مقبول"),
+                  delta=tr("so it was not used", "فلم يُستخدَم"), delta_color="off")
+    if len(bs["correlations"]):
+        best = bs["correlations"].iloc[0]
+        m3.metric(tr("Best cheap score", "أفضل درجةٍ رخيصة"), str(best["cheap score"]),
+                  delta=f"ρ = {float(best['rank correlation with strong branching']):+.3f}",
+                  delta_color="off")
+    if len(bs["table"]):
+        _ai_branch_chart(bs)
+        _table(_flat(bs["table"].round(6)))
+    if len(bs["correlations"]):
+        _table(_flat(bs["correlations"].round(4)))
+    notes = list(ws.get("note", [])) + list(bs.get("note", []))
+    for n_ in notes:
+        st.info(n_)
+    note = " ".join(notes)
+    _insight(note)
+    best_name, rho, nv = "", float("nan"), len(bs["table"])
+    if len(bs["correlations"]):
+        best_name = str(bs["correlations"].iloc[0]["cheap score"])
+        rho = float(bs["correlations"].iloc[0]["rank correlation with strong branching"])
+    meth, refs = _methodology("solver", module=aior, agree=ws.get("objectives agree"),
+                              cold=float(ws["objective"]),
+                              warm=float(ws.get("warm objective", float("nan"))),
+                              best_score=best_name, correlation=rho, variables=nv)
+    _code(aior.code("solver"), "or_ai_v_code")
+    _exports({tr("branching", "التفرّع"): bs["table"].round(6)} if len(bs["table"]) else {},
+             "learned_solving", "or_ai_v", meth, refs, note,
+             tr("Learning inside the solver", "التعلّم داخل الحلّ"))
+
+
+def _ai_branch_chart(bs):
+    t = bs["table"]
+    fig = go.Figure()
+    fig.add_scatter(x=t["strong branching (exact)"].astype(float),
+                    y=t["pseudocost"].astype(float), mode="markers+text",
+                    text=[f"x{int(v) + 1}" for v in t["variable"]], textposition="top center",
+                    marker=dict(size=11, color=PAL[0]),
+                    name=tr("pseudocost", "تكلفة الظلّ"))
+    fig.add_scatter(x=t["strong branching (exact)"].astype(float),
+                    y=t["fractionality"].astype(float), mode="markers",
+                    marker=dict(size=9, color=PAL[3], symbol="diamond"),
+                    name=tr("fractionality", "الكسرية"))
+    ch.style_academic(fig, tr("Cheap scores against the exact thing they imitate",
+                              "الدرجات الرخيصة أمام ما تُحاكيه بالضبط"),
+                      x_title=tr("strong branching (exact, expensive)",
+                                 "التفرّع القوي (دقيقٌ مُكلِّف)"),
+                      y_title=tr("cheap score", "الدرجة الرخيصة"), rtl=is_ar())
+    fig.update_xaxes(type="log")
+    _chart(fig, "or_ai_v_fig", "branch_scores")
+
+
+# ---------------------------------------------------------------- learned constraints
+def _ai_constraints(guided):
+    if guided:
+        _teach(tr("A learned constraint without its two error counts is an assumption",
+                  "قيدٌ متعلَّمٌ بلا رقمَي خطئه هو افتراض"),
+               tr("Some limits are real but never written down: a rotation a farm will not "
+                  "break, a mix a plant cannot run, a combination no operator has ever chosen. "
+                  "What is available is a record of what was and was not acceptable, and the "
+                  "aim is linear constraints that can enter an optimisation.\n\nEvery choice "
+                  "here trades one error against another. A tight hull fits the acceptable "
+                  "points well and excludes acceptable points that simply have not been "
+                  "observed — which in an optimisation shows up as a plan the model refuses for "
+                  "no reason anyone can state. A loose one admits some unacceptable plans "
+                  "instead. Both counts are shown, because the choice between the two errors "
+                  "belongs to whoever owns the decision, on numbers — not to the method.",
+                  "بعض القيود حقيقيةٌ لكنها غير مكتوبة: دورةٌ زراعية لا تخرج عنها المزرعة، أو "
+                  "خلطٌ لا يعمل به المصنع، أو تركيبةٌ لم يَخترها مُشغِّلٌ قطّ. والمتاح سجلٌّ "
+                  "بما قُبل وما رُفض، والمطلوب قيودٌ خطيةٌ تَدخل التحسين.\n\nوكل اختيارٍ هنا "
+                  "يُبادل خطأً بخطأ. فالهيكل الضيّق يُطابق النقاط المقبولة جيّداً ويستبعد "
+                  "نقاطاً مقبولةً لم تُرصَد — وفي التحسين يظهر ذلك كخطّةٍ يرفضها النموذج لسببٍ "
+                  "لا يستطيع أحدٌ ذكره. والواسع يُدخل بدلاً من ذلك خططاً غير مقبولة. "
+                  "والرقمان معروضان، لأن الاختيار بين الخطأين لصاحب القرار على أرقام — لا "
+                  "للطريقة."))
+    c1, c2, c3 = st.columns(3)
+    n = c1.select_slider(tr("Observed decisions", "القرارات المرصودة"),
+                         [80, 150, 200, 250, 400], value=200, key="or_ai_c_n")
+    d = c2.slider(tr("Decision variables", "متغيّرات القرار"), 2, 5, 3, key="or_ai_c_d")
+    tight = c3.slider(tr("How tight the unwritten rule is", "كم القاعدة غير المكتوبة ضيّقة"),
+                      0.3, 0.95, 0.6, 0.05, key="or_ai_c_t")
+    rng = np.random.default_rng(11)
+    X = rng.uniform(0, 10, (int(n), int(d)))
+    lim = float(tight) * 10 * int(d) / 2.0
+    ok = (X.sum(1) <= lim) & (X[:, -1] <= 10 * float(tight))
+    if ok.sum() < 2:
+        st.warning(tr("That rule rejects almost everything; loosen it.",
+                      "هذه القاعدة ترفض كل شيءٍ تقريباً؛ وسِّعها."))
+        return
+    r = spo.learn_constraints(X, ok)
+    m1, m2, m3 = st.columns(3)
+    m1.metric(tr("Acceptable, wrongly excluded", "مقبولٌ استُبعد خطأً"),
+              f"{int(r['excluded acceptable'])}")
+    m2.metric(tr("Unacceptable, wrongly admitted", "غير مقبولٍ أُدخل خطأً"),
+              f"{int(r['admitted unacceptable'])}/{int((~ok).sum())}",
+              delta=f"{100 * r['admitted unacceptable'] / max(int((~ok).sum()), 1):.0f}%",
+              delta_color="inverse")
+    m3.metric(tr("Acceptable observations", "المشاهدات المقبولة"),
+              f"{int(ok.sum())}/{int(n)}")
+    _table(_flat(r["table"]))
+    if int(d) == 2:
+        _ai_region_chart(X, ok, r)
+    for n_ in r["note"]:
+        st.info(n_)
+    note = " ".join(r["note"])
+    _insight(note)
+    meth, refs = _methodology("constraints", module=aior,
+                              excluded=int(r["excluded acceptable"]),
+                              admitted=int(r["admitted unacceptable"]),
+                              infeasible=int((~ok).sum()), points=int(n))
+    _code(aior.code("constraints"), "or_ai_c_code")
+    _exports({tr("learned region", "الحيّز المتعلَّم"): r["table"]}, "learned_constraints",
+             "or_ai_c", meth, refs, note,
+             tr("A feasible region inferred from data", "حيّزٌ مقبولٌ مُستنبطٌ من البيانات"))
+
+
+def _ai_region_chart(X, ok, r):
+    fig = go.Figure()
+    fig.add_scatter(x=X[ok, 0], y=X[ok, 1], mode="markers",
+                    marker=dict(size=7, color=PAL[0]), name=tr("acceptable", "مقبول"))
+    fig.add_scatter(x=X[~ok, 0], y=X[~ok, 1], mode="markers",
+                    marker=dict(size=7, color=PAL[3], symbol="x"),
+                    name=tr("not acceptable", "غير مقبول"))
+    lo, hi = np.asarray(r["lower"], float), np.asarray(r["upper"], float)
+    fig.add_shape(type="rect", x0=lo[0], x1=hi[0], y0=lo[1], y1=hi[1],
+                  line=dict(color="black", width=2, dash="dash"), fillcolor="rgba(0,0,0,0.04)")
+    ch.style_academic(fig, tr("The learned box — the crosses inside it are what it gets wrong",
+                              "الصندوق المتعلَّم — والعلامات داخله هي ما يُخطئ فيه"),
+                      x_title="x₁", y_title="x₂", rtl=is_ar())
+    _chart(fig, "or_ai_c_fig", "learned_region")

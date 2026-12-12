@@ -604,12 +604,17 @@ def test_the_further_models_each_render(which):
     assert not at.exception, f"{which}: {at.exception}"
 
 
-def test_the_wing_now_lists_fifteen_models():
+def test_the_wing_lists_every_model_it_dispatches_including_efficiency():
+    """The count is read from the wing's own page list, so adding a model does not fail this."""
+    import re
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "analytics" / "or_ui.py").read_text()
+    expected = len(re.findall(r'"([a-z]+)"', re.search(r"pages = \[(.*?)\]", src, re.S).group(1)))
     at = _app()
     at.run()
     assert not at.exception
     sel = [r for r in at.radio if r.key == "or_page"]
     assert sel, "the model selector is missing"
     labels = [str(o) for o in sel[0].options]
-    assert len(labels) == 15, labels
+    assert len(labels) == expected, labels
     assert any("Efficiency" in lb for lb in labels), labels

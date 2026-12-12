@@ -84,10 +84,14 @@ _DL = {
 }
 
 
-def methodology(kind: str, lang: str = "en", **kw) -> tuple:
+def methodology(topic: str, lang: str = "en", **kw) -> tuple:
+    """The first parameter is named `topic`, not `kind`, so a reporter below may take a `kind` of
+    its own without colliding with it. That collision is silent in the worst way: Streamlit's
+    guard turns the TypeError into a warning and the page renders empty.
+    """
     ar = lang == "ar"
     R = REFS
-    if kind == "deep":
+    if topic == "deep":
         models = kw.get("models", ["lstm"])
         L, h, seeds = kw.get("lookback", 24), kw.get("h", 12), kw.get("seeds", 3)
         parts = [(_DL[m][1] if ar else _DL[m][0]) for m in models if m in _DL]
@@ -108,7 +112,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                    "from the validation-window errors at each horizon (Stankevičiūtė et al. 2021). Accuracy was assessed on a hold-out sample "
                    "against the seasonal naive benchmark by the MASE.")
         refs = [R[k] for k in keys]
-    elif kind == "foundation":
+    elif topic == "foundation":
         txt = ("استُخدمت النماذج التأسيسية للسلاسل الزمنية للتنبؤ دون تدريب على بيانات الدراسة (zero-shot): Chronos-Bolt (Ansari et al. 2024)، "
                "وهو مشفّر-مفكّك من عائلة T5 (Raffel et al. 2020) يقسّم السلسلة المعيارية إلى رقع ويُخرج مباشرةً كميات التنبؤ من 0.1 إلى 0.9، "
                "وTimesFM 2.5 (Das et al. 2024)، وهو محوّل فك ترميز برقع ودوران موضعي (RoPE) مُدرَّب مسبقاً على مئات المليارات من النقاط الزمنية "
@@ -121,7 +125,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "(Garza et al. 2023) through its API. The first two were run with their official weights in a NumPy implementation that "
                "reproduces the official code, and all forecasts were compared with statistical models on the hold-out sample.")
         refs = [R[k] for k in ("chronos", "chronosbolt", "t5", "timesfm", "timegpt")]
-    elif kind == "garch_lstm":
+    elif topic == "garch_lstm":
         txt = ("قُدّر نموذج هجين GARCH–LSTM للتقلب (Kim & Won 2018): تتلقى شبكة LSTM مربعات العوائد السابقة والتباين الشرطي لنموذج GARCH(1,1) "
                "وتتنبأ بلوغاريتم التباين في الفترة التالية مع تصحيح التحيز عند الإرجاع، وقورن بنموذج GARCH(1,1) خارج العينة بدالتي الخسارة QLIKE "
                "ومتوسط مربع الخطأ.") if ar else (
@@ -129,7 +133,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "conditional variance and predicts next-period log variance (bias-corrected when transformed back); it is compared with GARCH(1,1) "
                "out of sample by the QLIKE and MSE loss functions.")
         refs = [R[k] for k in ("kimwon18", "hs97")]
-    elif kind == "dice":
+    elif topic == "dice":
         txt = ("استُخدم نموذج DICE-2016R2 (Nordhaus 2017؛ 2018) للتقييم المتكامل للمناخ والاقتصاد، وهو نموذج نمو أمثل من نوع رامزي يربط دالة إنتاج "
                "كوب-دوجلاس ودورة كربون من ثلاثة مستودعات ونموذج مناخ من طبقتين بدالة ضرر تربيعية في الاحترار ودالة تكلفة خفض محدبة. ويختار "
                "المخطط الاجتماعي معدل التحكم في الانبعاثات μ(t) ومعدل الادخار s(t) لمئة فترة خماسية بدءاً من 2015 لتعظيم المنفعة المخصومة بمعدل "
@@ -144,7 +148,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "reverse-mode automatic differentiation (Griewank & Walther 2008); the social cost of carbon is the ratio of shadow prices "
                "−1000·∂W/∂E(t)/∂W/∂C(t). The solution reproduces the published GAMS output.")
         refs = [R[k] for k in ("nordhaus17", "nordhaus18", "nordhaus92", "byrd95", "griewank", "nasem17")]
-    elif kind == "rice":
+    elif topic == "rice":
         txt = ("استُخدم نموذج RICE-2010 الإقليمي (Nordhaus 2010؛ Nordhaus & Yang 1996) باثني عشر إقليماً وستين عقداً بدءاً من 2005، ويضم دوال إنتاج "
                "وانبعاثات وتكاليف خفض وأضرار إقليمية — بما فيها أضرار ارتفاع مستوى سطح البحر من التمدد الحراري والأنهار الجليدية وغرينلاند "
                "والقارة القطبية — مع دورة كربون ومناخ عالميين. ويُجمع الرفاه بأوزان نيجيشي (Negishi 1960)، وحُسب الحل التعاوني الأمثل وسيناريوهات "
@@ -155,7 +159,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "(Negishi 1960); the cooperative optimum, harmonised carbon prices, coalitions of regions, and regional social costs of carbon "
                "(pulse method with Ramsey discounting) were computed.")
         refs = [R[k] for k in ("nordhaus10", "ny96", "negishi", "mimi")]
-    elif kind == "page":
+    elif topic == "page":
         txt = ("استُخدم نموذج PAGE09 (Hope 2011؛ 2013) الذي يُستخدم في تقدير التكلفة الاجتماعية للكربون لدى الحكومة الأمريكية (IWG 2021)، بثمانية "
                "أقاليم وعشر سنوات تحليل حتى 2200، وأربعة غازات مع الكبريتات، وأنماط حرارة إقليمية، وارتفاع مستوى البحر، وأضرار اقتصادية وغير "
                "اقتصادية وساحلية مع التكيّف، وخطر انقطاع واسع النطاق، وتكاليف خفض على منحنيات التكلفة الحدية مع التعلم، وترجيح المساواة والخصم. "
@@ -167,7 +171,7 @@ def methodology(kind: str, lang: str = "en", **kw) -> tuple:
                "was propagated by Monte Carlo simulation over the triangular parameter distributions.")
         refs = [R[k] for k in ("hope11", "hope13", "iwg", "mimi", "stern07", "weitzman09")]
     else:
-        raise KeyError(kind)
+        raise KeyError(topic)
     return txt, refs
 
 

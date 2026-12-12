@@ -163,11 +163,16 @@ REFS = {
 }
 
 
-def methodology(kind: str, lang: str = "en", **kw) -> tuple[str, list]:
+def methodology(topic: str, lang: str = "en", **kw) -> tuple[str, list]:
+    """The first parameter is named `topic`, not `kind`, so a reporter below may take a `kind` of
+    its own (a dynamic-programming variant, a location model) without colliding with it. That
+    collision is silent in the worst way: Streamlit's guard turns the TypeError into a warning and
+    the page renders empty.
+    """
     return {"unconstrained": _unc, "linesearch": _line, "lagrange": _lag, "kkt": _kkt,
             "quadratic": _quad, "separable": _sep, "fractional": _frac, "geometric": _geo,
             "convexity": _conv, "goal": _goal, "multiobjective": _mo, "ahp": _ahp,
-            "weights": _wts, "dematel": _dem, "ranking": _rank, "sensitivity": _sens}[kind](lang, **kw)
+            "weights": _wts, "dematel": _dem, "ranking": _rank, "sensitivity": _sens}[topic](lang, **kw)
 
 
 def _n(x) -> str:
