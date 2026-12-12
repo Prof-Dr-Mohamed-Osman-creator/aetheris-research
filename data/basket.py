@@ -2,7 +2,7 @@
 # Aetheris Research - Data Basket (v2.4.1)
 # ------------------------------------------
 # Every dataset in Smart Memory, and everything done to it between fetching and estimating:
-# library and preview, smart merge, append, reshape, filter / select, derived variables,
+# library and preview, import of official tables as published (v2.4.2), smart merge, append, reshape, filter / select, derived variables,
 # refresh from the sources, and saving the whole basket to a project file.
 # The logic lives in data/basket_ops.py (pure, tested); this file is the page.
 # ==========================================
@@ -16,8 +16,10 @@ import streamlit as st
 
 from core.memory import (active_name, activate_dataset, all_entries, get_dataset, get_meta, get_source, list_datasets,
                          remove_dataset, rename_dataset, replace_all, set_memory)
-from core.utils import csv_download, guard, tr
+from core.utils import csv_download, guard, is_ar, tr
 from data import basket_ops as B
+from data import importer as I
+from data.hub import countries as C
 from data.hub import replay
 
 
@@ -76,7 +78,7 @@ def render_basket():
                   "كل ما تحمّله — ملفاتك والبيانات الدولية والبيانات التجريبية — يصل إلى هنا. ادمج وأعد التشكيل واحسب متغيرات جديدة "
                   "وحدّث من المصادر واحفظ السلة كلها في ملف تعيد تحميله لاحقاً."))
     names = list_datasets()
-    pages = {"lib": tr("📚 Library", "📚 المكتبة"), "merge": tr("🔗 Merge", "🔗 دمج"), "append": tr("➕ Append", "➕ إلحاق"),
+    pages = {"lib": tr("📚 Library", "📚 المكتبة"), "import": tr("📥 Import an official table", "📥 استيراد جدول رسمي"), "merge": tr("🔗 Merge", "🔗 دمج"), "append": tr("➕ Append", "➕ إلحاق"),
              "reshape": tr("🔄 Reshape", "🔄 إعادة التشكيل"), "filter": tr("🧹 Filter & columns", "🧹 تصفية وأعمدة"),
              "derive": tr("🧮 New variables", "🧮 متغيرات جديدة"), "refresh": tr("♻️ Refresh", "♻️ تحديث"),
              "file": tr("💾 Save / load", "💾 حفظ وتحميل")}
@@ -84,12 +86,15 @@ def render_basket():
         st.info(tr("Your basket is empty. Upload a file, fetch international data, or load a saved basket below.",
                    "السلة فارغة. ارفع ملفاً أو اجلب بيانات دولية، أو حمّل سلة محفوظة من الأسفل."))
         with guard():
+            st.markdown("**" + tr("📥 Import an official table", "📥 استيراد جدول رسمي") + "**")
+            _import()
+            st.markdown("---")
             _file()
         return
     page = st.radio(tr("Basket tool", "أداة السلة"), list(pages), horizontal=True, key="bk_page", format_func=lambda k: pages[k],
                     label_visibility="collapsed")
     with guard():
-        {"lib": _library, "merge": _merge, "append": _append, "reshape": _reshape, "filter": _filter, "derive": _derive,
+        {"lib": _library, "import": _import, "merge": _merge, "append": _append, "reshape": _reshape, "filter": _filter, "derive": _derive,
          "refresh": _refresh, "file": _file}[page]()
 
 
@@ -145,6 +150,169 @@ def _library():
                 for i, s in enumerate(m["recipe"], 1):
                     st.markdown(f"{i}. {s}")
     csv_download(df, f"{pick}.csv", key="bk_lib_csv")
+
+
+# ---------------------------------------------------------------------------------------------- import an official table
+@st.cache_data(show_spinner=False, max_entries=4)
+def _read_tables(raw: bytes, name: str) -> dict:
+    return I.read_tables(raw, name)
+
+
+_LAYOUT = {"wide": ("Periods across the columns", "الفترات في الأعمدة"), "long": ("Periods in a column", "الفترات في عمود"),
+           "long (countries across)": ("Periods in the rows, countries across the columns", "الفترات في الصفوف والدول في الأعمدة")}
+_ROLE = {"country": ("Country", "الدولة"), "region": ("Governorate / region", "المحافظة / الإقليم"), "indicator": ("Indicator", "المؤشر"),
+         "unit": ("Unit", "الوحدة"), "ignore": ("Ignore", "تجاهل")}
+
+
+def _import():
+    st.caption(tr("For tables with no API: national statistics offices, ministries, central banks and international reports. Upload the "
+                  "file exactly as published (Excel or CSV, Arabic or English). The page finds the title, the unit, the header rows, the "
+                  "years (fiscal years and quarters too), the country or governorate column and the end of the table, and turns it into "
+                  "a panel you can merge with the international data.",
+                  "للجداول التي لا واجهة برمجية لها: مكاتب الإحصاء الوطنية والوزارات والبنوك المركزية والتقارير الدولية. ارفع الملف كما نُشر "
+                  "تماماً (Excel أو CSV، بالعربية أو الإنجليزية). تتعرف الصفحة على العنوان والوحدة وصفوف العناوين والسنوات (والسنوات المالية "
+                  "والأرباع) وعمود الدولة أو المحافظة ونهاية الجدول، وتحوّله إلى بانل يمكن دمجه مع البيانات الدولية."))
+    up = st.file_uploader(tr("Official table (.xlsx, .xls, .csv)", "الجدول الرسمي (.xlsx أو .xls أو .csv)"),
+                          type=["xlsx", "xls", "xlsm", "csv", "tsv", "txt"], key="bk_im_file")
+    if up is not None:
+        st.session_state["_bk_im_src"] = (up.name, up.getvalue())
+    src = st.session_state.get("_bk_im_src")
+    if not src:
+        st.caption(tr("PDF tables: open the PDF in Excel or Word and save the table as .xlsx, or copy it into a sheet, then upload it here.",
+                      "جداول PDF: افتح الملف في Excel أو Word واحفظ الجدول بصيغة .xlsx، أو انسخه إلى ورقة، ثم ارفعه هنا."))
+        return
+    fname, raw_bytes = src
+    try:
+        sheets = _read_tables(raw_bytes, fname)
+    except ValueError as e:
+        st.error(str(e))
+        return
+    names = list(sheets)
+    sheet = st.selectbox(tr("Sheet", "الورقة"), names, key="bk_im_sheet") if len(names) > 1 else names[0]
+    raw = sheets[sheet]
+    sk = f"bk_im_{names.index(sheet)}"
+    auto = I.analyse(raw)
+    with st.expander(tr("The sheet as published", "الورقة كما نُشرت"), expanded=False):
+        view = raw.head(40).map(I.clean_text)
+        view.index = range(1, len(view) + 1)
+        st.dataframe(view, width="stretch")
+    c1, c2, c3 = st.columns(3)
+    hr = int(c1.number_input(tr("Header row", "صف العناوين"), 1, len(raw), auto["header_row"] + 1, key=f"{sk}_hr"))
+    hn = int(c2.selectbox(tr("Header rows", "عدد صفوف العناوين"), [0, 1, 2], index=auto["header_rows"], key=f"{sk}_hn"))
+    end = int(c3.number_input(tr("Last data row", "آخر صف بيانات"), 1, len(raw), max(1, auto["data_end"]), key=f"{sk}_end"))
+    plan = dict(auto, header_row=hr - 1, header_rows=hn, data_end=max(end, hr + hn))
+    plan = I.relayout(raw, plan)
+    fy = I.has_fiscal(raw, plan)
+    if fy:
+        plan["fiscal"] = st.radio(tr("A fiscal year such as 2019/2020 is the year", "السنة المالية مثل 2019/2020 تُحسب سنة"), ["end", "start"],
+                                  horizontal=True, key=f"{sk}_fy", format_func=lambda f: tr("it ends (2020)", "انتهائها (2020)") if f == "end"
+                                  else tr("it starts (2019)", "بدايتها (2019)"))
+    st.caption(tr("Layout found: ", "الشكل المكتشف: ") + tr(*_LAYOUT[plan["layout"] + (" (countries across)" if plan["countries_across"] else "")]))
+    if plan["roles"]:
+        rc = st.columns(min(4, len(plan["roles"])))
+        for n, (i, role) in enumerate(plan["roles"].items()):
+            plan["roles"][i] = rc[n % len(rc)].selectbox(tr(f"Column «{plan['columns'][i]}» is", f"العمود «{plan['columns'][i]}» هو"), list(_ROLE),
+                                                         index=list(_ROLE).index(role), key=f"{sk}_role_{i}", format_func=lambda r: tr(*_ROLE[r]))
+    has_country = "country" in plan["roles"].values() or plan["countries_across"]
+    c1, c2 = st.columns(2)
+    country = None
+    if not has_country:
+        opts = {"": tr("— not set —", "— غير محددة —"), **C.options("ar" if is_ar() else "en")}
+        country = c1.selectbox(tr("Country of this table", "دولة هذا الجدول"), list(opts), key=f"{sk}_ctry", format_func=lambda c: opts[c]) or None
+    title0 = next((n for n in map(I.title_name, plan["title"]) if n), "")
+    indicator = c2.text_input(tr("Variable name (when the table has no indicator column)", "اسم المتغير (إن لم يكن في الجدول عمود للمؤشرات)"),
+                              title0, key=f"{sk}_ind") if "indicator" not in plan["roles"].values() else None
+    unit = st.text_input(tr("Unit (values are kept as published)", "الوحدة (تبقى القيم كما نُشرت)"), plan["unit"], key=f"{sk}_unit")
+    try:
+        long, rep = I.build(raw, plan, country=country, indicator=indicator or None, unit=unit)
+    except ValueError as e:
+        st.error(str(e))
+        return
+    m = st.columns(4)
+    m[0].metric(tr("Observations", "المشاهدات"), f"{rep['observations']:,}")
+    m[1].metric(tr("Indicators", "المؤشرات"), rep["indicators"])
+    m[2].metric(tr("Units (country / region)", "الوحدات (دولة / إقليم)"), rep["units"])
+    m[3].metric(tr("Periods", "الفترات"), rep["periods"])
+    if not has_country and not country:
+        st.warning(tr("Choose the country of this table so it can be merged with international data.",
+                      "اختر دولة هذا الجدول حتى يمكن دمجه مع البيانات الدولية."))
+    if rep["unmatched_countries"]:
+        st.info(tr("Kept as written (not a country, e.g. a region, total or aggregate): ", "بقيت كما كُتبت (ليست دولاً، مثل إقليم أو إجمالي أو مجموع): ")
+                + "، ".join(rep["unmatched_countries"][:15]))
+    if rep["text_cells_n"]:
+        st.warning(tr(f"{rep['text_cells_n']} cells under the periods are not numbers and were left out: ",
+                      f"{rep['text_cells_n']} خلية تحت الفترات ليست أرقاماً وتُركت: ") + "، ".join(rep["text_cells"][:8]))
+    if rep["provisional"]:
+        st.caption(tr(f"{rep['provisional']} values are marked provisional or estimated in the table (column 'provisional' in the long layout).",
+                      f"{rep['provisional']} قيمة معلّمة في الجدول بأنها أولية أو تقديرية (عمود provisional في الشكل الطويل)."))
+    if rep["duplicates"]:
+        st.warning(tr(f"{rep['duplicates']} values repeat the same unit, indicator and period: check the roles of the label columns.",
+                      f"{rep['duplicates']} قيمة تكرر الوحدة والمؤشر والفترة نفسها: راجع أدوار أعمدة التسميات."))
+    layout = st.radio(tr("Layout", "الشكل"), ["panel", "long"], horizontal=True, key=f"{sk}_lay",
+                      format_func=lambda x: tr("Panel (one column per indicator)", "بانل (عمود لكل مؤشر)") if x == "panel"
+                      else tr("Long (one row per value)", "طويل (صف لكل قيمة)"))
+    wide, labels = I.panel(long)
+    out = wide if layout == "panel" else long.drop(columns=["date"]) if set(long["freq"]) <= {"A", "FY"} else long
+    st.dataframe(out.head(200), width="stretch", hide_index=True)
+    with st.expander(tr("📖 Source of the table (for the citation)", "📖 مصدر الجدول (للتوثيق)"), expanded=not plan["source"]):
+        a, b = st.columns(2)
+        pub = a.text_input(tr("Publisher", "الجهة الناشرة"), plan["source"], key=f"{sk}_pub")
+        ttl = b.text_input(tr("Table title", "عنوان الجدول"), plan["title"][0] if plan["title"] else fname, key=f"{sk}_ttl")
+        a, b = st.columns(2)
+        yr = a.text_input(tr("Year of publication", "سنة النشر"), str(date.today().year), key=f"{sk}_yr")
+        url = b.text_input(tr("Link (optional)", "الرابط (اختياري)"), "", key=f"{sk}_url")
+    cite = I.citation(pub, ttl, yr, url)
+    st.caption(cite)
+    step = f"Imported {fname} / {sheet} (header row {plan['header_row'] + 1}, {rep['layout']})"
+    meta = {"citations": [cite], "labels": labels, "recipe": [step], "imported_from": {"file": fname, "sheet": sheet, "plan": {
+        k: plan[k] for k in ("header_row", "header_rows", "data_end", "layout", "fiscal")}}, "retrieved": date.today().isoformat()}
+    names_now = list_datasets()
+    action = st.radio(tr("Then", "بعد ذلك"), ["new", "merge"] if names_now else ["new"], horizontal=True, key="bk_im_act",
+                      format_func=lambda a: tr("Add it as a new dataset", "أضفه مجموعةً جديدة") if a == "new"
+                      else tr("Merge it into a dataset in the basket", "ادمجه في مجموعة موجودة في السلة"))
+    default = (I.title_name(ttl) or fname.rsplit(".", 1)[0])[:60]
+    if action == "new":
+        c1, c2 = st.columns([3, 1])
+        name = c1.text_input(tr("Save as", "احفظه باسم"), _unique_name(default), key="bk_im_nm")
+        c2.write("")
+        if c2.button(tr("💾 Save to basket", "💾 احفظ في السلة"), type="primary", key="bk_im_sv"):
+            name = name.strip() or _unique_name(default)
+            if name in list_datasets():
+                st.error(tr("A dataset with this name exists: choose another name.", "توجد مجموعة بيانات بهذا الاسم: اختر اسماً آخر."))
+                return
+            set_memory(out.reset_index(drop=True), source="import", name=name, meta=meta)
+            st.success(tr(f"Saved as '{name}' and activated; its source will be cited in reports.",
+                          f"حُفظ باسم «{name}» وأصبح البيانات النشطة، وسيُذكر مصدره في التقارير."))
+        return
+    c1, c2 = st.columns(2)
+    target = c1.selectbox(tr("Merge into", "ادمجه في"), names_now, index=names_now.index(active_name()) if active_name() in names_now else 0,
+                          key="bk_im_tgt")
+    how = c2.selectbox(tr("Rows to keep", "الصفوف المحتفظ بها"), list(_HOW), key="bk_im_how", format_func=lambda h: tr(*_HOW[h]))
+    if layout != "panel":
+        st.info(tr("Merging uses the panel layout.", "الدمج يستخدم شكل البانل."))
+    try:
+        merged, mrep = B.smart_merge(get_dataset(target), wide, how=how, freq="A" if set(long["freq"]) <= {"A", "FY"} else
+                                     ("Q" if set(long["freq"]) <= {"Q"} else "M"))
+    except ValueError as e:
+        st.error(str(e))
+        return
+    _report(mrep)
+    if "region" in wide.columns:
+        st.caption(tr("This table is by governorate / region: each national value of the other dataset is repeated for every region.",
+                      "هذا الجدول على مستوى المحافظات / الأقاليم: تتكرر كل قيمة وطنية من المجموعة الأخرى لكل إقليم."))
+    dm = _derived_meta(target, step=step)
+    dm["citations"] = list(dict.fromkeys(dm["citations"] + [cite]))
+    dm["labels"].update(labels)
+    c1, c2 = st.columns([3, 1])
+    name = c1.text_input(tr("Save as", "احفظها باسم"), _unique_name(f"{target} + {default}"[:80]), key="bk_im_mnm")
+    c2.write("")
+    if c2.button(tr("💾 Save merged", "💾 احفظ المدمجة"), type="primary", key="bk_im_msv"):
+        name = name.strip() or _unique_name(f"{target} + {default}"[:80])
+        if name in list_datasets():
+            st.error(tr("A dataset with this name exists: choose another name.", "توجد مجموعة بيانات بهذا الاسم: اختر اسماً آخر."))
+            return
+        set_memory(merged.reset_index(drop=True), source="merge", name=name, meta=dm)
+        st.success(tr(f"Saved as '{name}' and activated.", f"حُفظت باسم «{name}» وأصبحت البيانات النشطة."))
 
 
 # ---------------------------------------------------------------------------------------------- merge

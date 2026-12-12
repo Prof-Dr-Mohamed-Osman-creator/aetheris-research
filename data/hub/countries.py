@@ -45,7 +45,11 @@ def table() -> list[dict]:
             for n in (r["name_en"], r["name_ar"]):
                 names[_norm(n)] = r["iso3"]
         names.update({_norm(k): v for k, v in _ALIASES.items()})
+        names.update({_norm(k): v for k, v in _ALIASES_AR.items()})
+        names.pop("", None)
         _T["names"] = names
+        _T["names_noal"] = {_drop_al(k): v for k, v in list(_ALIASES_AR.items()) +
+                            [(r["name_ar"], r["iso3"]) for r in _T["rows"]] if _drop_al(k)}
     return _T["rows"]
 
 
@@ -62,12 +66,59 @@ _ALIASES = {"United States of America": "USA", "USA": "USA", "UK": "GBR", "Unite
             "Kyrgyz Republic": "KGZ", "Cote d'Ivoire": "CIV", "Côte d'Ivoire": "CIV", "Moldova, Republic of": "MDA",
             "Republic of Moldova": "MDA", "State of Palestine": "PSE", "West Bank and Gaza": "PSE", "Netherlands (Kingdom of the)": "NLD",
             "Saint Kitts and Nevis": "KNA", "St. Lucia": "LCA", "St. Vincent and the Grenadines": "VCT", "Cabo Verde": "CPV",
-            "Eswatini": "SWZ", "North Macedonia": "MKD", "Brunei Darussalam": "BRN", "Curacao": "CUW"}
+            "Eswatini": "SWZ", "North Macedonia": "MKD", "Brunei Darussalam": "BRN", "Curacao": "CUW",
+            "United States": "USA", "U.S.": "USA", "U.S.A.": "USA", "United Kingdom": "GBR", "Great Britain": "GBR", "Britain": "GBR",
+            "South Korea": "KOR", "North Korea": "PRK", "Russia": "RUS", "Egypt, Arab Republic of": "EGY", "Arab Republic of Egypt": "EGY",
+            "Kingdom of Saudi Arabia": "SAU", "KSA": "SAU", "UAE": "ARE", "Ivory Coast": "CIV", "Swaziland": "SWZ", "Burma": "MMR",
+            "Macedonia": "MKD", "Holland": "NLD", "The Netherlands": "NLD", "Palestinian Territories": "PSE", "Vietnam": "VNM",
+            "Laos": "LAO", "Iran": "IRN", "Syria": "SYR", "Bolivia": "BOL", "Venezuela": "VEN", "Tanzania": "TZA", "Moldova": "MDA",
+            "Cape Verde": "CPV", "East Timor": "TLS", "Timor-Leste": "TLS", "Hong Kong": "HKG", "Macau": "MAC", "Taiwan": "TWN"}
+
+# Arabic names as national statistics offices, ministries and central banks write them (official long forms, short
+# forms, older spellings). Matched after removing diacritics, alef / taa marbuta / yaa variants and the article.
+_ALIASES_AR = {"جمهورية مصر العربية": "EGY", "ج م ع": "EGY", "السعودية": "SAU", "المملكة العربية السعودية": "SAU",
+               "الإمارات": "ARE", "الامارات العربية": "ARE", "دولة الإمارات العربية المتحدة": "ARE", "الكويت": "KWT", "دولة الكويت": "KWT",
+               "قطر": "QAT", "دولة قطر": "QAT", "البحرين": "BHR", "مملكة البحرين": "BHR", "عمان": "OMN", "سلطنة عمان": "OMN",
+               "اليمن": "YEM", "الجمهورية اليمنية": "YEM", "الأردن": "JOR", "المملكة الأردنية الهاشمية": "JOR", "سوريا": "SYR",
+               "سورية": "SYR", "الجمهورية العربية السورية": "SYR", "لبنان": "LBN", "الجمهورية اللبنانية": "LBN", "العراق": "IRQ",
+               "جمهورية العراق": "IRQ", "فلسطين": "PSE", "دولة فلسطين": "PSE", "ليبيا": "LBY", "دولة ليبيا": "LBY", "تونس": "TUN",
+               "الجمهورية التونسية": "TUN", "الجزائر": "DZA", "الجمهورية الجزائرية الديمقراطية الشعبية": "DZA", "المغرب": "MAR",
+               "المملكة المغربية": "MAR", "موريتانيا": "MRT", "الجمهورية الإسلامية الموريتانية": "MRT", "السودان": "SDN",
+               "جمهورية السودان": "SDN", "جنوب السودان": "SSD", "الصومال": "SOM", "جيبوتي": "DJI", "جزر القمر": "COM",
+               "الولايات المتحدة": "USA", "الولايات المتحدة الأمريكية": "USA", "أمريكا": "USA", "امريكا": "USA",
+               "المملكة المتحدة": "GBR", "بريطانيا": "GBR", "بريطانيا العظمى": "GBR", "إنجلترا": "GBR", "ألمانيا": "DEU", "المانيا": "DEU",
+               "فرنسا": "FRA", "إيطاليا": "ITA", "ايطاليا": "ITA", "إسبانيا": "ESP", "اسبانيا": "ESP", "هولندا": "NLD", "بلجيكا": "BEL",
+               "سويسرا": "CHE", "السويد": "SWE", "النرويج": "NOR", "الدنمارك": "DNK", "اليونان": "GRC", "البرتغال": "PRT",
+               "روسيا": "RUS", "روسيا الاتحادية": "RUS", "تركيا": "TUR", "إيران": "IRN", "ايران": "IRN", "الصين": "CHN",
+               "جمهورية الصين الشعبية": "CHN", "اليابان": "JPN", "الهند": "IND", "باكستان": "PAK", "كوريا الجنوبية": "KOR",
+               "كوريا الشمالية": "PRK", "إندونيسيا": "IDN", "اندونيسيا": "IDN", "ماليزيا": "MYS", "سنغافورة": "SGP", "تايلاند": "THA",
+               "فيتنام": "VNM", "بنغلاديش": "BGD", "أفغانستان": "AFG", "كندا": "CAN", "المكسيك": "MEX", "البرازيل": "BRA",
+               "الأرجنتين": "ARG", "تشيلي": "CHL", "أستراليا": "AUS", "استراليا": "AUS", "نيوزيلندا": "NZL", "جنوب أفريقيا": "ZAF",
+               "جنوب افريقيا": "ZAF", "نيجيريا": "NGA", "إثيوبيا": "ETH", "اثيوبيا": "ETH", "كينيا": "KEN", "إسرائيل": "ISR",
+               "قبرص": "CYP", "مالطا": "MLT", "أوكرانيا": "UKR", "بولندا": "POL", "النمسا": "AUT", "أيرلندا": "IRL", "ايرلندا": "IRL",
+               "فنلندا": "FIN", "المجر": "HUN", "رومانيا": "ROU", "التشيك": "CZE", "تشاد": "TCD", "النيجر": "NER", "مالي": "MLI",
+               "السنغال": "SEN", "إريتريا": "ERI", "اريتريا": "ERI", "أوغندا": "UGA", "تنزانيا": "TZA", "غانا": "GHA"}
+
+
+_AR = re.compile(r"[\u0600-\u06FF]")
+_AR_FOLD = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ة": "ه", "ى": "ي", "ؤ": "و", "ئ": "ي", "ـ": None})
+_TASHKEEL = re.compile(r"[\u064B-\u0652\u0670]")
 
 
 def _norm(s: str) -> str:
-    s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode() or str(s)
-    return re.sub(r"[^a-z0-9؀-ۿ]+", "", s.lower())
+    """Matching key: Latin names lose accents, case and punctuation; Arabic names lose diacritics, tatweel and the
+    alef / taa marbuta / yaa spelling variants (so 'عُمان' = 'عمان', 'سورية' = 'سوريه' = 'سوريا' via the aliases)."""
+    s = str(s).strip()
+    if _AR.search(s):
+        s = _TASHKEEL.sub("", s).translate(_AR_FOLD)
+        return re.sub(r"[^0-9\u0600-\u06FF]+", "", s)
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "", s.lower())
+
+
+def _drop_al(s: str) -> str:
+    """Arabic key without the definite article on each word ('الجمهورية العربية السورية' → 'جمهورية عربية سورية')."""
+    return _norm(" ".join(w[2:] if w.startswith("ال") and len(w) > 3 else w for w in str(s).split()))
 
 
 def get(iso3: str) -> dict | None:
@@ -104,7 +155,13 @@ def m49(iso3: str) -> str:
 
 def iso3_from_name(n: str) -> str:
     table()
-    return _T["names"].get(_norm(n), "")
+    k = _norm(n)
+    if not k:
+        return ""
+    hit = _T["names"].get(k, "")
+    if not hit and _AR.search(str(n)):
+        hit = _T["names_noal"].get(_drop_al(n), "")
+    return hit
 
 
 def to_iso3(code_or_name) -> str:
