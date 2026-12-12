@@ -266,3 +266,36 @@ def test_ember(monkeypatch):
     assert len(df) == 4 and v["Generation_—_Hydro"] == 3.81 and v["Share_of_generation_—_Coal"] == 40.835 and set(df["country"]) == {"ZWE"}
     m, _ = energy.fetch(["Generation (TWh)"], ["Solar"], freq="M", start=2019, end=2019)
     assert len(m) and m["freq"].iat[0] == "M" and "Ember" in f.citation
+
+
+def test_worldbank_falls_back_to_dbnomics_when_down(mock_http, monkeypatch):
+    """Live report (Dec 2026): the World Bank API answered 503 after a minute. WDI series then come from DBnomics."""
+    import time as _t
+    monkeypatch.setattr(_t, "sleep", lambda s: None)
+
+    def down(url, p):
+        raise core.HubError("Provider error 503: The service is unavailable.")
+    mock_http["api.worldbank.org"] = down
+    asked = []
+
+    def mirror(url, p):
+        asked.append(p["series_ids"])
+        docs = [{"provider_code": "WB", "dataset_code": "WDI", "dataset_name": "World Development Indicators",
+                 "series_code": f"A-NY.GDP.MKTP.CD-{c}", "series_name": f"GDP (current US$) – {c}", "@frequency": "annual",
+                 "period": ["2020", "2021"], "value": [v, v * 1.1], "dimensions": {"frequency": "A", "indicator": "NY.GDP.MKTP.CD", "country": c}}
+                for c, v in (("EGY", 3.8e11), ("USA", 2.1e13))]
+        return {"series": {"docs": docs, "num_found": 2}}
+    mock_http["/v22/series"] = mirror
+    df, f = worldbank.fetch(["NY.GDP.MKTP.CD"], ["EGY", "USA"], 2020, 2021)
+    assert asked == ["WB/WDI/A-NY.GDP.MKTP.CD-EGY,WB/WDI/A-NY.GDP.MKTP.CD-USA"]
+    assert len(df) == 4 and set(df["series_id"]) == {"NY.GDP.MKTP.CD"} and set(df["country"]) == {"EGY", "USA"}
+    assert (df["source"] == "World Bank (via DBnomics)").all() and "DBnomics mirror" in f.citation
+    assert "DBnomics" in worldbank.probe()
+
+
+def test_worldbank_other_errors_are_not_hidden(mock_http):
+    def missing(url, p):
+        raise core.HubError("Not found at the provider (404): bad code")
+    mock_http["api.worldbank.org"] = missing
+    with pytest.raises(core.HubError, match="404"):
+        worldbank.fetch(["NOT.A.CODE"], ["EGY"], 2020, 2021, source_id="2")

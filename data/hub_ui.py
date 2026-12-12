@@ -47,6 +47,11 @@ def _go(kind: str, slot: str, **args):
     if df is None or df.empty:
         st.warning(tr("No observations for this selection.", "لا توجد مشاهدات لهذا الاختيار."))
         return
+    if f and "DBnomics mirror" in str((f.get("citation") if isinstance(f, dict) else getattr(f, "citation", "")) or ""):
+        st.info(tr("The World Bank API did not answer, so these series came from the DBnomics copy of the World Development "
+                   "Indicators (the same data; it can lag the newest World Bank update by a few weeks). The citation says so.",
+                   "لم يستجب موقع البنك الدولي، فجُلبت هذه السلاسل من نسخة DBnomics لمؤشرات التنمية العالمية (البيانات نفسها، وقد "
+                   "تتأخر أسابيع عن آخر تحديث للبنك). والتوثيق يذكر ذلك."))
     st.session_state[f"_hub_{slot}"] = (df, [f] if f else [])
 
 
