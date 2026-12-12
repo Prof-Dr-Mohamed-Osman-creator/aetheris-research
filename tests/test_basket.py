@@ -230,7 +230,7 @@ def test_replay_rebuild(monkeypatch):
 
 
 # ---------------------------------------------------------------------------------------------- the page
-_TOOLS = ["lib", "merge", "append", "reshape", "filter", "derive", "refresh", "file"]
+_TOOLS = ["lib", "import", "merge", "append", "reshape", "filter", "derive", "refresh", "file"]
 
 
 def _state(wb, sv):
