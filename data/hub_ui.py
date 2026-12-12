@@ -69,9 +69,19 @@ def countries_picker(key: str, default=("USA", "CHN", "DEU", "IND", "BRA", "EGY"
 
 
 def years_picker(key: str, lo: int = 1960, hi: int | None = None, default=(2000, None)) -> tuple:
+    """Two year boxes (from / to) instead of a range slider: exact years are typed or stepped, and the two ends can
+    never be read the wrong way round (the slider's end labels could appear swapped on the hosted app)."""
     hi = hi or THIS_YEAR
-    d1, d2 = default[0], min(hi, default[1] or THIS_YEAR)
-    return st.slider(tr("Period", "الفترة"), lo, hi, (max(lo, d1), min(hi, d2)), key=f"{key}_yr")
+    d1, d2 = max(lo, min(hi, default[0])), max(lo, min(hi, default[1] or THIS_YEAR))
+    c1, c2, c3 = st.columns([1, 1, 2])
+    y0 = int(c1.number_input(tr("From year", "من سنة"), lo, hi, d1, 1, key=f"{key}_y0"))
+    y1 = int(c2.number_input(tr("To year", "إلى سنة"), lo, hi, d2, 1, key=f"{key}_y1"))
+    if y0 > y1:
+        y0, y1 = y1, y0
+        c3.caption(tr(f"Read as {y0}–{y1}.", f"تُقرأ الفترة {y0}–{y1}."))
+    else:
+        c3.caption(tr(f"Available: {lo}–{hi}", f"المتاح: {lo}–{hi}"))
+    return y0, y1
 
 
 def show_result(key: str, default_name: str):
