@@ -3,6 +3,7 @@ layout with citations, frequency conversion, panel layout and a quality report."
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 
 import pandas as pd
@@ -13,7 +14,7 @@ from core.memory import set_memory
 from core.utils import csv_download, excel_download, guard, is_ar, tr
 from data.hub import core
 from data.hub import countries as C
-from data.hub import climate, dbnomics, energy, fao, global_files, health, imf, others, registry, replay, sdg, sdmx, trade, worldbank
+from data.hub import climate, dbnomics, energy, fao, global_files, health, imf, national, others, registry, replay, sdg, sdmx, trade, worldbank
 
 THIS_YEAR = date.today().year
 
@@ -171,12 +172,13 @@ def render_global_data():
              "sdg": tr("🎯 UN SDG indicators", "🎯 مؤشرات التنمية المستدامة"), "who": tr("🩺 Health (WHO)", "🩺 الصحة (منظمة الصحة)"),
              "pink": tr("🛢️ Commodity prices", "🛢️ أسعار السلع الأولية"), "pwt": tr("📈 Penn World Table", "📈 جدول بن العالمي"),
              "grapher": tr("🗺️ Our World in Data charts", "🗺️ مخططات عالمنا في بيانات"),
+             "nat": tr("🏛️ National statistics offices", "🏛️ مكاتب الإحصاء الوطنية"),
              "fred": "🇺🇸 FRED", "test": tr("🩺 Connection test", "🩺 اختبار الاتصال")}
     # one source at a time (tabs would query every catalogue on each page load)
     page = st.radio(tr("Source", "المصدر"), list(pages), horizontal=True, key="hub_page", format_func=lambda k: pages[k], label_visibility="collapsed")
     fn = {"search": _search, "wb": _worldbank, "imf": _imf, "dbn": _dbnomics, "sdmx": _sdmx, "trade": _trade, "fao": _fao, "climate": _climate,
           "owid": _owid, "ember": _ember, "sdg": _sdg, "who": _who, "pink": _pink, "pwt": _pwt, "grapher": _grapher,
-          "fred": _fred, "test": _test}[page]
+          "nat": _national, "fred": _fred, "test": _test}[page]
     with guard():
         fn()
 
@@ -797,6 +799,69 @@ def _pwt():
     if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="pwt_go", disabled=not vs):
         _go("pwt", "pwt", variables=vs, countries=cs, start=yr[0], end=yr[1])
     show_result("pwt", "Penn World Table")
+
+
+_OFFICES = {"statcan": ("🇨🇦 Statistics Canada", "🇨🇦 هيئة الإحصاء الكندية"), "ibge": ("🇧🇷 IBGE (Brazil)", "🇧🇷 الإحصاء البرازيلي IBGE"),
+            "bls": ("🇺🇸 BLS (United States)", "🇺🇸 مكتب إحصاءات العمل الأمريكي"), "ons": ("🇬🇧 ONS (United Kingdom)", "🇬🇧 الإحصاء البريطاني ONS")}
+
+
+def _codes(popular: dict, key: str, label: tuple, default: list, help_en: str, help_ar: str) -> list:
+    sel = st.multiselect(tr("Popular series", "سلاسل شائعة"), list(popular), default, key=f"{key}_pop", format_func=lambda c: f"{c} — {popular[c]}")
+    extra = st.text_input(tr(*label), key=f"{key}_more", help=tr(help_en, help_ar))
+    return list(dict.fromkeys(sel + [c.strip() for c in re.split(r"[,\s;،]+", extra) if c.strip()]))
+
+
+def _national():
+    st.caption(tr("Official series straight from national statistics offices that publish an open API. For any other country's office — "
+                  "including those that publish only Excel tables, such as CAPMAS — use «📥 Import an official table» in the Data Basket; "
+                  "many national series are also in DBnomics.",
+                  "سلاسل رسمية مباشرة من مكاتب الإحصاء الوطنية التي تتيح واجهة برمجية مفتوحة. ولأي مكتب إحصاء آخر — ومنها التي تنشر جداول Excel "
+                  "فقط مثل الجهاز المركزي للتعبئة العامة والإحصاء — استخدم «📥 استيراد جدول رسمي» في سلة البيانات، وكثير من السلاسل الوطنية موجود "
+                  "أيضاً في DBnomics."))
+    o = st.radio(tr("Office", "المكتب"), list(_OFFICES), horizontal=True, key="nat_o", format_func=lambda k: tr(*_OFFICES[k]))
+    if o == "statcan":
+        st.caption(tr("Every Statistics Canada table is made of numbered series (vectors). Find a vector on the table's page (Add/Remove data → "
+                      "Display options → Vector identifier) and enter it here.",
+                      "كل جدول في هيئة الإحصاء الكندية مكوّن من سلاسل مرقّمة (vectors). تجد رقم السلسلة في صفحة الجدول (Add/Remove data ← "
+                      "Display options ← Vector identifier) وتكتبه هنا."))
+        codes = _codes(national.STATCAN_POPULAR, "nat_sc", ("More vectors (e.g. v41690973)", "سلاسل أخرى (مثل v41690973)"), ["v41690973", "v2062815"],
+                       "Separate several vectors with commas.", "افصل بين عدة سلاسل بفواصل.")
+        yr = years_picker("nat_sc", 1914, THIS_YEAR, (2000, THIS_YEAR))
+        if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="nat_sc_go", disabled=not codes):
+            _go("statcan", "nat_statcan", vectors=codes, start=yr[0], end=yr[1])
+    elif o == "ibge":
+        st.caption(tr("A SIDRA series is a table number and a variable number (e.g. 1737/63 = IPCA monthly change). Both are shown on the table's "
+                      "page at sidra.ibge.gov.br.", "سلسلة SIDRA هي رقم جدول ورقم متغير (مثل 1737/63 = التغير الشهري لمؤشر IPCA)، ويظهر الرقمان "
+                      "في صفحة الجدول على sidra.ibge.gov.br."))
+        codes = _codes(national.IBGE_POPULAR, "nat_ib", ("More table/variable pairs (e.g. 1737/63)", "أزواج جدول/متغير أخرى (مثل 1737/63)"),
+                       ["1737/63"], "Separate several pairs with commas.", "افصل بين عدة أزواج بفواصل.")
+        lvl = st.selectbox(tr("Geography", "المستوى الجغرافي"), list(national.IBGE_LEVELS), key="nat_ib_lvl", format_func=lambda k: _t(national.IBGE_LEVELS[k]))
+        yr = years_picker("nat_ib", 1980, THIS_YEAR, (2015, THIS_YEAR))
+        if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="nat_ib_go", disabled=not codes):
+            _go("ibge", "nat_ibge", codes=codes, level=lvl, start=yr[0], end=yr[1])
+    elif o == "bls":
+        st.caption(tr("BLS series IDs are shown on every BLS data page (e.g. CUUR0000SA0 = CPI-U). Without a key BLS answers 25 requests a day "
+                      "and 10 years per request; the platform splits longer periods. A free BLS_API_KEY in Secrets raises the limits.",
+                      "رموز سلاسل BLS مكتوبة في كل صفحة بيانات لديه (مثل CUUR0000SA0 = مؤشر أسعار المستهلك). بلا مفتاح يجيب BLS على 25 طلباً يومياً "
+                      "و10 سنوات للطلب، والمنصة تقسم الفترات الأطول. مفتاح BLS_API_KEY المجاني في Secrets يرفع الحدود."))
+        codes = _codes(national.BLS_POPULAR, "nat_bl", ("More series IDs", "رموز سلاسل أخرى"), ["CUUR0000SA0", "LNS14000000"],
+                       "Separate several IDs with commas.", "افصل بين عدة رموز بفواصل.")
+        yr = years_picker("nat_bl", 1913, THIS_YEAR, (THIS_YEAR - 9, THIS_YEAR))
+        if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="nat_bl_go", disabled=not codes):
+            _go("bls", "nat_bls", series=codes, start=yr[0], end=yr[1])
+    else:
+        st.caption(tr("Every ONS time series has a four-character code (CDID) shown on its page, e.g. D7G7 = CPI annual rate. Add the dataset "
+                      "after a slash when a code is published in several datasets (D7G7/MM23).",
+                      "لكل سلسلة زمنية في ONS رمز من أربعة أحرف (CDID) يظهر في صفحتها، مثل D7G7 = المعدل السنوي للتضخم. أضف مجموعة البيانات بعد "
+                      "شرطة مائلة إن نُشر الرمز في أكثر من مجموعة (D7G7/MM23)."))
+        codes = _codes(national.ONS_POPULAR, "nat_on", ("More CDIDs", "رموز CDID أخرى"), ["D7G7", "MGSX"],
+                       "Separate several codes with commas.", "افصل بين عدة رموز بفواصل.")
+        fq = st.selectbox(tr("Frequency", "التكرار"), ["auto", "A", "Q", "M"], key="nat_on_fq",
+                          format_func=lambda f: tr("Highest available", "أعلى تكرار متاح") if f == "auto" else _t(core.FREQ_LABEL[f]))
+        yr = years_picker("nat_on", 1850, THIS_YEAR, (2000, THIS_YEAR))
+        if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="nat_on_go", disabled=not codes):
+            _go("ons", "nat_ons", cdids=codes, freq=fq, start=yr[0], end=yr[1])
+    show_result(f"nat_{o}", tr(*_OFFICES[o]).split(" ", 1)[1])
 
 
 def _grapher():
