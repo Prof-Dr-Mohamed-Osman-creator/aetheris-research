@@ -14,7 +14,7 @@ from core.memory import set_memory
 from core.utils import csv_download, excel_download, guard, is_ar, tr
 from data.hub import core
 from data.hub import countries as C
-from data.hub import climate, dbnomics, energy, fao, global_files, health, imf, national, others, registry, replay, sdg, sdmx, trade, worldbank
+from data.hub import climate, dbnomics, energy, fao, global_files, health, imf, national, others, registry, replay, sdg, sdmx, specialised, trade, worldbank
 
 THIS_YEAR = date.today().year
 
@@ -173,12 +173,13 @@ def render_global_data():
              "pink": tr("🛢️ Commodity prices", "🛢️ أسعار السلع الأولية"), "pwt": tr("📈 Penn World Table", "📈 جدول بن العالمي"),
              "grapher": tr("🗺️ Our World in Data charts", "🗺️ مخططات عالمنا في بيانات"),
              "nat": tr("🏛️ National statistics offices", "🏛️ مكاتب الإحصاء الوطنية"),
+             "spec": tr("🌍 Specialised organisations (WTO · UNCTAD · ILO · WID…)", "🌍 المنظمات المتخصصة (التجارة العالمية · الأونكتاد · العمل الدولية · WID…)"),
              "fred": "🇺🇸 FRED", "test": tr("🩺 Connection test", "🩺 اختبار الاتصال")}
     # one source at a time (tabs would query every catalogue on each page load)
     page = st.radio(tr("Source", "المصدر"), list(pages), horizontal=True, key="hub_page", format_func=lambda k: pages[k], label_visibility="collapsed")
     fn = {"search": _search, "wb": _worldbank, "imf": _imf, "dbn": _dbnomics, "sdmx": _sdmx, "trade": _trade, "fao": _fao, "climate": _climate,
           "owid": _owid, "ember": _ember, "sdg": _sdg, "who": _who, "pink": _pink, "pwt": _pwt, "grapher": _grapher,
-          "nat": _national, "fred": _fred, "test": _test}[page]
+          "nat": _national, "spec": _specialised, "fred": _fred, "test": _test}[page]
     with guard():
         fn()
 
@@ -862,6 +863,69 @@ def _national():
         if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="nat_on_go", disabled=not codes):
             _go("ons", "nat_ons", cdids=codes, freq=fq, start=yr[0], end=yr[1])
     show_result(f"nat_{o}", tr(*_OFFICES[o]).split(" ", 1)[1])
+
+
+def _specialised():
+    st.caption(tr("Data published by specialised international organisations, fetched through DBnomics, which keeps each organisation's own series "
+                  "codes (UNCTADstat and the WTO's own APIs need subscription keys). Pick an organisation, find a dataset by keyword, choose countries "
+                  "with the usual picker and any other dimension. Inequality series come from WID.world as republished by Our World in Data.",
+                  "بيانات تنشرها المنظمات الدولية المتخصصة، تُجلب عبر DBnomics الذي يحتفظ برموز السلاسل الأصلية لكل منظمة (فواجهتا الأونكتاد "
+                  "ومنظمة التجارة العالمية الرسميتان تتطلبان مفتاح اشتراك). اختر المنظمة، وابحث عن مجموعة البيانات بكلمة، واختر الدول من القائمة "
+                  "المعتادة وأي بُعد آخر. أما سلاسل عدم المساواة فمن WID.world كما يعيد نشرها موقع عالمنا في بيانات."))
+    orgs = list(specialised.ORGS) + ["WID"]
+    org = st.radio(tr("Organisation", "المنظمة"), orgs, horizontal=True, key="sp_o")
+    if org == "WID":
+        st.caption(tr("World Inequality Database: distributional national accounts by Piketty, Saez, Zucman, Chancel and co-authors.",
+                      "قاعدة بيانات عدم المساواة العالمية: الحسابات القومية التوزيعية لبيكيتي وسايز وزوكمان وشانسل وزملائهم."))
+        charts = st.multiselect(tr("Indicators", "المؤشرات"), list(specialised.WID_CHARTS), ["income-share-top-1-before-tax-wid"], key="sp_wid",
+                                format_func=lambda c: _t(specialised.WID_CHARTS[c]))
+        cs = countries_picker("sp_wid")
+        yr = years_picker("sp_wid", 1900, THIS_YEAR, (1980, THIS_YEAR))
+        if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="sp_wid_go", disabled=not charts):
+            _go("wid", "sp_wid", charts=charts, countries=cs, start=yr[0], end=yr[1])
+        show_result("sp_wid", "WID inequality")
+        return
+    o = specialised.ORGS[org]
+    st.caption(f"{_t(o['about'])} · {o['site']}")
+    q = st.text_input(tr("Find a dataset (keywords in English)", "ابحث عن مجموعة بيانات (كلمات بالإنجليزية)"), key=f"sp_q_{org}",
+                      placeholder="tariff, export, FDI, unemployment…")
+    try:
+        ds = specialised.find_datasets(org, q)
+    except Exception as e:  # noqa: BLE001
+        st.error(tr(f"The dataset list is unavailable right now: {e}", f"قائمة مجموعات البيانات غير متاحة حالياً: {e}"))
+        return
+    if ds.empty:
+        st.info(tr("No dataset matches these words.", "لا توجد مجموعة بيانات تطابق هذه الكلمات."))
+        return
+    names = ds.set_index("code")["name"].to_dict()
+    d = st.selectbox(tr(f"Dataset ({len(ds)})", f"مجموعة البيانات ({len(ds)})"), list(names), key=f"sp_d_{org}",
+                     format_func=lambda c: f"{c} — {names[c]}")
+    try:
+        dims = dbnomics.dimensions(org, d)
+    except Exception as e:  # noqa: BLE001
+        st.error(tr(f"Could not read this dataset's dimensions: {e}", f"تعذّر قراءة أبعاد مجموعة البيانات: {e}"))
+        return
+    area = specialised.area_dim(dims)
+    cs = countries_picker("sp") if area else []
+    if not area:
+        st.caption(tr("This dataset has no country dimension.", "لا يوجد بُعد للدول في مجموعة البيانات هذه."))
+    choice = {}
+    others_ = [k for k in dims["order"] if k != area and dims["values"].get(k)]
+    cols = st.columns(3)
+    for i, dim in enumerate(others_):
+        vals = dims["values"][dim]
+        sel = cols[i % 3].multiselect(dims["labels"].get(dim, dim), list(vals), list(vals)[:1], key=f"sp_dim_{org}_{d}_{dim}",
+                                      format_func=lambda c, v=vals: f"{v.get(c, c)} ({c})")
+        if sel:
+            choice[dim] = sel
+    yr = years_picker("sp", 1950, THIS_YEAR, (2000, THIS_YEAR))
+    if st.button(tr("⬇️ Fetch", "⬇️ اجلب"), type="primary", key="sp_go"):
+        _go("spec", "sp", org=org, dataset=d, dims=choice, countries=cs, start=yr[0], end=yr[1])
+    res = st.session_state.get("_hub_sp")
+    miss = (res[1][0] or {}).get("params", {}).get("missing_countries") if res and res[1] else None
+    if miss:
+        st.warning(tr(f"Not in this dataset: {', '.join(miss)}", f"غير موجودة في مجموعة البيانات هذه: {'، '.join(miss)}"))
+    show_result("sp", f"{org} {d}")
 
 
 def _grapher():

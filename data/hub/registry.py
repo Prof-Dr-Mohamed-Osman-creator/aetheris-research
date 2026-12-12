@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
-from data.hub import climate, dbnomics, energy, fao, global_files, health, imf, national, others, sdg, sdmx, trade, worldbank
+from data.hub import climate, dbnomics, energy, fao, global_files, health, imf, national, others, sdg, specialised, sdmx, trade, worldbank
 
 SOURCES = {
     "worldbank": dict(name=worldbank.NAME, key=None, domains=worldbank.DOMAINS, search=worldbank.search, probe=worldbank.probe,
@@ -69,6 +69,11 @@ SOURCES = {
                 site=national.BLS_SITE),
     "ons": dict(name=national.ONS_NAME, key=None, domains=("economy", "prices", "labour", "trade"), search=None, probe=national.probe_ons,
                 site=national.ONS_SITE),
+    # v2.4.2 — specialised international organisations (DBnomics mirrors) and WID.world (via Our World in Data)
+    "spec": dict(name=specialised.NAME, key=None, domains=("trade", "investment", "labour", "industry", "education", "development"), search=None,
+                 probe=specialised.probe, site=specialised.SITE),
+    "wid": dict(name=("World Inequality Database (WID.world) — income shares, Palma ratio", "قاعدة بيانات عدم المساواة العالمية (WID) — حصص الدخل ونسبة بالما"),
+                key=None, domains=("inequality", "social"), search=None, probe=specialised.probe_wid, site=specialised.WID_SITE),
 }
 
 
