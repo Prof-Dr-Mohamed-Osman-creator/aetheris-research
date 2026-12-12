@@ -42,12 +42,13 @@ def _on_lang_change():
     set_language(st.session_state["lang_select"])
 
 
-WINGS = ["home", "data_hub", "descriptive", "inferential", "experiments", "psychometrics", "econometrics", "forecasting", "applied", "impact", "appraisal", "indices", "iotable",
+WINGS = ["home", "data_hub", "descriptive", "inferential", "experiments", "psychometrics", "econometrics", "forecasting", "applied", "impact", "appraisal", "indices", "iotable", "agmarkets",
          "operations", "reports", "assistant", "dashboard", "academy", "community"]
 WING_ICONS = {"home": "🏠", "data_hub": "📥", "descriptive": "📋", "inferential": "🧪", "experiments": "🔬",
               "psychometrics": "🧠",
               "econometrics": "📐", "forecasting": "🔮", "applied": "🌾", "impact": "🧭", "appraisal": "💰", "indices": "📊",
-    "iotable": "🔗", "assistant": "🤖", "dashboard": "🏛️", "operations": "⚙️", "reports": "📄", "academy": "🎓", "community": "💬"}
+    "iotable": "🔗",
+    "agmarkets": "🌾", "assistant": "🤖", "dashboard": "🏛️", "operations": "⚙️", "reports": "📄", "academy": "🎓", "community": "💬"}
 
 # ------------------------------------------
 # Sidebar - Language + Navigation
@@ -222,6 +223,64 @@ if page == "home":
             "تحويله القياسي؛ واستهلاك القروض — قسطٌ متساوٍ وأصلٌ متساوٍ وفائدةٌ فقط، مع السماح "
             "والرسملة والدفعات الأخيرة، وكل جدولٍ مفحوصٌ أمام أربع متطابقاتٍ منها متطابقة "
             "القيمة الحالية التي تكشف جدولاً يُقفل على صفرٍ وهو مع ذلك مُسعَّرٌ خطأً.")),
+        ("🌾", tr("Agricultural Markets & Farm Economics", "الأسواق الزراعية واقتصاد المزرعة"),
+         tr("A farm-gate price and a retail price for the same commodity ought to move "
+            "together. Whether they do, how fast, and whether they move together differently "
+            "going up than coming down are among the most-asked questions in agricultural "
+            "economics and among the easiest to answer wrongly, because the standard tools "
+            "carry assumptions the standard write-ups omit. **Asymmetry is two claims, not "
+            "one**: the short-run claim asks whether a rise passes through as fast as a fall "
+            "within the period, the long-run claim whether a gap above the long-run relation "
+            "closes as fast as one below it — they can point in opposite directions in the same "
+            "series, and a paper reporting 'asymmetric price transmission' without saying which "
+            "is reporting an ambiguity. Both are tested separately in the error-correction form, "
+            "and **Houck's and Wolffram's models are implemented with the cointegration test "
+            "attached**, because both lack an error-correction term and on cointegrated prices "
+            "the asymmetry they report is the omitted adjustment rather than asymmetric "
+            "transmission. Threshold cointegration with the threshold **estimated by Chan's grid "
+            "search rather than set to zero**, the search profile returned so a threshold the "
+            "data cannot locate is visible, the Φ test bootstrapped for the sample in hand, and "
+            "the symmetry test bootstrapped too — because the F table over-rejects about "
+            "threefold here and the over-rejection does not shrink with the sample. Market "
+            "integration by half-lives, which is what distinguishes integration from a shared "
+            "trend, with **the law of one price tested separately from cointegration** and "
+            "Ravallion's warning that a radial structure is a restriction. Parity bounds for how "
+            "**often** trade actually happens, since two markets can be cointegrated and spend "
+            "most of their time unlinked. Marketing margins with the farmer's share and the "
+            "three margin models compared, because which one holds decides who bears a shock. "
+            "Seasonal indices by ratio to a centred moving average with **both** the stable and "
+            "the moving seasonality tests. Terms of trade and parity prices. And on the farm "
+            "side: **instability indices that remove the trend first** — a series growing "
+            "steadily at 6% a year has a large coefficient of variation and is perfectly stable, "
+            "and Coppock's index is exactly zero on constant growth — with enterprise budgets "
+            "that keep variable and fixed costs apart and report two break-evens, because one "
+            "decides whether to plant this season and the other whether the farm is viable.",
+            "سعرُ المزرعة وسعرُ التجزئة للسلعة نفسها ينبغي أن يتحرّكا معاً. وهل يتحرّكان، "
+            "وبأيّ سرعة، وهل يتحرّكان معاً صعوداً كما ينزلان هبوطاً — من أكثر أسئلة الاقتصاد "
+            "الزراعي طرحاً وأسهلها خطأً، لأن الأدوات القياسية تحمل افتراضاتٍ تُغفلها الكتابات "
+            "القياسية. و**عدم التماثل دعويان لا دعوى واحدة**: قصيرة الأجل تسأل هل يمرّ "
+            "الارتفاع بسرعة مرور الانخفاض داخل الفترة، وطويلة الأجل هل تُغلَق الفجوة فوق "
+            "العلاقة بسرعة إغلاق الفجوة تحتها — وقد يتّجهان عكسياً في السلسلة نفسها، وبحثٌ "
+            "يُبلِّغ عن «انتقال أسعارٍ غير متماثل» دون بيان أيّهما يُبلِّغ عن إبهام. "
+            "والاثنتان مُختبَرتان منفصلتين في صيغة تصحيح الخطأ، و**نموذجا هوك وولفرام "
+            "مُنفَّذان مع إلحاق اختبار التكامل المشترك**، لأن كليهما يخلو من حدّ تصحيح الخطأ "
+            "فيكون عدم التماثل الذي يُبلِّغان عنه على أسعارٍ متكاملة هو التكيُّف المُهمَل لا "
+            "انتقالاً غير متماثل. والتكامل المشترك العتبي بعتبةٍ **مُقدَّرةٍ ببحث شان الشبكي "
+            "لا مفروضةٍ صفراً**، ومقطعُ البحث مُرجَعٌ ليَظهر إن كانت البيانات لا تستطيع تحديد "
+            "عتبة، واختبار Φ مُمهَّدٌ للعيّنة الحاضرة، واختبار التماثل مُمهَّدٌ أيضاً — لأن "
+            "جدول F يُفرط في الرفض نحو ثلاثة أمثال هنا ولا ينقص الإفراط بزيادة العيّنة. "
+            "وتكاملُ الأسواق بأعمار النصف، وهي ما يُفرِّق التكاملَ من اتجاهٍ مشترك، "
+            "و**قانون السعر الواحد مُختبَرٌ منفصلاً عن التكامل المشترك**، مع تنبيه رافاليون "
+            "أن البنية الشعاعية قيد. وحدودُ التعادل لمعرفة **كم مرّةً** تحدث التجارة فعلاً، "
+            "فسوقان قد تكونان متكاملتين وتُمضيان معظم وقتهما غير مرتبطتين. والهوامشُ "
+            "التسويقية مع نصيب المنتج ومقارنة نماذج الهامش الثلاثة، فأيُّها يصحّ يُقرِّر مَن "
+            "يحمل الصدمة. والأرقام القياسية الموسمية بنسبة المتوسّط المتحرّك المركزي "
+            "مع اختبارَي الموسمية المستقرّة والمتحرّكة **كليهما**. ومعدّلات التبادل وأسعار "
+            "التعادل. وفي جانب المزرعة: **مؤشّرات عدم استقرارٍ تُزيل الاتجاه أولاً** — "
+            "فسلسلةٌ تنمو باطّرادٍ 6% سنوياً معامل اختلافها كبير وهي مستقرّةٌ تماماً، ومؤشّر "
+            "كوبوك صفرٌ بالضبط على النموّ الثابت — وميزانياتٌ مزرعية تُبقي التكاليف المتغيّرة "
+            "والثابتة منفصلتين وتُبلِّغ عن تعادلين، فأحدهما يُقرِّر زراعة هذا الموسم والآخر "
+            "جدوى المزرعة.")),
         ("🔗", tr("Input-Output & Social Accounting", "المدخلات والمخرجات والمحاسبة الاجتماعية"),
          tr("An input-output table is an accounting identity before it is a model, and one "
             "assumption laid on top of it — that a sector buys inputs in fixed proportion to "
@@ -522,6 +581,11 @@ elif page == "indices":
     st.header(t("indices"))
     from analytics.indexnum_ui import render_indices
     render_indices()
+
+elif page == "agmarkets":
+    st.header(t("agmarkets"))
+    from analytics.agmarkets_ui import render_agmarkets
+    render_agmarkets()
 
 elif page == "iotable":
     st.header(t("iotable"))

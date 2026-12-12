@@ -703,7 +703,7 @@ def test_every_multi_objective_problem_renders(name):
 _OR_REPORTERS = ["or_report", "opt_report", "stoch_report", "dea_report", "game_report",
                  "supply_report", "complex_report", "robust_report", "meta_report",
                  "aiopt_report", "appraisal_report", "indexnum_report",
-                 "iotable_report"]
+                 "iotable_report", "agmarkets_report"]
 
 
 @pytest.mark.parametrize("modname", _OR_REPORTERS)
@@ -728,6 +728,9 @@ def test_every_operations_research_reporter_reaches_the_offline_library(modname)
     ("which index formulas fail the time reversal test?", "indexnum_report"),
     ("why is forward linkage computed from the Ghosh inverse?", "iotable_report"),
     ("what does a social accounting matrix multiplier measure?", "iotable_report"),
+    ("why is Houck's asymmetry model misspecified on cointegrated prices?",
+     "agmarkets_report"),
+    ("what does a half-life of a price gap measure?", "agmarkets_report"),
     ("what is chain drift and how is it measured?", "indexnum_report"),
 ])
 def test_a_question_retrieves_the_module_that_can_answer_it(question, expected):
@@ -771,7 +774,10 @@ _ACCEPT = {
            ("ما هي كفاءة الحجم في DEA؟", {"dea_report", "applied_report"}),
            ("ما هو معكوس ليونتيف؟", {"iotable_report"}),
            ("كيف أحسب مضاعف الإنتاج لقطاع؟", {"iotable_report"}),
-           ("ما هي القطاعات الرائدة والروابط الخلفية؟", {"iotable_report"})],
+           ("ما هي القطاعات الرائدة والروابط الخلفية؟", {"iotable_report"}),
+           ("ما هو الهامش التسويقي ونصيب المنتج؟", {"agmarkets_report"}),
+           ("ما هي حدود التعادل في تكامل الأسواق؟", {"agmarkets_report"}),
+           ("كيف أحسب الهامش الإجمالي للمحصول؟", {"agmarkets_report"})],
     "en": [("what is chain drift and how is it measured?", {"indexnum_report"}),
            ("how do I deflate a nominal series?", {"indexnum_report"}),
            ("what is the switching value of a benefit stream?", {"appraisal_report"}),
@@ -787,13 +793,17 @@ _ACCEPT = {
            ("what is the Leontief inverse?", {"iotable_report"}),
            ("how is a carbon footprint computed from an input-output table?",
             {"iotable_report"}),
-           ("what does the Pyatt-Round decomposition separate?", {"iotable_report"})],
+           ("what does the Pyatt-Round decomposition separate?", {"iotable_report"}),
+           ("what is asymmetric price transmission?", {"agmarkets_report"}),
+           ("what is the Cuddy-Della Valle instability index?", {"agmarkets_report"}),
+           ("how do I compute a gross margin for a crop?", {"agmarkets_report"})],
 }
-# Measured 2026-12-11: ar 12/12, en 11/12 on the first 24; the three input-output questions per
-# language were added with v2.3 and the floors raised to match what they measure. The one English
+# Measured 2026-12-11: ar 12/12, en 11/12 on the first 24; three input-output questions per
+# language were added with v2.3 and three agricultural-markets ones with v2.4, with the floors
+# raised each time to match what they measure. The one English
 # miss is Kleinrock's conservation law, which retrieves the robust-optimisation topic — a real
 # miss, recorded rather than hidden.
-_RETRIEVAL_FLOOR = {"ar": 14, "en": 13}
+_RETRIEVAL_FLOOR = {"ar": 17, "en": 16}
 
 
 @pytest.mark.parametrize("lang", ["ar", "en"])

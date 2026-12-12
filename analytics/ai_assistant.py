@@ -289,7 +289,7 @@ def knowledge_base(lang: str = "en") -> list:
                     "or_report", "opt_report", "stoch_report", "dea_report", "game_report",
                     "supply_report", "complex_report", "robust_report", "meta_report",
                     "aiopt_report", "appraisal_report", "indexnum_report",
-                    "iotable_report"):
+                    "iotable_report", "agmarkets_report"):
         try:
             mod = importlib.import_module(f"analytics.{modname}")
         except Exception:  # noqa: BLE001
