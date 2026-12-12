@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
-from data.hub import climate, dbnomics, energy, fao, global_files, health, imf, others, sdg, sdmx, trade, worldbank
+from data.hub import climate, dbnomics, energy, fao, global_files, health, imf, national, others, sdg, sdmx, trade, worldbank
 
 SOURCES = {
     "worldbank": dict(name=worldbank.NAME, key=None, domains=worldbank.DOMAINS, search=worldbank.search, probe=worldbank.probe,
@@ -60,6 +60,15 @@ SOURCES = {
                 site=global_files.PWT_SITE),
     "grapher": dict(name=global_files.GRAPHER_NAME, key=None, domains=("social", "health", "education", "environment"), search=None,
                     probe=global_files.probe_grapher, site="https://ourworldindata.org"),
+    # v2.4.2 — national statistics offices with public APIs
+    "statcan": dict(name=national.STATCAN_NAME, key=None, domains=("economy", "prices", "labour", "social"), search=None,
+                    probe=national.probe_statcan, site=national.STATCAN_SITE),
+    "ibge": dict(name=national.IBGE_NAME, key=None, domains=("economy", "prices", "labour", "social", "agriculture"), search=None,
+                 probe=national.probe_ibge, site=national.IBGE_SITE),
+    "bls": dict(name=national.BLS_NAME, key=national.BLS_KEY, domains=("prices", "labour"), search=None, probe=national.probe_bls,
+                site=national.BLS_SITE),
+    "ons": dict(name=national.ONS_NAME, key=None, domains=("economy", "prices", "labour", "trade"), search=None, probe=national.probe_ons,
+                site=national.ONS_SITE),
 }
 
 
